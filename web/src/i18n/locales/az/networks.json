@@ -1,0 +1,177 @@
+{
+  "title": "Şəbəkələr",
+  "description": "İzolə edilmiş VPN şəbəkələrinizi və Hub-and-Spoke konfiqurasiyalarını idarə edin.",
+  "create": "Şəbəkə yarat",
+  "creating": "Yaradılır...",
+  "searchPlaceholder": "Şəbəkələri ada, CIDR-ə və ya interfeysə görə axtarın...",
+  "deleteConfirm": "\"{{name}}\" şəbəkəsini silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarıla bilməz və bütün cihazların bağlantısını kəsəcək.",
+  "createFailed": "Şəbəkə yaradıla bilmədi",
+  "error": "Xəta:",
+  "card": {
+    "created": "Yaradılıb: {{date}}",
+    "delete": "Şəbəkəni sil",
+    "cidrRange": "CIDR diapazonu",
+    "listenPort": "Dinləmə portu",
+    "serverEndpoint": "Server endpoint-i",
+    "autoDetected": "Avtomatik təyin edilib",
+    "open": "Detallara bax: cihazlar, qaydalar, qruplar, topologiya"
+  },
+  "newCard": {
+    "title": "Yeni şəbəkə yarat",
+    "description": "Öz alt şəbəkəsi olan tamamilə izolə edilmiş VPN mühiti qurun."
+  },
+  "form": {
+    "title": "Yeni şəbəkə yarat",
+    "name": "Şəbəkənin adı",
+    "namePlaceholder": "məs. Təhlükəsiz şəbəkəm",
+    "cidrPlaceholder": "məs. 10.10.0.0/24",
+    "cidrHint": "Boş qoyun: server {{pool}} ünvan hovuzundan növbəti boş /24-ü götürür. Əl ilə yazdığınız CIDR hovuzun içində olmalıdır.",
+    "interfaceNote": "Bu şəbəkəyə avtomatik olaraq ayrıca WireGuard interfeysi və dinləmə portu təyin ediləcək.",
+    "cidrAuto": "Avtomatik: {{next}}"
+  },
+  "detail": {
+    "notFound": "Şəbəkə tapılmadı.",
+    "summary_one": "{{cidr}} · {{count}} cihazdan {{online}} onlayn",
+    "summary_other": "{{cidr}} · {{count}} cihazdan {{online}} onlayn",
+    "hub": "Hub",
+    "addressRange": "Ünvan diapazonu",
+    "listenPortUdp": "Dinləmə portu (UDP)",
+    "endpoint": "Endpoint",
+    "serverPublicKey": "Serverin açıq açarı",
+    "peers": "Cihazlar",
+    "noPeers": "Bu şəbəkədə cihaz yoxdur.",
+    "policies": "Siyasətlər",
+    "toIt": "Bu şəbəkədən → {{name}}:",
+    "fromIt": "{{name}} → bu şəbəkəyə:",
+    "rules": "Bu şəbəkəni göstərən VPN qaydaları",
+    "noRules": "Yoxdur.",
+    "clientDns": "Klient DNS serverləri",
+    "clientDnsDefault": "Default: tam tunel üçün 1.1.1.1, split üçün yoxdur",
+    "clientDnsHint": "Vergüllə ayrılmış ən çox 3 IPv4 ünvanı. Cihazlar hubdan soruşur; hub dərhal bunlara ötürür — heç bir cihaza yeni konfiq lazım deyil.",
+    "owner": "Sahib",
+    "noOwner": "— sahibsiz —",
+    "ownerHint": "Rolu yalnız öz şəbəkələrini göstərən istifadəçi bu şəbəkəyə sahib olanda onu görür."
+  },
+  "verdict": {
+    "allow": "icazə",
+    "deny": "qadağa",
+    "partial": "qismən"
+  },
+  "ruleAction": {
+    "accept": "qəbul et",
+    "drop": "at",
+    "reject": "rədd et"
+  },
+  "ruleEndpoint": {
+    "any": "istənilən",
+    "network": "şəbəkə",
+    "node": "cihaz",
+    "custom": "xüsusi"
+  },
+  "admin": {
+    "name": "Admin VPN",
+    "note": "Sizin idarə cihazınız buradan qoşulur; panel yalnız bu şəbəkədən açılır."
+  },
+  "tunnel": {
+    "label": "Tunel",
+    "split": "VPN (split)",
+    "full": "Tam tunel",
+    "splitDesc": "Serverdən yalnız VPN şəbəkələrinə gedən trafik keçir; internet cihazın öz bağlantısından gedir.",
+    "fullDesc": "Cihazın bütün internet trafiki serverdən keçir; saytlar cihazı serverin IP ünvanı ilə görür.",
+    "change": "Dəyiş",
+    "changeLabel": "{{name}} şəbəkəsinin tunel rejimini dəyiş",
+    "dialogTitle": "Tunel rejimi: {{name}}",
+    "choose": "Bu şəbəkənin cihazları serverdən nəyi keçirsin?",
+    "affected_one": "{{count}} cihazın rejimi dəyişir; onun konfiqurasiyası yenidən yüklənməlidir.",
+    "affected_other": "{{count}} cihazın rejimi dəyişir; onların konfiqurasiyası yenidən yüklənməlidir.",
+    "affectedNone": "Heç bir cihazın rejimi dəyişmir: öz rejimi olan cihazlar onu saxlayır.",
+    "fullWarn": "Tam tunel bu cihazların bütün internet trafikini serverdən keçirir: serverin trafiki və yükü artır.",
+    "engineNft": "nftables mühərriki: dəyişiklik dərhal tətbiq olunur və 60 saniyə ərzində təsdiq etməsəniz geri qayıdır.",
+    "engineIptables": "iptables mühərriki: yalnız cihaz konfiqurasiyaları dəyişir.",
+    "blockRole": "Tam tuneli yalnız admin seçə bilər.",
+    "blockEngine": "Admin VPN-də tam tunel nftables firewall mühərriki tələb edir.",
+    "apply": "Tətbiq et",
+    "donePending": "Firewall dəyişikliyi təsdiq gözləyir: yuxarıdakı zolaqda «Təsdiq et» düyməsini basın.",
+    "doneNow": "Saxlandı.",
+    "redownload": "Təsirlənən cihazlarda konfiqurasiyanı yenidən yükləyin (cihaz səhifəsi → Konfiqurasiya / QR).",
+    "formHint": "Bunu sonra da dəyişə bilərsiniz; o zaman cihazların konfiqurasiyası yenidən yüklənməlidir.",
+    "confirmed": "Təsdiqləndi: tunel rejimi dəyişdi.",
+    "rolledBack": "Vaxtında təsdiq edilmədi: firewall əvvəlki vəziyyətinə qayıtdı, tunel rejimi dəyişmədi."
+  },
+  "status": {
+    "up": "İşləyir",
+    "down": "Dayanıb",
+    "unknown": "Naməlum",
+    "downHint": "Bu şəbəkənin WireGuard interfeysi serverdə işləmir: cihazlar qoşula bilmir. Server hər 30 saniyədən bir yenidən cəhd edir.",
+    "restart": "Yenidən qaldır",
+    "restarting": "Qaldırılır…"
+  },
+  "dnsStatus": {
+    "label": "Hub üzərindən DNS",
+    "served": "{{hub}} ünvanında cavab verir",
+    "direct": "Cavab vermir — konfiqlər DNS serverlərini göstərir",
+    "unknown": "Naməlum",
+    "directHint": "Hub {{hub}} ünvanında cavab verə bilənə qədər cihaz konfiqləri DNS serverlərini birbaşa göstərir. Server hər 30 saniyədən bir yenidən cəhd edir."
+  },
+  "page": {
+    "tabs": {
+      "label": "Şəbəkə bölmələri",
+      "overview": "Xülasə",
+      "devices": "Cihazlar",
+      "access": "Giriş və qaydalar",
+      "groups": "Qruplar və limitlər",
+      "topology": "Topologiya"
+    },
+    "kpi": {
+      "devices": "Onlayn cihazlar",
+      "devicesHint": "{{offline}} oflayn · {{expired}} müddəti bitib",
+      "traffic": "Trafik",
+      "trafficHint": "↓ {{rx}} · ↑ {{tx}} (sayğaclar başlayandan)",
+      "fullTunnel": "Tam tunel",
+      "mode": {
+        "split": "split tunel",
+        "full": "tam tunel"
+      },
+      "rules": "Qaydalar",
+      "rulesHint": "{{groups}} qrup · {{limits}} limit profili",
+      "attention": "Diqqət tələb edir",
+      "attentionHint": "{{outdated}} konfiq köhnədir · {{soon}} 7 günə bitir · {{expired}} bitib"
+    },
+    "topTraffic": "Ən çox trafik",
+    "noTraffic": "Hələ trafik yoxdur.",
+    "trafficNote": "Hər cihazın WireGuard sayğaclarından; tarixçə cihaz səhifəsindədir.",
+    "cols": {
+      "device": "Cihaz",
+      "status": "Vəziyyət",
+      "lastSeen": "Son görülmə",
+      "traffic": "Trafik",
+      "tunnel": "Tunel",
+      "groups": "Qruplar",
+      "limits": "Limitlər"
+    },
+    "expires": "{{at}} bitir",
+    "policiesHint": "Bu şəbəkə digər şəbəkələrə çata bilirmi, onlar bu şəbəkəyə çata bilirmi.",
+    "rulesHint": "Bir ucu bu şəbəkədə olan bütün qaydalar: şəbəkənin özü, onun bir cihazı, üzvləri burada olan qrup və ya hər kəs.",
+    "manageRules": "Qaydaları idarə et →",
+    "side": {
+      "from": "bu şəbəkə başladır",
+      "to": "bu şəbəkəyə çatılır",
+      "both": "hər iki uc burada"
+    },
+    "groupsTitle": "Cihazları burada olan qruplar",
+    "noGroups": "Heç bir qrupun bu şəbəkədə cihazı yoxdur.",
+    "groupCount": "burada {{here}} · cəmi {{total}}",
+    "limitsTitle": "Bu cihazlardakı limit profilləri",
+    "noLimits": "Heç bir limit profili bu şəbəkənin cihazlarını əhatə etmir.",
+    "limitDevices_one": "{{count}} cihaz",
+    "limitDevices_other": "{{count}} cihaz",
+    "limitDown": "↓ {{v}} kbit/s",
+    "limitUp": "↑ {{v}} kbit/s",
+    "limitQuota": "kvota {{v}} MB",
+    "limitOther": "bağlantı sayı və ya cədvəl",
+    "topologyHint": "Bu şəbəkə və cihazları; oxlar trafikin digər şəbəkələrə və onlardan gələ bildiyi yerləri göstərir (yaşıl: icazə, sarı: qismən). Açmaq üçün cihaza və ya şəbəkəyə klikləyin."
+  },
+  "ownLimit": "Sizin şəbəkələriniz: {{max}} şəbəkədən {{count}}.",
+  "ownLimitNote": "Rolunuz yalnız sizin yaratdığınız şəbəkələri göstərir.",
+  "ownLimitFull": "Rolunuzun limitinə çatmısınız: yenisini yaratmaq üçün bir şəbəkəni silin."
+}

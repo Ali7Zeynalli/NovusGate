@@ -1,19 +1,46 @@
 const express = require('express');
 const { Client } = require('ssh2');
-const cors = require('cors');
+const { sameOrigin } = require('./lib/origin');
 const path = require('path');
 const fs = require('fs');
-const { exec } = require('child_process');
+const crypto = require('crypto');
 const logService = require('./modules/log_service'); // Import Log Service
 const fail2banModule = require('./modules/fail2ban'); // Import Fail2ban Module
+const {
+  GENERATE_INSTALL_SCRIPT,
+  GENERATE_REINSTALL_SCRIPT,
+  UNINSTALL_SCRIPT,
+  UPDATE_SCRIPT,
+  DATABASE_MIGRATE_SCRIPT,
+  EXIT_ALREADY_INSTALLED,
+} = require('./lib/scripts');
+const { endWithError } = require('./lib/sse');
+const { runScript, doneMessage } = require('./lib/run');
+const { createJobLogs, teeSSE } = require('./lib/joblog');
+const { validateInstallConfig } = require('./lib/validate');
+const { createStore } = require('./lib/store');
+const { createJobLock } = require('./lib/jobs');
+const { createProjectArchive } = require('./lib/archive');
+const { connect: connectSSH, sshConfig, ptyWindow, uploadText } = require('./lib/ssh');
+const { validateJoinScript, normalizeScript, joinCommand } = require('./lib/join');
+const { centerStale } = require('./lib/selfcheck');
 
 const app = express();
-app.use(cors());
+// Only the Center's own page may call the API: another site open in the
+// same browser must not drive installs or read job logs (no login here).
+app.use('/api', (req, res, next) => {
+  if (!sameOrigin(req)) return res.status(403).json({ error: 'Cross-origin requests are not allowed' });
+  next();
+});
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Project paths
 const PROJECT_ROOT = '/project_root';
+// The Center's own folder inside the mounted project: newer files there mean
+// this running Center is out of date (see lib/selfcheck.js).
+const CENTER_LIVE_DIR = path.join(PROJECT_ROOT, 'NovusGate Center');
+const CENTER_REBUILD = 'cd "NovusGate Center" && docker compose up -d --build';
 const DATA_DIR = path.join(__dirname, 'data');
 const SERVERS_FILE = path.join(DATA_DIR, 'servers.json');
 
@@ -22,22 +49,41 @@ if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-// Initialize servers.json if not exists
-if (!fs.existsSync(SERVERS_FILE)) {
-  fs.writeFileSync(SERVERS_FILE, JSON.stringify({ servers: [] }, null, 2));
+// servers.json: every change re-reads the file and writes it atomically, so a
+// long job that records its result at the end keeps changes made meanwhile.
+const store = createStore(SERVERS_FILE);
+// Full output of every long operation, kept unmasked and unlimited (lib/joblog.js).
+const jobLogs = createJobLogs(path.join(DATA_DIR, 'jobs'));
+const loadServers = () => store.load();
+
+// One long operation per server at a time. startJob answers 409 and returns
+// null when another one runs; otherwise it returns the release function.
+const jobs = createJobLock();
+function startJob(res, server, action) {
+  const release = jobs.tryStart(server.id, action);
+  if (!release) {
+    res.status(409).json({ error: `${jobs.running(server.id)} is still running on ${server.name}; wait for it to finish` });
+  }
+  return release;
 }
 
-// Load/Save servers
-function loadServers() {
+// logJob keeps the output of a job that does not stream (uninstall, prune).
+function logJob(server, action, result) {
   try {
-    return JSON.parse(fs.readFileSync(SERVERS_FILE, 'utf8'));
-  } catch {
-    return { servers: [] };
+    const log = jobLogs.start(server.id, action, server);
+    log.append((result.stdout || '') + (result.stderr || ''));
+    log.finish(result.code === 0, result.code);
+  } catch (err) {
+    console.error('Job log not written:', err.message);
   }
 }
 
-function saveServers(data) {
-  fs.writeFileSync(SERVERS_FILE, JSON.stringify(data, null, 2));
+// addHistory records an action on a server (newest first, last 50 kept).
+function addHistory(id, entry, change = () => {}) {
+  return store.updateServer(id, (s) => {
+    change(s);
+    s.history = [{ ...entry, timestamp: new Date().toISOString() }, ...(s.history || [])].slice(0, 50);
+  });
 }
 
 function generateId() {
@@ -45,30 +91,8 @@ function generateId() {
 }
 
 // SSH Connection helper
-function createSSHConnection(server) {
-  return new Promise((resolve, reject) => {
-    const conn = new Client();
-    
-    conn.on('ready', () => resolve(conn));
-    conn.on('error', reject);
-    
-    const config = {
-      host: server.host,
-      port: server.port || 22,
-      username: server.username,
-      readyTimeout: 30000
-    };
-    
-    if (server.privateKey) {
-      config.privateKey = server.privateKey;
-      if (server.passphrase) config.passphrase = server.passphrase;
-    } else if (server.password) {
-      config.password = server.password;
-    }
-    
-    conn.connect(config);
-  });
-}
+// Commands run as root: a non-root SSH user goes through sudo -n (lib/ssh).
+const createSSHConnection = (server) => connectSSH(server);
 
 // Execute SSH command
 function execSSH(conn, command) {
@@ -91,6 +115,12 @@ function execSSH(conn, command) {
 // ============ API ENDPOINTS ============
 
 // GET /api/servers - List all servers
+// GET /api/center/status - is this running Center older than its folder?
+app.get('/api/center/status', (req, res) => {
+  const files = centerStale(__dirname, CENTER_LIVE_DIR);
+  res.json({ stale: files.length > 0, files: files.slice(0, 20), rebuild: CENTER_REBUILD });
+});
+
 app.get('/api/servers', (req, res) => {
   const data = loadServers();
   // Don't send passwords
@@ -116,7 +146,6 @@ app.post('/api/servers', (req, res) => {
     return res.status(400).json({ error: 'Name, host, and username are required' });
   }
   
-  const data = loadServers();
   const server = {
     id: generateId(),
     name,
@@ -132,17 +161,22 @@ app.post('/api/servers', (req, res) => {
     history: []
   };
   
-  data.servers.push(server);
-  saveServers(data);
-  
+  store.update((data) => data.servers.push(server));
+
   res.json({ id: server.id, message: 'Server added' });
 });
 
 // DELETE /api/servers/:id
 app.delete('/api/servers/:id', (req, res) => {
-  const data = loadServers();
-  data.servers = data.servers.filter(s => s.id !== req.params.id);
-  saveServers(data);
+  store.update((data) => {
+    data.servers = data.servers.filter(s => s.id !== req.params.id);
+  });
+  // Its job logs may hold its passwords: they go with it.
+  try {
+    jobLogs.remove(req.params.id);
+  } catch (err) {
+    console.error(`[joblog] logs of ${req.params.id} not removed: ${err.message}`);
+  }
   res.json({ message: 'Server deleted' });
 });
 
@@ -163,7 +197,7 @@ app.get('/api/servers/:id/status', async (req, res) => {
     const isInstalled = NovusGateCheck.stdout.trim() === 'installed';
     
     // Check Docker containers
-    const dockerPs = await execSSH(conn, 'docker ps --format "{{.Names}}|{{.Status}}|{{.Ports}}" 2>/dev/null | grep NovusGate || true');
+    const dockerPs = await execSSH(conn, 'docker ps --format "{{.Names}}|{{.Status}}|{{.Ports}}" 2>/dev/null | grep -i novusgate || true');
     const containers = dockerPs.stdout.trim().split('\n').filter(Boolean).map(line => {
       const [name, status, ports] = line.split('|');
       return { name, status, ports };
@@ -197,8 +231,11 @@ app.get('/api/servers/:id/status', async (req, res) => {
     // Update server status
     server.status = isInstalled ? 'installed' : 'not_installed';
     server.lastCheck = new Date().toISOString();
-    saveServers(data);
-    
+    store.updateServer(server.id, (s) => {
+      s.status = server.status;
+      s.lastCheck = server.lastCheck;
+    });
+
     res.json({
       id: server.id,
       name: server.name,
@@ -222,10 +259,11 @@ app.get('/api/servers/:id/status', async (req, res) => {
     });
     
   } catch (err) {
-    server.status = 'offline';
-    server.lastCheck = new Date().toISOString();
-    saveServers(data);
-    
+    store.updateServer(server.id, (s) => {
+      s.status = 'offline';
+      s.lastCheck = new Date().toISOString();
+    });
+
     res.status(500).json({ error: 'Unable to connect to server: ' + err.message });
   }
 });
@@ -270,7 +308,7 @@ app.get('/api/servers/:id/docker/logs/stream', async (req, res) => {
   const server = data.servers.find(s => s.id === req.params.id);
   
   if (!server) return res.status(404).json({ error: 'Server not found' });
-  if (!container) return res.status(400).json({ error: 'Container name required' });
+  if (!validContainerName(container)) return res.status(400).json({ error: 'A valid container name is required' });
   
   await logService.streamContainerLogs(server, container, req, res);
 });
@@ -282,6 +320,9 @@ app.post('/api/servers/:id/docker/:action', async (req, res) => {
   
   if (!['start', 'stop', 'restart', 'remove', 'logs'].includes(action)) {
     return res.status(400).json({ error: 'Invalid action' });
+  }
+  if (!validContainerName(container)) {
+    return res.status(400).json({ error: 'A valid container name is required' });
   }
   
   const data = loadServers();
@@ -306,16 +347,7 @@ app.post('/api/servers/:id/docker/:action', async (req, res) => {
     const result = await execSSH(conn, command);
     conn.end();
     
-    // Add to history
-    server.history = server.history || [];
-    server.history.unshift({
-      action: `docker_${action}`,
-      container,
-      timestamp: new Date().toISOString(),
-      success: result.code === 0
-    });
-    server.history = server.history.slice(0, 50); // Keep last 50
-    saveServers(data);
+    addHistory(server.id, { action: `docker_${action}`, container, success: result.code === 0 });
     
     if (action === 'logs') {
       res.json({ logs: result.stdout + result.stderr });
@@ -367,9 +399,11 @@ app.post('/api/servers/:id/prune', async (req, res) => {
     return res.status(404).json({ error: 'Server not found' });
   }
   
+  const release = startJob(res, server, 'prune');
+  if (!release) return;
   try {
     const conn = await createSSHConnection(server);
-    
+
     let command;
     switch (type) {
       case 'images':
@@ -387,18 +421,15 @@ app.post('/api/servers/:id/prune', async (req, res) => {
     
     const result = await execSSH(conn, command);
     conn.end();
-    
-    server.history = server.history || [];
-    server.history.unshift({
-      action: `prune_${type}`,
-      timestamp: new Date().toISOString(),
-      success: result.code === 0
-    });
-    saveServers(data);
-    
+    logJob(server, `prune-${type}`, result);
+
+    addHistory(server.id, { action: `prune_${type}`, success: result.code === 0 });
+
     res.json({ success: result.code === 0, output: result.stdout + result.stderr });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  } finally {
+    release();
   }
 });
 
@@ -559,27 +590,45 @@ app.post('/api/servers/:id/uninstall', async (req, res) => {
     return res.status(404).json({ error: 'Server not found' });
   }
   
-// Use the shared UNINSTALL_SCRIPT
-  // const UNINSTALL_SCRIPT = ... (defined below)
-
+  const release = startJob(res, server, 'uninstall');
+  if (!release) return;
   try {
     const conn = await createSSHConnection(server);
     const result = await execSSH(conn, UNINSTALL_SCRIPT);
     conn.end();
-    
-    server.status = 'not_installed';
-    server.history = server.history || [];
-    server.history.unshift({
-      action: 'uninstall',
-      timestamp: new Date().toISOString(),
-      success: result.code === 0
+    logJob(server, 'uninstall', result);
+
+    addHistory(server.id, { action: 'uninstall', success: result.code === 0 }, (s) => {
+      s.status = 'not_installed';
     });
-    saveServers(data);
-    
+
     res.json({ success: result.code === 0, output: result.stdout + result.stderr });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  } finally {
+    release();
   }
+});
+
+// GET /api/servers/:id/jobs - the server's job logs, newest first
+app.get('/api/servers/:id/jobs', (req, res) => {
+  const server = loadServers().servers.find(s => s.id === req.params.id);
+  if (!server) return res.status(404).json({ error: 'Server not found' });
+  res.json({ jobs: jobLogs.list(server.id) });
+});
+
+// GET /api/servers/:id/jobs/:name - one job log as text (?download=1 saves it)
+app.get('/api/servers/:id/jobs/:name', (req, res) => {
+  if (!loadServers().servers.some(s => s.id === req.params.id)) {
+    return res.status(404).json({ error: 'Server not found' });
+  }
+  const file = jobLogs.open(req.params.id, req.params.name);
+  if (!file) return res.status(404).json({ error: 'Job log not found' });
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  if (req.query.download) {
+    res.setHeader('Content-Disposition', `attachment; filename="${req.params.name}"`);
+  }
+  fs.createReadStream(file).pipe(res);
 });
 
 // POST /api/servers/:id/install - Install NovusGate
@@ -592,37 +641,56 @@ app.post('/api/servers/:id/install', async (req, res) => {
   if (!server) {
     return res.status(404).json({ error: 'Server not found' });
   }
-  
+  // Form values end up in shell scripts and the compose .env.
+  const invalid = validateInstallConfig(req.body);
+  if (invalid) {
+    return res.status(400).json({ error: invalid });
+  }
+  const jobAction = migrateOnly ? 'migrate' : update ? 'update' : reinstall ? 'reinstall' : 'install';
+  const release = startJob(res, server, jobAction);
+  if (!release) return;
+
   // STREAM RESPONSE IMMEDIATELY
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders();
+  teeSSE(res, jobLogs.start(server.id, jobAction, server));
 
   const sendLog = (text, isError = false) => {
     res.write(`data: ${JSON.stringify({ text: text + '\n', stderr: isError })}\n\n`);
   };
 
+  // Declared outside the try so the catch below can clean up the archive
+  // and close the SSH connection.
+  let archivePath = null;
+  let conn = null;
   try {
     sendLog('[INFO] Initializing installation...');
+    // Install/Update run the scripts of this running Center: say so when the
+    // folder has newer ones (after a git pull without rebuilding the Center).
+    const stale = centerStale(__dirname, CENTER_LIVE_DIR);
+    if (stale.length > 0) {
+      sendLog(`[WARN] NovusGate Center is older than its folder (${stale.length} file(s) changed, e.g. ${stale.slice(0, 3).join(', ')}).`, true);
+      sendLog(`[WARN] This run uses the old Center scripts. Rebuild the Center first: ${CENTER_REBUILD}`, true);
+    }
 
     // 1. Create Archive (Local only)
-    let archivePath = null;
     if (source === 'local') {
       sendLog('[INFO] Creating project archive...');
       try {
-        archivePath = await createProjectArchive();
+        archivePath = await createProjectArchive(PROJECT_ROOT);
         sendLog('[INFO] Archive created successfully.');
       } catch (err) {
-        sendLog(`[ERROR] Failed to create archive: ${err.message}`, true);
-        res.end();
+        release();
+        endWithError(res, new Error(`Failed to create archive: ${err.message}`));
         return;
       }
     }
 
     // 2. Connect SSH
     sendLog(`[INFO] Connecting to server ${server.host}...`);
-    const conn = await createSSHConnection(server);
+    conn = await createSSHConnection(server);
     sendLog('[INFO] Connected!');
 
     // 3. Upload Archive
@@ -646,6 +714,7 @@ app.post('/api/servers/:id/install', async (req, res) => {
       networkName: req.body.networkName,
       networkCidr: req.body.networkCidr,
       vpnIp: req.body.vpnIp,
+      vpnDomain: req.body.vpnDomain,
       dbName: req.body.dbName,
       dbUser: req.body.dbUser,
       dbPassword: req.body.dbPassword
@@ -661,73 +730,34 @@ app.post('/api/servers/:id/install', async (req, res) => {
     // 5. Execute Script
     sendLog('[INFO] Executing installation script...');
     
-    conn.exec(`${envs}\n${script}`, (err, stream) => {
-      if (err) {
-        sendLog(`[ERROR] Execution failed: ${err.message}`, true);
-        res.end();
-        conn.end();
-        return;
-      }
-      
-      let outputBuffer = '';
-
-      stream.on('data', (chunk) => {
-        const text = chunk.toString();
-        outputBuffer += text;
-        res.write(`data: ${JSON.stringify({ text })}\n\n`);
-      });
-      
-      stream.stderr.on('data', (chunk) => {
-        const text = chunk.toString();
-        outputBuffer += text;
-        res.write(`data: ${JSON.stringify({ text, stderr: true })}\n\n`);
-      });
-      
-      stream.on('close', (code) => {
-        conn.end();
-        
-        // Update server status
-        server.status = code === 0 ? 'installed' : 'error';
-        server.installedAt = new Date().toISOString();
-        server.history = server.history || [];
-        server.history.unshift({
-          action: update ? 'update' : (reinstall ? 'reinstall' : 'install'),
-          source,
-          timestamp: new Date().toISOString(),
-          success: code === 0
-        });
-        saveServers(data);
-        
-        // Post-install logic (API Key parsing)
-        if (code === 0) {
-          try {
-             const apiKeyMatch = outputBuffer.match(/API_KEY:\s+([a-zA-Z0-9]+)/);
-             if (apiKeyMatch && apiKeyMatch[1]) {
-                const apiKey = apiKeyMatch[1];
-                const envContent = `VITE_API_URL=http://${config.vpnIp || '10.99.0.1'}:8080\nVITE_API_KEY=${apiKey}\n`;
-                const dockerPath = '/project_root/web/.env';
-                const localPath = path.join(__dirname, '..', 'web', '.env');
-                const envPath = fs.existsSync('/project_root') ? dockerPath : localPath;
-                
-                fs.writeFileSync(envPath, envContent);
-                res.write(`data: ${JSON.stringify({ text: '\n[INFO] Local web/.env file updated! 🚀\n' })}\n\n`);
-             }
-          } catch (e) {
-            console.error('Error updating web/.env:', e);
-            res.write(`data: ${JSON.stringify({ text: `\n[WARN] Failed to update web/.env: ${e.message}\n` })}\n\n`);
-          }
+    // The API key is no longer copied into web/.env: since P4b the panel
+    // calls the API through its own nginx, which adds the key.
+    const isInstall = !update && !reinstall && !migrateOnly;
+    runScript(conn, `${envs}\n${script}`, res, (code) => {
+      release();
+      // A refused install on an already-installed server keeps its status.
+      const alreadyInstalled = code === EXIT_ALREADY_INSTALLED && isInstall;
+      const action = update ? 'update' : (reinstall ? 'reinstall' : 'install');
+      addHistory(server.id, { action, source, success: code === 0 }, (s) => {
+        if (!alreadyInstalled) {
+          s.status = code === 0 ? 'installed' : 'error';
+          s.installedAt = new Date().toISOString();
         }
-
-        res.write(`data: ${JSON.stringify({ done: true, success: code === 0 })}\n\n`);
-        res.end();
       });
-    });
-    
+
+      res.write(`data: ${JSON.stringify({ done: true, success: code === 0, message: doneMessage(code, { install: isInstall }) })}\n\n`);
+      res.end();
+    }, release);
+
   } catch (err) {
-    if (archivePath && fs.existsSync(archivePath)) {
-      fs.unlinkSync(archivePath);
+    release();
+    try {
+      if (archivePath && fs.existsSync(archivePath)) fs.unlinkSync(archivePath);
+    } catch (cleanupErr) {
+      console.error('Failed to remove archive:', cleanupErr);
     }
-    res.status(500).json({ error: err.message });
+    if (conn) conn.end(); // an upload failure must not leave the SSH session open
+    endWithError(res, err);
   }
 });
 
@@ -763,837 +793,51 @@ app.post('/api/servers/:id/command', async (req, res) => {
   }
 });
 
-// POST /api/servers/:id/join-vpn - Join server to VPN
+// POST /api/servers/:id/join-vpn - Join a server to the VPN (B10).
+// Body: { script }: the node install script the panel generates
+// (Nodes → Connect → Linux → Generate install script). It is uploaded as a
+// 0700 file (the enrollment token never shows in `ps`), run as root and
+// removed; the output streams as SSE like an install.
 app.post('/api/servers/:id/join-vpn', async (req, res) => {
-  const { networkId, controlPlaneUrl, apiKey } = req.body;
-  
-  if (!networkId || !controlPlaneUrl || !apiKey) {
-    return res.status(400).json({ error: 'NetworkId, ControlPlaneUrl and ApiKey are required' });
-  }
-
   const data = loadServers();
   const server = data.servers.find(s => s.id === req.params.id);
-  
   if (!server) {
-    return res.status(404).json({ error: 'Server tapılmadı' });
+    return res.status(404).json({ error: 'Server not found' });
   }
+  const invalid = validateJoinScript(req.body && req.body.script);
+  if (invalid) {
+    return res.status(400).json({ error: invalid });
+  }
+  const release = startJob(res, server, 'join-vpn');
+  if (!release) return;
 
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+  teeSSE(res, jobLogs.start(server.id, 'join-vpn', server));
+  const sendLog = (text) => res.write(`data: ${JSON.stringify({ text: text + '\n' })}\n\n`);
+
+  let conn = null;
   try {
-    const conn = await createSSHConnection(server);
-    
-    // 1. Install WireGuard
-    await execSSH(conn, 'apt-get update && apt-get install -y wireguard curl');
-    
-    // 2. Generate Keys
-    const privKeyResult = await execSSH(conn, 'wg genkey');
-    const privateKey = privKeyResult.stdout.trim();
-    const pubKeyResult = await execSSH(conn, `echo "${privateKey}" | wg pubkey`);
-    const publicKey = pubKeyResult.stdout.trim();
-    
-    // 3. Register with Control Plane
-    // We need to make an HTTP request from the Installer Service to the Control Plane
-    // Or we can do it via curl from the target server? 
-    // Let's do it from the Installer Service using fetch/axios (need to install axios or use fetch if node 18+)
-    // But easier via curl on target to avoid connectivity issues from Installer -> CP
-    
-    // Construct curl command to register and get config
-    // POST /api/v1/networks/{networkId}/servers
-    const registerCmd = `curl -s -X POST "${controlPlaneUrl}/api/v1/networks/${networkId}/servers" \
-      -H "X-API-Key: ${apiKey}" \
-      -H "Content-Type: application/json" \
-      -d '{"name":"${server.name}","publicKey":"${publicKey}","labels":{"installer":"true"}}'`;
-      
-    const registerResult = await execSSH(conn, registerCmd);
-    if (registerResult.code !== 0) {
-      throw new Error(`Registration failed: ${registerResult.stderr}`);
-    }
-    
-    const response = JSON.parse(registerResult.stdout);
-    if (!response.config) {
-        // Access config via dedicated endpoint if not returned directly (our API returns full object?)
-        // Our config_handlers.go createServerWithConfig returns: { node: ..., config: ... }
-        throw new Error('No config received from Control Plane');
-    }
-    
-    const wgConfig = response.config;
-    
-    // 4. Write Config
-    await execSSH(conn, `echo "${wgConfig}" > /etc/wireguard/wg0.conf`);
-    
-    // 5. Enable IP Forwarding
-    await execSSH(conn, 'sysctl -w net.ipv4.ip_forward=1');
-    await execSSH(conn, 'echo "net.ipv4.ip_forward=1" > /etc/sysctl.d/99-wireguard.conf');
-    
-    // 6. Start WireGuard
-    await execSSH(conn, 'systemctl enable --now wg-quick@wg0');
-    
-    conn.end();
-    
-    server.history = server.history || [];
-    server.history.unshift({
-      action: 'join-vpn',
-      timestamp: new Date().toISOString(),
-      success: true
-    });
-    saveServers(data);
-    
-    res.json({ success: true, message: 'Successfully joined VPN!' });
-
+    sendLog(`[INFO] Connecting to ${server.host}...`);
+    conn = await createSSHConnection(server);
+    const remotePath = `/tmp/novusgate-join-${crypto.randomBytes(6).toString('hex')}.sh`;
+    await uploadText(conn, remotePath, normalizeScript(req.body.script), 0o700);
+    sendLog('[INFO] Running the node install script...');
+    runScript(conn, joinCommand(remotePath), res, (code) => {
+      release();
+      addHistory(server.id, { action: 'join-vpn', success: code === 0 });
+      const message = code === 0 ? '' : `The install script stopped with exit code ${code}. A used or expired token needs a new script from the panel.`;
+      res.write(`data: ${JSON.stringify({ done: true, success: code === 0, message })}\n\n`);
+      res.end();
+    }, release);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    release();
+    if (conn) conn.end();
+    endWithError(res, err);
   }
 });
-
-// ============ INSTALL SCRIPTS ============
-
-const GENERATE_INSTALL_SCRIPT = (config) => `
-#!/bin/bash
-set -e
-
-INSTALL_DIR="/opt/NovusGate"
-RED='\\033[0;31m'
-GREEN='\\033[0;32m'
-YELLOW='\\033[1;33m'
-NC='\\033[0m'
-
-# Configuration Variables
-ADMIN_USERNAME="${config.adminUsername || 'admin'}"
-ADMIN_PASSWORD="${config.adminPassword || ''}" # Empty means auto-generate
-VPN_IP="${config.vpnIp || '10.99.0.1'}"
-VPN_SUBNET="${config.vpnIp ? config.vpnIp.replace(/\.\d+$/, '.0/24') : '10.99.0.0/24'}"
-VPN_CLIENT_IP="${config.vpnIp ? config.vpnIp.replace(/\.\d+$/, '.2') : '10.99.0.2'}"
-
-# Database Config
-DB_NAME="${config.dbName || 'NovusGate'}"
-DB_USER="${config.dbUser || 'NovusGate'}"
-DB_PASSWORD="${config.dbPassword || ''}" # Empty means auto-generate
-
-log_info() { echo -e "\${GREEN}[INFO]\${NC} $1"; }
-log_warn() { echo -e "\${YELLOW}[WARN]\${NC} $1"; }
-log_error() { echo -e "\${RED}[ERROR]\${NC} $1"; }
-
-echo "=========================================="
-echo "  NovusGate Server Installer"
-echo "=========================================="
-
-# Update system
-log_info "Updating system..."
-apt-get update -qq
-
-# Install Docker if not present
-if ! command -v docker &> /dev/null; then
-  log_info "Installing Docker..."
-  curl -fsSL https://get.docker.com | sh
-else
-  log_info "Docker already installed ✓"
-fi
-
-# Install Docker Compose
-if ! command -v docker-compose &> /dev/null; then
-  log_info "Installing Docker Compose..."
-  apt-get install -y docker-compose
-else
-  log_info "Docker Compose already installed ✓"
-fi
-
-# Extract archive
-log_info "Extracting archive..."
-mkdir -p "$INSTALL_DIR"
-tar -xzf /tmp/NovusGate.tar.gz -C "$INSTALL_DIR"
-rm -f /tmp/NovusGate.tar.gz
-
-# Generate secrets
-log_info "Generating security keys..."
-generate_secret() {
-  openssl rand -hex 16 2>/dev/null || head -c 16 /dev/urandom | od -An -t x1 | tr -d ' \n'
-}
-
-API_KEY=$(generate_secret)
-JWT_SECRET=$(generate_secret)
-
-if [ -z "$DB_PASSWORD" ]; then
-  DB_PASSWORD=$(generate_secret)
-fi
-
-if [ -z "$ADMIN_PASSWORD" ]; then
-  ADMIN_PASSWORD=$(generate_secret)
-fi
-
-# Detect Server Public IP
-log_info "Detecting Server IP..."
-SERVER_IP=$(curl -s -4 ifconfig.me 2>/dev/null || curl -s -4 icanhazip.com 2>/dev/null || hostname -I | awk '{print $1}')
-log_info "Server IP: $SERVER_IP"
-
-
-# ==========================================
-# ADMIN VPN SETUP (MOVED BEFORE DOCKER START)
-# ==========================================
-log_info "Configuring Admin VPN Security Layer..."
-
-# Pre-flight Cleanup (Prevent existing wg0 conflicts)
-log_info "Cleaning up previous VPN state..."
-# Pre-flight Cleanup (Prevent existing wg0 conflicts)
-log_info "Cleaning up previous VPN state..."
-
-# 1. Stop existing Docker containers holding ports
-if command -v docker &> /dev/null; then
-  docker ps -q --filter name=NovusGate | xargs -r docker stop || true
-  docker ps -q --filter name=NovusGate | xargs -r docker rm || true
-fi
-
-# 2. Stop Systemd Services
-systemctl stop wg-quick@wg0 2>/dev/null || true
-systemctl disable wg-quick@wg0 2>/dev/null || true
-
-# 3. Force remove interface if it exists (e.g. from stuck container)
-ip link delete wg0 2>/dev/null || true
-
-# 4. Clean Configs
-rm -f /etc/wireguard/wg0.conf
-rm -f /etc/wireguard/wg1.conf # Clean old wg1 if exists
-
-# Install WireGuard
-if ! command -v wg &> /dev/null; then
-  log_info "Installing WireGuard..."
-  apt-get install -y wireguard
-fi
-
-# Install Fail2Ban for SSH protection
-if ! command -v fail2ban-client &> /dev/null; then
-  log_info "Installing Fail2Ban..."
-  apt-get install -y fail2ban
-  
-  # Create SSH jail config
-  cat <<F2B > /etc/fail2ban/jail.local
-[DEFAULT]
-bantime = 3600
-findtime = 600
-maxretry = 5
-ignoreip = 127.0.0.1/8 ::1
-
-[sshd]
-enabled = true
-port = ssh
-filter = sshd
-logpath = /var/log/auth.log
-maxretry = 3
-bantime = 3600
-F2B
-
-  # Enable and start fail2ban
-  systemctl enable fail2ban
-  systemctl restart fail2ban
-  log_info "Fail2Ban installed and configured ✓"
-else
-  log_info "Fail2Ban already installed ✓"
-fi
-
-# Generate Keys
-umask 077
-WG_SERVER_PRIVATE_KEY=$(wg genkey)
-WG_SERVER_PUBLIC_KEY=$(echo "$WG_SERVER_PRIVATE_KEY" | wg pubkey)
-WG_CLIENT_PRIVATE_KEY=$(wg genkey)
-WG_CLIENT_PUBLIC_KEY=$(echo "$WG_CLIENT_PRIVATE_KEY" | wg pubkey)
-
-# Create Server Config (wg0)
-mkdir -p /etc/wireguard
-cat <<WG0 > /etc/wireguard/wg0.conf
-[Interface]
-Address = $VPN_IP/24
-ListenPort = 51820
-PrivateKey = $WG_SERVER_PRIVATE_KEY
-SaveConfig = false
-
-[Peer]
-PublicKey = $WG_CLIENT_PUBLIC_KEY
-AllowedIPs = $VPN_CLIENT_IP/32
-WG0
-
-# Enable and Start wg0
-systemctl enable wg-quick@wg0
-systemctl restart wg-quick@wg0
-
-# Generate Client Config
-cat <<CLIENT > /tmp/admin-vpn.conf
-[Interface]
-PrivateKey = $WG_CLIENT_PRIVATE_KEY
-Address = $VPN_CLIENT_IP/32
-DNS = 8.8.8.8
-
-[Peer]
-PublicKey = $WG_SERVER_PUBLIC_KEY
-Endpoint = $SERVER_IP:51820
-AllowedIPs = $VPN_SUBNET
-PersistentKeepalive = 25
-CLIENT
-
-# Also save to permanent location
-cp /tmp/admin-vpn.conf $INSTALL_DIR/admin-vpn.conf
-
-log_info "Admin VPN configured."
-
-# Apply Firewall (MOVED BEFORE DOCKER START)
-# This includes 'systemctl restart docker' which fixes the chain issues
-log_info "Applying Firewall Rules..."
-if [ -f "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh" ]; then
-  if command -v sed &> /dev/null; then
-    sed -i 's/\r$//' "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh"
-  fi
-  chmod +x "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh"
-  "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh"
-elif [ -f "$INSTALL_DIR/deployments/docker/setup-firewall.sh" ]; then
-  chmod +x "$INSTALL_DIR/deployments/docker/setup-firewall.sh"
-  "$INSTALL_DIR/deployments/docker/setup-firewall.sh"
-else
-  log_warn "setup-firewall.sh not found. Skipping firewall step."
-fi
-
-
-# Create Server .env
-# Ensure directory exists
-mkdir -p "$INSTALL_DIR/server/deployments/docker"
-
-cat <<EOF > "$INSTALL_DIR/server/deployments/docker/.env"
-DB_NAME=$DB_NAME
-DB_USER=$DB_USER
-DB_PASSWORD=$DB_PASSWORD
-JWT_SECRET=$JWT_SECRET
-
-API_KEY=$API_KEY
-ADMIN_USERNAME=$ADMIN_USERNAME
-ADMIN_PASSWORD=$ADMIN_PASSWORD
-WG_SERVER_ENDPOINT=$SERVER_IP
-ADMIN_CIDR=$VPN_SUBNET
-EOF
-chmod 600 "$INSTALL_DIR/server/deployments/docker/.env"
-
-# Create Web .env
-# Ensure directory exists
-mkdir -p "$INSTALL_DIR/web"
-
-
-cat <<EOF > "$INSTALL_DIR/web/.env"
-VITE_API_URL=http://$VPN_IP:8080
-VITE_API_KEY=$API_KEY
-EOF
-chmod 600 "$INSTALL_DIR/web/.env"
-
-
-# Start services
-log_info "Starting services..."
-cd "$INSTALL_DIR"
-docker-compose -f server/deployments/docker/docker-compose.yml up -d --build
-
-# Wait
-log_info "Waiting 30 seconds..."
-sleep 30
-
-# Initialize
-log_info "Skipping default network creation (Admin Network is auto-created)..."
-# We DO NOT run init anymore, because we only want the Admin Network initially.
-# INIT_OUTPUT=$(docker-compose -f server/deployments/docker/docker-compose.yml exec -T control-plane ./NovusGate-server init --name "$NETWORK_NAME" --cidr "$NETWORK_CIDR" 2>&1 || true)
-# echo "$INIT_OUTPUT"
-
-SERVER_IP=$(hostname -I | awk '{print $1}')
-
-echo ""
-echo "=========================================="
-echo -e "\${GREEN}  INSTALLATION COMPLETE!\${NC}"
-echo "=========================================="
-echo "Server IP: $SERVER_IP"
-echo ""
-echo "------------------------------------------"
-echo "  🔒 ADMIN VPN CONFIG (REQUIRED)  "
-echo "------------------------------------------"
-echo "The Admin Dashboard is now HIDDEN behind this VPN."
-echo "You MUST connect to this VPN to access the dashboard."
-echo ""
-echo "BEGIN_VPN_CONFIG"
-cat /tmp/admin-vpn.conf
-echo "END_VPN_CONFIG"
-echo ""
-echo "Save this as 'admin-vpn.conf' and import into WireGuard."
-echo "------------------------------------------"
-echo ""
-echo "Admin Dashboard: http://$VPN_IP:3007"
-echo "API Endpoint:    http://$VPN_IP:8080"
-echo ""
-echo "------------------------------------------"
-echo "  SECURITY KEYS (SAVE THESE!)"
-echo "------------------------------------------"
-echo "ADMIN USER:  $ADMIN_USERNAME"
-echo "ADMIN PASS:  $ADMIN_PASSWORD"
-echo "------------------------------------------"
-echo "API_KEY:     $API_KEY"
-echo "------------------------------------------"
-echo "INTERNAL SECRETS (.env):"
-echo "DB_PASSWORD: $DB_PASSWORD"
-echo "JWT_SECRET:  $JWT_SECRET"
-
-echo "------------------------------------------"
-echo "These keys were automatically written to deployments/docker/.env"
-echo ""
-docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}" | grep NovusGate || true
-`;
-
-
-const GENERATE_REINSTALL_SCRIPT = (config) => {
-  // Config Defaults
-  const DB_NAME = config.dbName || 'NovusGate';
-  const DB_USER = config.dbUser || 'NovusGate';
-  const DB_PASS = config.dbPassword || ''; // If empty, generate or keep old?
-  const ADMIN_USER = config.adminUsername || 'admin';
-  const ADMIN_PASS = config.adminPassword || '';
-  // Removed unused NET_NAME/CIDR
-  // Calculate ADMIN_CIDR for .env
-  const VPN_IP = config.vpnIp || '10.99.0.1'; 
-  const ADMIN_CIDR = VPN_IP.replace(/\.\d+$/, '.0/24');
-
-  return `
-#!/bin/bash
-set -e
-
-INSTALL_DIR="/opt/NovusGate"
-
-echo "=========================================="
-echo "  NovusGate REINSTALL"
-echo "=========================================="
-
-# Backup .env before deleting
-if [ -f "$INSTALL_DIR/server/deployments/docker/.env" ]; then
-  echo "Preserving old config..."
-  cp "$INSTALL_DIR/server/deployments/docker/.env" /tmp/NovusGate.env.bak
-fi
-
-# Stop and remove existing
-if [ -f "$INSTALL_DIR/server/deployments/docker/docker-compose.yml" ]; then
-  cd "$INSTALL_DIR"
-  # NO -v flag here, keep volumes!
-  docker-compose -f server/deployments/docker/docker-compose.yml down --rmi local 2>/dev/null || true
-fi
-
-# Remove files but KEEP the data directory
-if [ -d "$INSTALL_DIR" ]; then
-  echo "Cleaning files (preserving data)..."
-  find "$INSTALL_DIR" -maxdepth 1 ! -name 'data' ! -name '.' -exec rm -rf {} +
-fi
-
-# Extract new
-mkdir -p "$INSTALL_DIR"
-tar -xzf /tmp/NovusGate.tar.gz -C "$INSTALL_DIR"
-rm -f /tmp/NovusGate.tar.gz
-
-# Note: In reinstall, we might want to keep old secrets or generate new ones?
-# Usually reinstall means "nuclear option", so let's check if .env exists, if so keep it, else generate
-cd "$INSTALL_DIR"
-
-# Restore or generate .env
-if [ -f "/tmp/NovusGate.env.bak" ]; then
-  echo "Restoring configuration..."
-  # Creating directory structure if missing after clean
-  mkdir -p server/deployments/docker
-  mv /tmp/NovusGate.env.bak server/deployments/docker/.env
-  
-  # Ensure WG_SERVER_ENDPOINT exists
-  if ! grep -q "WG_SERVER_ENDPOINT" server/deployments/docker/.env; then
-    SERVER_IP=$(curl -s -4 ifconfig.me 2>/dev/null || curl -s -4 icanhazip.com 2>/dev/null || hostname -I | awk '{print $1}')
-    echo "WG_SERVER_ENDPOINT=$SERVER_IP" >> server/deployments/docker/.env
-  fi
-else
-  echo "Generating new keys (Config provided)..."
-  generate_secret() { openssl rand -hex 16 2>/dev/null || head -c 16 /dev/urandom | od -An -t x1 | tr -d ' \\n'; }
-  
-  API_KEY=$(generate_secret)
-  JWT_SECRET=$(generate_secret)
-  
-  # Use provided or generate
-  DB_PASSWORD="${DB_PASS}"
-  if [ -z "$DB_PASSWORD" ]; then
-     DB_PASSWORD=$(generate_secret)
-  fi
-
-  ADMIN_PASSWORD="${ADMIN_PASS}"
-  if [ -z "$ADMIN_PASSWORD" ]; then
-     ADMIN_PASSWORD=$(generate_secret)
-  fi
-  
-  SERVER_IP=$(curl -s -4 ifconfig.me 2>/dev/null || curl -s -4 icanhazip.com 2>/dev/null || hostname -I | awk '{print $1}')
-  
-  mkdir -p server/deployments/docker
-  cat <<EOF > server/deployments/docker/.env
-DB_NAME=${DB_NAME}
-DB_USER=${DB_USER}
-DB_PASSWORD=$DB_PASSWORD
-JWT_SECRET=$JWT_SECRET
-
-API_KEY=$API_KEY
-ADMIN_USERNAME=${ADMIN_USER}
-ADMIN_PASSWORD=$ADMIN_PASSWORD
-WG_SERVER_ENDPOINT=$SERVER_IP
-ADMIN_CIDR=${ADMIN_CIDR}
-EOF
-  
-  # Also regenerate web/.env if needed or ensure it has VITE_ prefix
-  # For reinstall we might rely on the main install flow to handle web .env but 
-  # strictly speaking the server.js script handles the web.env creation in the main flow.
-  # The reinstall script logic above creates 'server/deployments/docker/.env'.
-  # It does NOT appear to create 'web/.env' in the current script block. 
-  # Wait, looking at the code, install script does it at line 918. 
-  # Reinstall script currently ONLY touches server/.env.
-  # If web/.env exists it might be stale or incorrect format.
-  # Let's add web/.env regeneration to Reinstall script for safety.
-  
-  mkdir -p web
-  cat <<EOF > web/.env
-VITE_API_URL=http://${VPN_IP}:8080
-VITE_API_KEY=$API_KEY
-EOF
-  chmod 600 web/.env
-fi
-
-# Ensure Fail2Ban is installed
-if ! command -v fail2ban-client &> /dev/null; then
-  echo "Installing Fail2Ban..."
-  apt-get update -qq
-  apt-get install -y fail2ban
-  
-  # Create SSH jail config
-  cat <<F2B > /etc/fail2ban/jail.local
-[DEFAULT]
-bantime = 3600
-findtime = 600
-maxretry = 5
-ignoreip = 127.0.0.1/8 ::1
-
-[sshd]
-enabled = true
-port = ssh
-filter = sshd
-logpath = /var/log/auth.log
-maxretry = 3
-bantime = 3600
-F2B
-
-  systemctl enable fail2ban
-  systemctl restart fail2ban
-  echo "Fail2Ban installed ✓"
-fi
-
-# Setup Firewall (re-run to ensure rules match new config if relevant, though mostly static)
-if [ -f "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh" ]; then
-  # Fix Windows CRLF line endings
-  sed -i 's/\\r$//' "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh"
-  chmod +x "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh"
-  "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh"
-fi
-
-# Start
-echo "Starting services..."
-docker-compose -f server/deployments/docker/docker-compose.yml up -d --build
-
-echo "Waiting for DB..."
-sleep 20
-
-# Init with dynamic params
-echo "Re-Initializing NovusGate Control Plane..."
-# Init command skipped (Admin Network auto-bootstrapped)
-
-echo "REINSTALL COMPLETE!"
-docker ps | grep NovusGate || true
-`;
-};
-
-// ============ HELPERS ============
-
-const UNINSTALL_SCRIPT = `
-#!/bin/bash
-set -e
-INSTALL_DIR="/opt/NovusGate"
-
-echo "=========================================="
-echo "  NovusGate DEEP UNINSTALL"
-echo "  WARNING: This will delete ALL data"
-echo "=========================================="
-
-echo "[1/5] Stopping Docker services..."
-if [ -f "$INSTALL_DIR/server/deployments/docker/docker-compose.yml" ]; then
-  cd "$INSTALL_DIR"
-  docker-compose -f server/deployments/docker/docker-compose.yml down -v --rmi all --remove-orphans 2>/dev/null || true
-fi
-
-# Fallback: kill any NovusGate containers
-docker ps -q --filter name=NovusGate | xargs -r docker stop || true
-docker ps -a --format "{{.ID}} {{.Names}}" | grep NovusGate | awk '{print $1}' | xargs -r docker rm -f || true
-
-echo "[2/5] Cleaning WireGuard Interfaces..."
-# Stop Admin VPN
-systemctl stop wg-quick@wg1 2>/dev/null || true
-systemctl disable wg-quick@wg1 2>/dev/null || true
-ip link delete wg1 2>/dev/null || true
-rm -f /etc/wireguard/wg1.conf
-
-# Stop Node VPN (Admin Network now on wg0)
-systemctl stop wg-quick@wg0 2>/dev/null || true
-systemctl disable wg-quick@wg0 2>/dev/null || true
-ip link delete wg0 2>/dev/null || true
-rm -f /etc/wireguard/wg0.conf
-
-echo "[3/5] Flushing Firewall Rules..."
-# Reset iptables to default ACCEPT
-iptables -P INPUT ACCEPT
-iptables -P FORWARD ACCEPT
-iptables -P OUTPUT ACCEPT
-iptables -F
-iptables -X
-iptables -t nat -F
-iptables -t nat -X
-iptables -t mangle -F
-iptables -t mangle -X
-iptables -t raw -F
-iptables -t raw -X
-
-# Save clean state
-if command -v netfilter-persistent &> /dev/null; then
-    netfilter-persistent save
-fi
-
-echo "[4/5] Removing Files..."
-rm -rf "$INSTALL_DIR"
-
-echo "[5/5] Cleaning Docker Resources..."
-docker system prune -af --volumes 2>/dev/null || true
-
-echo "[DONE] Cleanup Complete!"
-echo "Server is ready for a fresh install."
-`;
-
-const UPDATE_SCRIPT = `
-#!/bin/bash
-set -e
-INSTALL_DIR="/opt/NovusGate"
-TEMP_DIR="/tmp/NovusGate_update"
-
-echo "=========================================="
-echo "  NovusGate SMART UPDATE v2.0"
-echo "  Only changed files & containers updated"
-echo "=========================================="
-
-# 1. Extract new code to temp dir
-echo "[1/6] Extracting new files..."
-rm -rf "$TEMP_DIR"
-mkdir -p "$TEMP_DIR"
-tar -xzf /tmp/NovusGate.tar.gz -C "$TEMP_DIR"
-rm -f /tmp/NovusGate.tar.gz
-
-# 2. Detect what changed
-echo "[2/6] Detecting changes..."
-
-SERVER_CHANGED=false
-WEB_CHANGED=false
-DOCKER_CHANGED=false
-
-# Check server/ changes (Go code)
-if [ -d "$INSTALL_DIR/server" ]; then
-  SERVER_DIFF=$(diff -rq "$TEMP_DIR/server" "$INSTALL_DIR/server" \\
-    --exclude='.env' \\
-    --exclude='data' \\
-    --exclude='*.log' \\
-    2>/dev/null | grep -v "Only in $INSTALL_DIR" || true)
-  if [ -n "$SERVER_DIFF" ]; then
-    SERVER_CHANGED=true
-    echo "  📦 Server code changed"
-  fi
-else
-  SERVER_CHANGED=true
-  echo "  📦 Server code is new"
-fi
-
-# Check web/ changes (React code)
-if [ -d "$INSTALL_DIR/web" ]; then
-  WEB_DIFF=$(diff -rq "$TEMP_DIR/web" "$INSTALL_DIR/web" \\
-    --exclude='.env' \\
-    --exclude='node_modules' \\
-    --exclude='dist' \\
-    --exclude='*.log' \\
-    2>/dev/null | grep -v "Only in $INSTALL_DIR" || true)
-  if [ -n "$WEB_DIFF" ]; then
-    WEB_CHANGED=true
-    echo "  🌐 Web code changed"
-  fi
-else
-  WEB_CHANGED=true
-  echo "  🌐 Web code is new"
-fi
-
-# Check docker-compose or Dockerfile changes
-if [ -f "$INSTALL_DIR/server/deployments/docker/docker-compose.yml" ]; then
-  if ! diff -q "$TEMP_DIR/server/deployments/docker/docker-compose.yml" "$INSTALL_DIR/server/deployments/docker/docker-compose.yml" > /dev/null 2>&1; then
-    DOCKER_CHANGED=true
-    echo "  🐳 Docker config changed"
-  fi
-  if ! diff -q "$TEMP_DIR/server/deployments/docker/Dockerfile.control-plane" "$INSTALL_DIR/server/deployments/docker/Dockerfile.control-plane" > /dev/null 2>&1; then
-    SERVER_CHANGED=true
-    echo "  🐳 Server Dockerfile changed"
-  fi
-fi
-
-if [ -f "$TEMP_DIR/web/Dockerfile" ] && [ -f "$INSTALL_DIR/web/Dockerfile" ]; then
-  if ! diff -q "$TEMP_DIR/web/Dockerfile" "$INSTALL_DIR/web/Dockerfile" > /dev/null 2>&1; then
-    WEB_CHANGED=true
-    echo "  🐳 Web Dockerfile changed"
-  fi
-fi
-
-# If nothing changed
-if [ "$SERVER_CHANGED" = false ] && [ "$WEB_CHANGED" = false ] && [ "$DOCKER_CHANGED" = false ]; then
-  echo ""
-  echo "  ✅ No changes detected! System is up to date."
-  rm -rf "$TEMP_DIR"
-  exit 0
-fi
-
-# 3. Copy files (preserving .env and data)
-echo "[3/6] Updating files..."
-if command -v rsync &> /dev/null; then
-  rsync -a --delete \\
-    --exclude='.env' \\
-    --exclude='server/deployments/docker/.env' \\
-    --exclude='web/.env' \\
-    --exclude='data/' \\
-    --exclude='*.log' \\
-    "$TEMP_DIR/" "$INSTALL_DIR/"
-else
-  # Backup .env files
-  [ -f "$INSTALL_DIR/server/deployments/docker/.env" ] && cp "$INSTALL_DIR/server/deployments/docker/.env" /tmp/NovusGate.env.bak
-  [ -f "$INSTALL_DIR/web/.env" ] && cp "$INSTALL_DIR/web/.env" /tmp/NovusGate.web.env.bak
-  
-  # Copy files
-  cp -r "$TEMP_DIR"/* "$INSTALL_DIR/"
-  
-  # Restore .env files
-  [ -f "/tmp/NovusGate.env.bak" ] && mv /tmp/NovusGate.env.bak "$INSTALL_DIR/server/deployments/docker/.env"
-  [ -f "/tmp/NovusGate.web.env.bak" ] && mv /tmp/NovusGate.web.env.bak "$INSTALL_DIR/web/.env"
-fi
-
-rm -rf "$TEMP_DIR"
-cd "$INSTALL_DIR"
-
-# 4. Rebuild only changed containers
-echo "[4/6] Rebuilding changed containers..."
-
-# Remove dangling images first to avoid conflicts
-docker image prune -f 2>/dev/null || true
-
-if [ "$DOCKER_CHANGED" = true ]; then
-  echo "  Docker config changed - full rebuild required"
-  docker-compose -f server/deployments/docker/docker-compose.yml down --rmi local 2>/dev/null || true
-  docker-compose -f server/deployments/docker/docker-compose.yml up -d --build --force-recreate
-elif [ "$SERVER_CHANGED" = true ] && [ "$WEB_CHANGED" = true ]; then
-  echo "  Rebuilding: control-plane, web"
-  docker-compose -f server/deployments/docker/docker-compose.yml stop control-plane web 2>/dev/null || true
-  docker-compose -f server/deployments/docker/docker-compose.yml rm -f control-plane web 2>/dev/null || true
-  docker-compose -f server/deployments/docker/docker-compose.yml build --no-cache control-plane web
-  docker-compose -f server/deployments/docker/docker-compose.yml up -d --force-recreate --no-deps control-plane web
-elif [ "$SERVER_CHANGED" = true ]; then
-  echo "  Rebuilding: control-plane only"
-  docker-compose -f server/deployments/docker/docker-compose.yml stop control-plane 2>/dev/null || true
-  docker-compose -f server/deployments/docker/docker-compose.yml rm -f control-plane 2>/dev/null || true
-  docker-compose -f server/deployments/docker/docker-compose.yml build --no-cache control-plane
-  docker-compose -f server/deployments/docker/docker-compose.yml up -d --force-recreate --no-deps control-plane
-elif [ "$WEB_CHANGED" = true ]; then
-  echo "  Rebuilding: web only"
-  docker-compose -f server/deployments/docker/docker-compose.yml stop web 2>/dev/null || true
-  docker-compose -f server/deployments/docker/docker-compose.yml rm -f web 2>/dev/null || true
-  docker-compose -f server/deployments/docker/docker-compose.yml build --no-cache web
-  docker-compose -f server/deployments/docker/docker-compose.yml up -d --force-recreate --no-deps web
-fi
-
-# 5. Run migrations if server changed
-echo "[5/6] Checking database..."
-if [ "$SERVER_CHANGED" = true ]; then
-  sleep 5
-  docker-compose -f server/deployments/docker/docker-compose.yml exec -T control-plane ./NovusGate-server migrate 2>&1 || echo "Migration skipped"
-else
-  echo "  Server unchanged - skipping migration"
-fi
-
-# 6. Apply Firewall (only if setup script changed)
-echo "[6/6] Checking firewall..."
-if [ -f "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh" ]; then
-  sed -i 's/\\r$//' "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh"
-  chmod +x "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh"
-  # Only run if file was in the changed set
-  if [ "$SERVER_CHANGED" = true ] || [ "$DOCKER_CHANGED" = true ]; then
-    "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh"
-  else
-    echo "  Firewall unchanged - skipping"
-  fi
-fi
-
-# Ensure all containers running
-docker-compose -f server/deployments/docker/docker-compose.yml up -d
-
-echo ""
-echo "=========================================="
-echo "  UPDATE COMPLETE!"
-if [ "$SERVER_CHANGED" = true ]; then echo "  ✅ Server rebuilt"; fi
-if [ "$WEB_CHANGED" = true ]; then echo "  ✅ Web rebuilt"; fi
-if [ "$SERVER_CHANGED" = false ] && [ "$WEB_CHANGED" = false ]; then echo "  ✅ Config updated (no rebuild needed)"; fi
-echo "  ✅ .env preserved"
-echo "  ✅ Database preserved"
-echo "=========================================="
-docker ps --format "table {{.Names}}\\t{{.Status}}" | grep NovusGate || true
-`;
-
-// Database-only migration script (no file changes)
-const DATABASE_MIGRATE_SCRIPT = `
-#!/bin/bash
-set -e
-INSTALL_DIR="/opt/NovusGate"
-
-echo "=========================================="
-echo "  NovusGate DATABASE MIGRATION"
-echo "  Files PRESERVED"
-echo "=========================================="
-
-cd "$INSTALL_DIR"
-
-echo "[1/2] Checking database migrations..."
-docker-compose -f server/deployments/docker/docker-compose.yml exec -T control-plane ./NovusGate-server migrate
-
-echo ""
-echo "=========================================="
-echo "  ✅ Database updated!"
-echo "=========================================="
-`;
-function createProjectArchive() {
-  return new Promise((resolve, reject) => {
-    const archivePath = path.join(__dirname, 'NovusGate.tar.gz');
-    
-    const excludes = [
-      '--exclude=node_modules',
-      '--exclude=.git',
-      '--exclude=*.exe',
-      '--exclude=*.tar.gz',
-      '--exclude=*.log',
-      '--exclude=.env',
-      '--exclude=.idea',
-      '--exclude=.vscode',
-      '--exclude=server/start_dev.sh', // Exclude dev scripts
-      '--exclude=installer/node_modules' // Exclude installer modules from archive
-    ].join(' ');
-    
-    const tarCommand = `tar -czf "${archivePath}" -C "${PROJECT_ROOT}" ${excludes} server web`;
-    
-    exec(tarCommand, (error, stdout, stderr) => {
-      if (error) {
-        reject(new Error(stderr || error.message));
-      } else {
-        resolve(archivePath);
-      }
-    });
-  });
-}
 
 function uploadFile(conn, localPath, remotePath) {
   return new Promise((resolve, reject) => {
@@ -1610,9 +854,11 @@ function uploadFile(conn, localPath, remotePath) {
   });
 }
 
-// Health check
+// Health check; version is the NovusGate release (package.json), shown in
+// the page footer.
+const CENTER_VERSION = require('./package.json').version;
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', version: '2.0.0' });
+  res.json({ status: 'ok', version: CENTER_VERSION });
 });
 
 // Register Fail2ban routes
@@ -1624,11 +870,10 @@ const http = require('http');
 const { Server } = require("socket.io");
 
 const server = http.createServer(app);
+// The SSH terminal is for the Center's own page only: a WebSocket is not
+// bound by CORS, so the origin is checked on every handshake.
 const io = new Server(server, {
-  cors: {
-    origin: "*", // allow all for now
-    methods: ["GET", "POST"]
-  }
+  allowRequest: (req, callback) => callback(null, sameOrigin(req)),
 });
 
 // Socket.IO SSH Terminal Logic
@@ -1636,6 +881,7 @@ io.on('connection', (socket) => {
   console.log('Client connected to terminal:', socket.id);
   let conn = null;
   let stream = null;
+  let lastWindow = null; // latest valid size from the browser
 
   socket.on('start-session', async (serverId) => {
     try {
@@ -1654,7 +900,9 @@ io.on('connection', (socket) => {
       conn.on('ready', () => {
         socket.emit('output', '\r\nConnected! Opening shell...\r\n');
         
-        conn.shell((err, s) => {
+        // Open the shell at the browser's size; a resize sent before the
+        // shell existed would otherwise be lost (80x24 until the next one).
+        conn.shell({ term: 'xterm-256color', ...(lastWindow || {}) }, (err, s) => {
           if (err) {
             socket.emit('output', `\r\nShell error: ${err.message}\r\n`);
             return;
@@ -1683,21 +931,8 @@ io.on('connection', (socket) => {
         socket.emit('output', '\r\nDisconnected.\r\n');
       });
 
-      // Prepare config
-      const config = {
-        host: serverConfig.host,
-        port: serverConfig.port || 22,
-        username: serverConfig.username,
-        readyTimeout: 30000
-      };
-      
-      if (serverConfig.privateKey) {
-        config.privateKey = serverConfig.privateKey;
-      } else if (serverConfig.password) {
-        config.password = serverConfig.password;
-      }
-
-      conn.connect(config);
+      // Same authentication as installs (the key passphrase included).
+      conn.connect(sshConfig(serverConfig));
 
     } catch (err) {
       socket.emit('output', `\r\nError: ${err.message}\r\n`);
@@ -1712,8 +947,11 @@ io.on('connection', (socket) => {
   });
 
   socket.on('resize', (size) => {
+    const win = ptyWindow(size);
+    if (!win) return;
+    lastWindow = win;
     if (stream) {
-      stream.setWindow(size.rows, size.cols, size.height, size.width);
+      stream.setWindow(win.rows, win.cols, win.height, win.width);
     }
   });
 
@@ -1721,6 +959,11 @@ io.on('connection', (socket) => {
     if (conn) conn.end();
     console.log('Client disconnected:', socket.id);
   });
+});
+
+// One failed request must not take down installs running for other servers.
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled promise rejection:', reason);
 });
 
 const PORT = process.env.PORT || 3017;

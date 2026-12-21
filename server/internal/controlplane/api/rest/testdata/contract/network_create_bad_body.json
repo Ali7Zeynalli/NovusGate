@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_request_body",
+      "message": "invalid request body"
+    }
+  },
+  "content_type": "application/json",
+  "status": 400
+}

@@ -1,16 +1,45 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { apiErrorMessage, errorBodyMessage } from './api/errors'
+import { HelpTip } from './components/HelpTip'
 import { Layout } from './components/Layout'
+import i18n from './i18n'
+import { StepUpCancelled } from './lib/serverAdmin'
+import { AuditPage } from './pages/Audit/AuditPage'
 import { DashboardPage } from './pages/Dashboard/Dashboard'
 import { Fail2BanPage } from './pages/Fail2Ban/Fail2Ban'
 import { Firewall } from './pages/Firewall/Firewall'
+import { GroupsPage } from './pages/Groups/GroupsPage'
+import { NetworkDetailPage } from './pages/Networks/NetworkDetail'
 import { Networks } from './pages/Networks/Networks'
 import { NodeDetailPage, NodesPage } from './pages/Nodes/Nodes'
+import { ServerPage } from './pages/Server/ServerPage'
 import { SettingsPage } from './pages/Settings/SettingsPage'
+import { TopologyPage } from './pages/Topology/TopologyPage'
+import { useAppStore } from './store'
 
 // Create React Query client
+// Every mutation reports its result as a toast: errors always (with the
+// server's message) unless meta.inlineError says the form shows it itself;
+// successes when meta.successTitle is set. Titles are i18n keys ('toasts:...').
 const queryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onError: (error, _vars, _ctx, mutation) => {
+      // A closed password prompt is the person's choice, not a failure.
+      if (mutation.meta?.inlineError || error instanceof StepUpCancelled) return
+      useAppStore.getState().addNotification({
+        type: 'error',
+        title: i18n.t((mutation.meta?.errorTitle as string) ?? 'toasts:actionFailed'),
+        message: apiErrorMessage(error, i18n.t('toasts:serverError')),
+      })
+    },
+    onSuccess: (_data, _vars, _ctx, mutation) => {
+      const title = mutation.meta?.successTitle as string | undefined
+      if (title) useAppStore.getState().addNotification({ type: 'success', title: i18n.t(title) })
+    },
+  }),
   defaultOptions: {
     queries: {
       staleTime: 10000,
@@ -20,6 +49,7 @@ const queryClient = new QueryClient({
 })
 
 const LoginPage = () => {
+  const { t } = useTranslation('layout')
   const [email, setEmail] = React.useState('admin')
   const [password, setPassword] = React.useState('')
   const [error, setError] = React.useState('')
@@ -31,8 +61,7 @@ const LoginPage = () => {
     setError('')
 
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'
-      const response = await fetch(`${apiUrl}/api/v1/auth/login`, {
+      const response = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: email, password }),
@@ -40,15 +69,15 @@ const LoginPage = () => {
 
       if (!response.ok) {
         const data = await response.json()
-        throw new Error(data.error || 'Login failed')
+        throw new Error(errorBodyMessage(data) ?? t('login.failed'))
       }
 
       const data = await response.json()
       localStorage.setItem('auth_token', data.token)
-      localStorage.setItem('auth_username', email) // Store logged in username
+      localStorage.setItem('auth_username', data.username)
       window.location.href = '/dashboard'
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Login failed')
+      setError(err instanceof Error ? err.message : t('login.failed'))
     } finally {
       setLoading(false)
     }
@@ -60,6 +89,7 @@ const LoginPage = () => {
         <div className="text-center mb-8">
           <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <svg
+              aria-hidden="true"
               className="w-10 h-10 text-white"
               fill="none"
               stroke="currentColor"
@@ -74,7 +104,7 @@ const LoginPage = () => {
             </svg>
           </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">NovusGate</h1>
-          <p className="text-gray-500 mt-2">Sign in to your dashboard</p>
+          <p className="text-gray-500 mt-2">{t('login.subtitle')}</p>
         </div>
 
         {error && (
@@ -83,10 +113,16 @@ const LoginPage = () => {
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Username
+            <label
+              htmlFor="login-username"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+            >
+              {t('login.username')}
+              <HelpTip k="helpGeneral:login.username" />
             </label>
             <input
+              data-help="helpGeneral:login.username"
+              id="login-username"
               type="text"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -95,10 +131,16 @@ const LoginPage = () => {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Password
+            <label
+              htmlFor="login-password"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+            >
+              {t('login.password')}
+              <HelpTip k="helpGeneral:login.password" />
             </label>
             <input
+              data-help="helpGeneral:login.password"
+              id="login-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -111,7 +153,7 @@ const LoginPage = () => {
             disabled={loading}
             className="w-full py-2 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? t('login.signingIn') : t('login.signIn')}
           </button>
         </form>
       </div>
@@ -145,10 +187,15 @@ function App() {
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="networks" element={<Networks />} />
+            <Route path="networks/:id" element={<NetworkDetailPage />} />
+            <Route path="topology" element={<TopologyPage />} />
+            <Route path="groups" element={<GroupsPage />} />
             <Route path="nodes" element={<NodesPage />} />
             <Route path="nodes/:id" element={<NodeDetailPage />} />
             <Route path="firewall" element={<Firewall />} />
             <Route path="fail2ban" element={<Fail2BanPage />} />
+            <Route path="audit" element={<AuditPage />} />
+            <Route path="server" element={<ServerPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Routes>

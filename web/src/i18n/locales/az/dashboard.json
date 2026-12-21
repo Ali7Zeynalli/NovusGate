@@ -1,0 +1,47 @@
+{
+  "title": "İcmal",
+  "description": "NovusGate infrastrukturunuzun icmalı",
+  "server": {
+    "title": "Server vəziyyəti",
+    "cores_one": "{{count}} nüvə",
+    "cores_other": "{{count}} nüvə",
+    "load": "Yük: {{load}}",
+    "memory": "Yaddaş",
+    "disk": "Disk",
+    "uptime": "İş müddəti",
+    "ofTotal": "cəmi {{total}}"
+  },
+  "uptimeFormat": {
+    "daysHours": "{{days}} gün {{hours}} saat",
+    "hoursMinutes": "{{hours}} saat {{minutes}} dəq",
+    "minutes": "{{minutes}} dəq"
+  },
+  "stats": {
+    "networks": "Şəbəkələr",
+    "totalNodes": "Cəmi cihaz",
+    "totalDownload": "Cəmi endirilən",
+    "totalUpload": "Cəmi göndərilən",
+    "acrossNetworks": "Bütün şəbəkələr üzrə"
+  },
+  "networks": {
+    "title": "Şəbəkələr",
+    "viewAll": "Hamısına bax",
+    "nodes_one": "{{count}} cihaz",
+    "nodes_other": "{{count}} cihaz",
+    "online": "{{n}} onlayn",
+    "offline": "{{n}} oflayn",
+    "statOnline": "Onlayn: {{n}}",
+    "statOffline": "Oflayn: {{n}}",
+    "statPending": "Gözləyir: {{n}}",
+    "statExpired": "Müddəti bitib: {{n}}",
+    "emptyTitle": "Şəbəkə yoxdur",
+    "emptyDescription": "Başlamaq üçün ilk şəbəkənizi yaradın",
+    "create": "Şəbəkə yarat"
+  },
+  "expired": {
+    "title_one": "{{count}} cihazın müddəti bitib",
+    "title_other": "{{count}} cihazın müddəti bitib",
+    "description": "Bu cihazlar diqqət tələb edir — onların giriş müddəti bitib",
+    "manage": "Cihazları idarə et"
+  }
+}

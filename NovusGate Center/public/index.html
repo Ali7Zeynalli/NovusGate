@@ -5,27 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NovusGate Center</title>
   <style>
+    /* The panel's palette (web/: Tailwind gray + blue-600). Light by default;
+       dark follows the system setting, like the panel's default theme. */
     :root {
-      --bg: #0a0f1a;
-      --bg-card: #131b2e;
-      --bg-hover: #1e293b;
-      --bg-input: #0d1321;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --accent-glow: rgba(59, 130, 246, 0.3);
-      --success: #10b981;
-      --success-glow: rgba(16, 185, 129, 0.3);
-      --warning: #f59e0b;
-      --warning-glow: rgba(245, 158, 11, 0.3);
-      --danger: #ef4444;
-      --danger-glow: rgba(239, 68, 68, 0.3);
-      --text: #f1f5f9;
-      --text-muted: #64748b;
-      --border: #1e293b;
-      --gradient-1: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-      --gradient-2: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
-      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
-      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+      color-scheme: light;
+      --bg: #f9fafb;            /* gray-50 */
+      --bg-card: #ffffff;
+      --bg-hover: #f3f4f6;      /* gray-100 */
+      --bg-input: #ffffff;
+      --bg-panel: #f9fafb;      /* inset boxes (install progress, credentials) */
+      --accent: #2563eb;        /* blue-600 */
+      --accent-hover: #1d4ed8;  /* blue-700 */
+      --accent-soft: #eff6ff;   /* blue-50: the selected item */
+      --accent-glow: rgba(37, 99, 235, 0.2);
+      --success: #16a34a;       /* green-600 */
+      --success-glow: rgba(22, 163, 74, 0.15);
+      --warning: #d97706;       /* amber-600 */
+      --warning-glow: rgba(217, 119, 6, 0.15);
+      --danger: #dc2626;        /* red-600 */
+      --danger-glow: rgba(220, 38, 38, 0.15);
+      --danger-soft: #fee2e2;   /* red-100 */
+      --text: #111827;          /* gray-900 */
+      --text-muted: #6b7280;    /* gray-500 */
+      --border: #e5e7eb;        /* gray-200 */
+      --gradient-1: linear-gradient(var(--accent), var(--accent));
+      --gradient-2: linear-gradient(var(--success), var(--success));
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #111827;          /* gray-900 */
+        --bg-card: #1f2937;     /* gray-800 */
+        --bg-hover: #374151;    /* gray-700 */
+        --bg-input: #374151;
+        --bg-panel: #111827;
+        --accent-soft: rgba(37, 99, 235, 0.2);
+        --danger-soft: rgba(220, 38, 38, 0.25);
+        --text: #f9fafb;
+        --text-muted: #9ca3af;  /* gray-400 */
+        --border: #374151;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
+      }
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -60,10 +83,7 @@
       font-size: 1.5rem;
       font-weight: 700;
       border-bottom: 1px solid var(--border);
-      background: var(--gradient-1);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      color: var(--text);
       letter-spacing: -0.5px;
     }
     
@@ -96,9 +116,10 @@
       border-color: var(--border);
       transform: translateX(4px);
     }
-    .server-item.active { 
-      background: var(--accent);
-      box-shadow: 0 0 20px var(--accent-glow);
+    /* Like the panel's selected menu item: blue-50 with blue-600 text. */
+    .server-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
     }
     .server-info {
       flex: 1;
@@ -117,7 +138,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .server-item.active .server-host { color: rgba(255,255,255,0.7); }
+    .server-item.active .server-host { color: var(--text-muted); }
     
     .server-status {
       width: 10px;
@@ -153,9 +174,8 @@
       transition: all 0.2s ease;
       box-shadow: var(--shadow);
     }
-    .add-server-btn:hover { 
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-lg), 0 0 20px var(--accent-glow);
+    .add-server-btn:hover {
+      background: var(--accent-hover);
     }
     
     /* Main Content */
@@ -333,12 +353,14 @@
     .btn-danger:hover {
       box-shadow: 0 0 15px var(--danger-glow);
     }
+    /* The panel's secondary button (gray-100 / gray-700 in dark). */
     .btn-info {
-      background: #8b5cf6;
-      color: white;
+      background: var(--bg-hover);
+      color: var(--text);
+      border: 1px solid var(--border);
     }
     .btn-info:hover {
-      box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+      background: var(--border);
     }
     .btn:hover { 
       transform: translateY(-2px);
@@ -403,8 +425,7 @@
       left: 0;
       width: 100%;
       height: 100%;
-      background: rgba(0,0,0,0.8);
-      backdrop-filter: blur(4px);
+      background: rgba(0, 0, 0, 0.5);
       justify-content: center;
       align-items: center;
       z-index: 1000;
@@ -693,6 +714,53 @@
         overflow: hidden;
     }
     .xterm-viewport { overflow-y: auto !important; }
+
+    /* Help tips: the "?" beside a field label. One shared panel shows the
+       texts of the open tip (see initHelpTips in the script). */
+    .help-tip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      margin-left: 6px;
+      padding: 0;
+      border: 1px solid var(--text-muted);
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      vertical-align: middle;
+      cursor: help;
+    }
+    .help-tip:hover, .help-tip:focus-visible, .help-tip[aria-expanded="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+      outline: none;
+    }
+    .help-tip-panel {
+      position: fixed;
+      z-index: 2000;
+      width: 320px;
+      max-width: calc(100vw - 16px);
+      padding: 10px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      box-shadow: var(--shadow-lg);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 400;
+      line-height: 1.45;
+      text-align: left;
+    }
+    .help-tip-panel > span { display: block; }
+    .help-tip-panel > span + span { margin-top: 6px; }
+    .help-tip-panel b { color: var(--accent); font-weight: 600; }
+      .center-stale { margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--warning); border-radius: 10px; background: var(--warning-glow); font-size: 0.9rem; line-height: 1.5; }
+    .center-stale code { padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.25); font-size: 0.85rem; }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.1.0/css/xterm.css" />
   <script src="https://cdn.jsdelivr.net/npm/xterm@5.1.0/lib/xterm.js"></script>
@@ -711,7 +779,7 @@
       <button class="add-server-btn" onclick="showAddServerModal()">+ New Server</button>
       
       <div class="footer">
-        <p>NovusGate Center v1.1</p>
+        <p>NovusGate Center <span id="appVersion"></span></p>
         <p>Developed by <a href="https://github.com/Ali7Zeynalli" target="_blank">Ali Zeynalli</a></p>
         <div style="margin-top: 8px; display: flex; gap: 12px; justify-content: center;">
           <a href="https://github.com/Ali7Zeynalli" target="_blank">GitHub</a>
@@ -722,6 +790,7 @@
     
     <!-- Main Content -->
     <main class="main">
+      <div id="centerStale" class="center-stale" hidden></div>
       <header class="header">
         <h1 id="serverTitle">Select Server</h1>
         <div class="header-actions">
@@ -745,19 +814,19 @@
       <h2 class="modal-title">🖥️ Add New Server</h2>
       <form id="addServerForm">
         <div class="form-group">
-          <label>Server Name</label>
+          <label for="serverName">Server Name <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> A label for this server in NovusGate Center&#x27;s list.</span><span><b>Who needs it:</b> You, to tell your servers apart.</span><span><b>If you change it:</b> It is only shown in Center and never sent to the server. A saved server cannot be edited: delete it and add it again.</span></span></label>
           <input type="text" id="serverName" required placeholder="e.g. Production Server">
         </div>
         <div class="form-group">
-          <label>Host (IP Address)</label>
+          <label for="serverHost">Host (IP Address) <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The IP address or DNS name Center connects to over SSH.</span><span><b>Who needs it:</b> Every server: Center cannot reach it otherwise.</span><span><b>If you change it:</b> A wrong address only makes the connection fail. The installer finds the server&#x27;s public IP for the VPN by itself; it does not use this field.</span></span></label>
           <input type="text" id="serverHost" required placeholder="e.g. 192.168.1.100">
         </div>
         <div class="form-group">
-          <label>SSH Port</label>
+          <label for="serverPort">SSH Port <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The TCP port of the server&#x27;s SSH service. Empty means 22.</span><span><b>Who needs it:</b> Servers whose SSH listens on a port other than 22.</span><span><b>If you change it:</b> It must match the port sshd really uses, or every install, status check and terminal fails to connect.</span></span></label>
           <input type="number" id="serverPort" value="22" placeholder="22">
         </div>
         <div class="form-group">
-          <label>Username</label>
+          <label for="serverUsername">Username <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The SSH login user on the server.</span><span><b>Who needs it:</b> Every server. Use root, or a user that may run sudo without a password: Center runs install and admin commands as root (sudo -n for other users); the web terminal opens a normal login shell for this user.</span><span><b>If you change it:</b> A user without passwordless sudo can log in, but every install and admin command fails.</span></span></label>
           <input type="text" id="serverUsername" required placeholder="root">
         </div>
         
@@ -805,7 +874,7 @@
         </style>
 
         <div class="form-group">
-            <label>Authentication Method</label>
+            <label>Authentication Method <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> How Center logs in over SSH: with the user&#x27;s password or with an SSH private key.</span><span><b>Who needs it:</b> Choose SSH Key when the server only allows key login (common on cloud servers).</span><span><b>If you change it:</b> Only the chosen method&#x27;s values are saved for this server.</span></span></label>
             <div class="auth-toggle">
                 <div class="auth-btn active" id="btnAuthPass" onclick="toggleAuthMethod('Pass')">Password</div>
                 <div class="auth-btn" id="btnAuthKey" onclick="toggleAuthMethod('Key')">SSH Key</div>
@@ -813,16 +882,16 @@
         </div>
 
         <div class="form-group" id="authPassGroup">
-          <label>Password</label>
+          <label for="serverPassword">Password <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The SSH password of the user above.</span><span><b>Who needs it:</b> Servers that allow password login.</span><span><b>If you change it:</b> It is saved, unencrypted, in Center&#x27;s data/servers.json on this computer and never sent back to the browser. A wrong password makes the connection fail.</span></span></label>
           <input type="password" id="serverPassword" placeholder="••••••••" autocomplete="current-password">
         </div>
 
         <div class="form-group" id="authKeyGroup" style="display: none;">
-            <label>Private Key (PEM Format)</label>
+            <label for="serverPrivateKey">Private Key (PEM Format) <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The full text of the private key file whose public key is in the user&#x27;s authorized_keys on the server.</span><span><b>Who needs it:</b> Servers that use SSH key login.</span><span><b>If you change it:</b> It is saved, unencrypted, in Center&#x27;s data/servers.json on this computer. When a key is set, Center logs in with it instead of a password.</span></span></label>
             <textarea id="serverPrivateKey" rows="5" placeholder="-----BEGIN RSA PRIVATE KEY-----..." style="font-family: monospace; font-size: 0.8rem;"></textarea>
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Paste your private key content here.</div>
 
-            <label style="margin-top: 10px;">Passphrase (Optional)</label>
+            <label for="serverPassphrase" style="margin-top: 10px;">Passphrase (Optional) <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The passphrase that unlocks the private key, if the key is encrypted.</span><span><b>Who needs it:</b> Only encrypted keys; leave it empty for a key without a passphrase.</span><span><b>If you change it:</b> A missing or wrong passphrase for an encrypted key makes every connection fail. It is saved next to the key.</span></span></label>
             <input type="password" id="serverPassphrase" placeholder="Key Passphrase (if encrypted)">
         </div>
 
@@ -833,6 +902,16 @@
       </form>
     </div>
   </div>
+  <div class="modal" id="jobLogModal">
+    <div class="modal-content" style="max-width: 900px; width: 95%;">
+      <h2 class="modal-title" id="jobLogTitle">🧾 Job log</h2>
+      <pre id="jobLogText" style="max-height: 60vh; overflow: auto; background: var(--bg); padding: 12px; border-radius: 6px; font-size: 0.75rem; white-space: pre-wrap;"></pre>
+      <div class="modal-actions">
+        <button class="btn btn-info" onclick="document.getElementById('jobLogModal').classList.remove('active')">Close</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="terminalModal">
     <div class="modal-content" style="max-width: 900px; width: 95%;">
         <div class="card-header" style="margin-bottom: 0; border: none; padding-bottom: 10px;">
@@ -853,19 +932,25 @@
           <!-- Admin Settings Row -->
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
             <div class="form-group" style="margin-bottom: 0;">
-              <label style="font-size: 0.85rem;">👤 Admin Username</label>
+              <label for="confAdminUser" style="font-size: 0.85rem;">👤 Admin Username <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The login name of the NovusGate panel&#x27;s first admin (ADMIN_USERNAME in the server&#x27;s .env).</span><span><b>Who needs it:</b> Whoever will sign in to the panel after the install.</span><span><b>If you change it:</b> Letters, digits and . _ @ % + = : , ! ^ * ~ - only. The admin is created only while the database has no users; Reinstall keeps an existing .env, and editing .env later does not rename the existing admin.</span></span></label>
               <input type="text" id="confAdminUser" value="admin" required style="padding: 10px;">
             </div>
             <div class="form-group" style="margin-bottom: 0;">
-              <label style="font-size: 0.85rem;">🔑 Admin Password <small>(auto if empty)</small></label>
+              <label for="confAdminPass" style="font-size: 0.85rem;">🔑 Admin Password <small>(auto if empty)</small> <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The panel password of that first admin (ADMIN_PASSWORD in .env).</span><span><b>Who needs it:</b> Leave it empty unless you want a password of your own.</span><span><b>If you change it:</b> Empty: the server generates a random one and shows it at the end of a fresh install&#x27;s log and always under Server Credentials. Same allowed characters as the user name; it only applies when the admin is first created.</span></span></label>
               <input type="text" id="confAdminPass" placeholder="Auto-generate" style="padding: 10px;">
             </div>
           </div>
           
           <!-- VPN IP Row -->
           <div class="form-group" style="margin-bottom: 12px;">
-            <label style="font-size: 0.85rem;">🌐 Admin VPN Gateway IP <small style="color: var(--text-muted);">(wg0 interface)</small></label>
+            <label for="confVpnIp" style="font-size: 0.85rem;">🌐 Admin VPN Gateway IP <small style="color: var(--text-muted);">(wg0 interface)</small> <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The hub&#x27;s own address on the admin VPN interface wg0 (default 10.99.0.1). Its /24 network (for example 10.99.0.0/24) becomes ADMIN_CIDR.</span><span><b>Who needs it:</b> Change it only if 10.99.0.x is already used by your LAN or another VPN.</span><span><b>If you change it:</b> Must be an IPv4 address. On a fresh install your admin WireGuard config gets the .2 address of the same /24 and the log prints the panel address https://&lt;this IP&gt;:3007; a reinstall keeps the existing admin VPN.</span></span></label>
             <input type="text" id="confVpnIp" value="10.99.0.1" required placeholder="e.g. 10.99.0.1" style="padding: 10px;">
+          </div>
+
+          <!-- Server domain (optional) -->
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label for="confVpnDomain" style="font-size: 0.85rem;">🔗 Server domain <small style="color: var(--text-muted);">(optional)</small> <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> A domain (for example vpn.example.com) that WireGuard configs use to reach this server, instead of its IP address. No http:// and no port.</span><span><b>Who needs it:</b> Anyone who may move the server to another IP later (another provider, a new VPS). Point the domain&#x27;s A record at this server before installing.</span><span><b>If you change it:</b> The admin config and every device config name this domain, so a new server IP needs only a DNS change and no new configs. Empty uses the server&#x27;s IP; you can set a domain later in the panel (Settings → Server address).</span></span></label>
+            <input type="text" id="confVpnDomain" placeholder="e.g. vpn.example.com (empty: server IP)" style="padding: 10px;">
           </div>
 
           <div style="border-top: 1px solid var(--border); margin: 12px 0;"></div>
@@ -876,18 +961,18 @@
           <!-- Database Row 1 -->
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
             <div class="form-group" style="margin-bottom: 0;">
-              <label style="font-size: 0.85rem;">Database Name</label>
+              <label for="confDbName" style="font-size: 0.85rem;">Database Name <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The name of the PostgreSQL database NovusGate stores its data in (DB_NAME in .env).</span><span><b>Who needs it:</b> Nobody needs to change it; only if your own naming rules require it.</span><span><b>If you change it:</b> Letters, digits and . _ ~ - only (it is part of the database URL). The database is created with this name on its first start; editing .env later does not rename it.</span></span></label>
               <input type="text" id="confDbName" value="NovusGate" required style="padding: 10px;">
             </div>
             <div class="form-group" style="margin-bottom: 0;">
-              <label style="font-size: 0.85rem;">Database User</label>
+              <label for="confDbUser" style="font-size: 0.85rem;">Database User <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The PostgreSQL user NovusGate connects as (DB_USER in .env).</span><span><b>Who needs it:</b> Nobody needs to change it; only if your own naming rules require it.</span><span><b>If you change it:</b> Letters, digits and . _ ~ - only. It is created on the database&#x27;s first start; editing .env later does not change the existing database user.</span></span></label>
               <input type="text" id="confDbUser" value="NovusGate" required style="padding: 10px;">
             </div>
           </div>
           
           <!-- Database Password -->
           <div class="form-group" style="margin-bottom: 16px;">
-            <label style="font-size: 0.85rem;">🔐 Database Password <small>(auto if empty)</small></label>
+            <label for="confDbPass" style="font-size: 0.85rem;">🔐 Database Password <small>(auto if empty)</small> <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The password of that database user (DB_PASSWORD in .env).</span><span><b>Who needs it:</b> Leave it empty unless you need a known password.</span><span><b>If you change it:</b> Empty: a random one is generated on the server. Letters, digits and . _ ~ - only. It is kept in .env (readable by root only) and shown under Server Credentials.</span></span></label>
             <input type="text" id="confDbPass" placeholder="Auto-generate secure password" style="padding: 10px;">
           </div>
 
@@ -915,6 +1000,24 @@
     </div>
   </div>
   
+  <!-- Join VPN Modal: runs the node install script from the panel -->
+  <div class="modal" id="joinVpnModal">
+    <div class="modal-content" style="max-width: 760px;">
+      <h2 class="modal-title" style="margin-bottom: 12px;">🔐 Join VPN</h2>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 10px;">
+        In the NovusGate panel open <strong>Nodes → Connect → Linux → Generate install script</strong>,
+        copy it and paste it here. It works once, for 15 minutes; it runs on this server as root.
+      </p>
+      <label for="joinVpnScript" style="font-size: 0.85rem; font-weight: 600;">Install script <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The node install script from the NovusGate panel (Nodes → Connect → Linux → Generate install script), pasted unchanged.</span><span><b>Who needs it:</b> Servers that should join the VPN as a node; not the server that runs the hub.</span><span><b>If you change it:</b> Center uploads it, runs it as root and deletes it. Its token works once, for 15 minutes. Text that does not start like the panel&#x27;s script is refused, and on the hub server it is refused because it would replace the hub&#x27;s wg0.</span></span></label>
+      <textarea id="joinVpnScript" rows="8" spellcheck="false" placeholder="#!/bin/bash&#10;# NovusGate node installer. ..." style="width: 100%; margin-top: 6px; font-family: monospace; font-size: 0.8rem; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-tertiary, #111); color: inherit; box-sizing: border-box;"></textarea>
+      <div class="output-log" id="joinVpnLog" style="display: none; margin-top: 12px; max-height: 260px; overflow-y: auto;"></div>
+      <div class="modal-actions" style="margin-top: 16px; padding-top: 12px;">
+        <button class="btn btn-info" onclick="closeModal('joinVpnModal')">Close</button>
+        <button class="btn btn-primary" id="joinVpnRun" onclick="runJoinVpn()">Run on server</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Output Modal -->
   <div class="modal" id="outputModal">
     <div class="modal-content" style="max-width: 1000px; padding: 20px; overflow: hidden; display: flex; flex-direction: column; max-height: 85vh;">
@@ -932,7 +1035,7 @@
         <div style="display: flex; flex-direction: column; gap: 12px; overflow-y: auto;">
           
           <!-- Progress Steps -->
-          <div id="installProgress" style="display: none; background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #334155;">
+          <div id="installProgress" style="display: none; background: var(--bg-panel); padding: 12px; border-radius: 8px; border: 1px solid var(--border);">
             <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 10px;">📊 Progress</div>
             <div class="progress-steps">
               <div class="progress-step" id="step-connect">
@@ -967,7 +1070,7 @@
           </div>
           
           <!-- Credentials Section -->
-          <div id="installCredentials" style="display: none; background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid var(--accent);">
+          <div id="installCredentials" style="display: none; background: var(--bg-panel); padding: 12px; border-radius: 8px; border: 1px solid var(--accent);">
             <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 10px; color: var(--accent);">🔑 Credentials</div>
             <div style="display: flex; flex-direction: column; gap: 6px; font-family: monospace; font-size: 0.8rem;">
               <div style="display: flex; justify-content: space-between;">
@@ -985,18 +1088,18 @@
               <div style="border-top: 1px solid #333; margin: 4px 0;"></div>
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: var(--text-muted)">DB Pass:</span>
-                <span id="credDbPass" style="color: #a855f7; font-size: 0.7rem;">-</span>
+                <span id="credDbPass" style="color: var(--accent); font-size: 0.7rem;">-</span>
               </div>
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: var(--text-muted)">JWT:</span>
-                <span id="credJwt" style="color: #a855f7; font-size: 0.65rem;">-</span>
+                <span id="credJwt" style="color: var(--accent); font-size: 0.65rem;">-</span>
               </div>
             </div>
             <div style="margin-top: 8px; font-size: 0.7rem; color: var(--text-muted); text-align: center;">Save these credentials!</div>
           </div>
 
           <!-- VPN Config Section -->
-          <div id="vpnConfigSection" style="display: none; background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid var(--accent);">
+          <div id="vpnConfigSection" style="display: none; background: var(--bg-panel); padding: 12px; border-radius: 8px; border: 1px solid var(--accent);">
             <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; color: var(--accent);">🔒 Admin VPN</div>
             <p style="color: var(--text-muted); font-size: 0.75rem; margin-bottom: 10px;">
               Connect to VPN to access Admin Panel
@@ -1156,16 +1259,27 @@
             term.onData((data) => {
                 socket.emit('input', data);
             });
-            
+
+            // The remote shell follows the terminal's size.
+            term.onResize(({ cols, rows }) => {
+                if (socket) socket.emit('resize', { cols, rows });
+            });
+
             socket.on('output', (data) => {
                 term.write(data);
             });
         }
-        
+
         fitAddon.fit();
         term.clear();
+        // Send the size first: the shell opens at it.
+        socket.emit('resize', { cols: term.cols, rows: term.rows });
         socket.emit('start-session', selectedServer.id);
     }
+
+    window.addEventListener('resize', () => {
+        if (term && fitAddon) fitAddon.fit();
+    });
     
     function closeTerminal() {
         document.getElementById('terminalModal').classList.remove('active');
@@ -1329,7 +1443,7 @@
                     <span style="color: var(--text-muted);">💾 Disk</span>
                     <span>${status.usedDisk || 'N/A'} / ${status.totalDisk || 'N/A'}</span>
                   </div>
-                  <div style="background: #1e293b; border-radius: 4px; height: 6px; overflow: hidden;">
+                  <div style="background: var(--bg-hover); border-radius: 4px; height: 6px; overflow: hidden;">
                     <div style="background: ${parseInt(status.diskPercent) > 80 ? 'var(--danger)' : 'var(--accent)'}; height: 100%; width: ${status.diskPercent || '0%'};"></div>
                   </div>
                 </div>
@@ -1339,7 +1453,7 @@
                     <span style="color: var(--text-muted);">🧠 RAM</span>
                     <span>${status.usedMemory || 'N/A'} / ${status.totalMemory || 'N/A'}</span>
                   </div>
-                  <div style="background: #1e293b; border-radius: 4px; height: 6px; overflow: hidden;">
+                  <div style="background: var(--bg-hover); border-radius: 4px; height: 6px; overflow: hidden;">
                     <div style="background: var(--success); height: 100%; width: ${calculateMemPercent(status.usedMemory, status.totalMemory)}%;"></div>
                   </div>
                 </div>
@@ -1373,6 +1487,9 @@
               <button class="action-btn-compact" onclick="reinstallServer()">
                 <span>🔄</span> Reinstall
               </button>
+              <button class="action-btn-compact" onclick="openJoinVpn()">
+                <span>🔐</span> Join VPN
+              </button>
               <button class="action-btn-compact danger" onclick="uninstallNovusGate()">
                 <span>🗑️</span> Uninstall
               </button>
@@ -1397,7 +1514,7 @@
                 ${containers.map(c => `
                   <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; background: var(--bg); border-radius: 6px; margin-bottom: 6px;">
                     <div style="min-width: 0; flex: 1;">
-                      <div style="font-size: 0.85rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${(c.name || 'unknown').replace('NovusGate-', '')}</div>
+                      <div style="font-size: 0.85rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${(c.name || 'unknown').replace(/^novusgate-/i, '')}</div>
                       <div style="font-size: 0.7rem; color: ${c.status?.includes('Up') ? 'var(--success)' : 'var(--danger)'};">${c.status || 'unknown'}</div>
                     </div>
                     <div style="display: flex; gap: 3px; flex-shrink: 0;">
@@ -1462,13 +1579,23 @@
               ` : '<p style="color: var(--text-muted); font-size: 0.85rem; text-align: center;">No history</p>'}
             </div>
           </div>
+
+          <!-- Job logs: full output of install, update, uninstall, ... (data/jobs) -->
+          <div class="card">
+            <div class="card-header" style="padding-bottom: 8px; margin-bottom: 10px;">
+              <span class="card-title" style="font-size: 0.9rem;">🧾 Job logs</span>
+              <button class="btn btn-primary btn-icon btn-sm" onclick="loadJobLogs()">↻</button>
+            </div>
+            <div id="jobLogsContainer" style="max-height: 180px; overflow-y: auto;"><p style="color: var(--text-muted); font-size: 0.85rem;">Loading...</p></div>
+          </div>
         </div>
       `;
-      
-      // Load images, volumes and fail2ban
+
+      // Load images, volumes, fail2ban and job logs
       loadImages();
       loadVolumes();
       loadFail2ban();
+      loadJobLogs();
     }
     
     
@@ -1531,6 +1658,63 @@
       }
     }
     
+    // Join VPN (B10): run the panel's node install script on this server.
+    function openJoinVpn() {
+      if (!selectedServer) return;
+      document.getElementById('joinVpnScript').value = '';
+      const log = document.getElementById('joinVpnLog');
+      log.textContent = '';
+      log.style.display = 'none';
+      document.getElementById('joinVpnRun').disabled = false;
+      document.getElementById('joinVpnModal').classList.add('active');
+    }
+
+    async function runJoinVpn() {
+      const script = document.getElementById('joinVpnScript').value;
+      const log = document.getElementById('joinVpnLog');
+      const button = document.getElementById('joinVpnRun');
+      log.style.display = 'block';
+      log.textContent = '';
+      button.disabled = true;
+      try {
+        const res = await fetch(`/api/servers/${selectedServer.id}/join-vpn`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ script })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          log.textContent = '[ERROR] ' + (err.error || `Request failed (${res.status})`);
+          button.disabled = false;
+          return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split('\n\n');
+          buffer = events.pop();
+          for (const ev of events) {
+            if (!ev.startsWith('data: ')) continue;
+            const data = JSON.parse(ev.slice(6));
+            if (data.text) log.textContent += data.text;
+            if (data.error) log.textContent += '\n[ERROR] ' + data.error + '\n';
+            if (data.done) {
+              log.textContent += data.success ? '\n✅ Joined the VPN.\n' : '\n❌ ' + (data.message || 'Failed') + '\n';
+            }
+            log.scrollTop = log.scrollHeight;
+          }
+        }
+      } catch (err) {
+        log.textContent += '\n[ERROR] ' + err.message + '\n';
+      }
+      button.disabled = false;
+      loadServers();
+    }
+
     async function streamResponse(response, outputElement) {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -1656,7 +1840,7 @@
                   console.log('Credentials saved to localStorage for server:', selectedServer.id);
                 }
                 
-                outputLog.textContent += '\n\n[DONE] ' + (data.success ? 'Completed successfully.' : 'Error occurred.');
+                outputLog.textContent += '\n\n[DONE] ' + (data.success ? 'Completed successfully.' : (data.message || 'Error occurred.'));
                 outputLog.scrollTop = outputLog.scrollHeight;
                 isProcessRunning = false;
                 
@@ -1756,6 +1940,7 @@
           adminPassword: document.getElementById('confAdminPass').value,
           // networkName/Cidr removed as we only use Admin Network now
           vpnIp: document.getElementById('confVpnIp').value,
+          vpnDomain: document.getElementById('confVpnDomain').value.trim(),
           dbName: document.getElementById('confDbName').value,
           dbUser: document.getElementById('confDbUser').value,
           dbPassword: document.getElementById('confDbPass').value
@@ -1802,6 +1987,11 @@
         });
         
         console.log('Response received:', response.status);
+        if (!response.ok) {
+          // Refused before the run started (e.g. a value the scripts cannot carry).
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.error || `Request failed (${response.status})`);
+        }
         await streamResponse(response, output);
         await refreshStatus();
       } catch (err) {
@@ -1971,6 +2161,41 @@
     }
     
     // Load Docker Volumes
+    // Job logs keep the output as it is, passwords the scripts print included.
+    async function loadJobLogs() {
+      const container = document.getElementById('jobLogsContainer');
+      if (!container) return;
+      try {
+        const res = await fetch(`/api/servers/${selectedServer.id}/jobs`);
+        const { jobs } = await res.json();
+        if (!jobs || jobs.length === 0) {
+          container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem; text-align: center;">No job logs</p>';
+          return;
+        }
+        const badge = { success: 'badge-success', failed: 'badge-danger', running: 'badge-warning' };
+        container.innerHTML = jobs.map(j => `
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px; border-bottom: 1px solid var(--border); font-size: 0.8rem;">
+            <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;">
+              <span>${j.action}</span>
+              <span style="color: var(--text-muted); font-size: 0.7rem;"> ${j.startedAt ? new Date(j.startedAt).toLocaleString() : ''}</span>
+            </div>
+            <span class="badge ${badge[j.status] || ''}" style="font-size: 0.65rem; padding: 2px 6px; margin-right: 4px;">${j.status}</span>
+            <button class="btn-mini" onclick="viewJobLog('${j.name}')">👁️</button>
+            <a class="btn-mini" style="margin-left: 4px;" href="/api/servers/${selectedServer.id}/jobs/${j.name}?download=1">⬇️</a>
+          </div>
+        `).join('');
+      } catch (err) {
+        container.innerHTML = '<p style="color: var(--danger); font-size: 0.85rem;">Job logs could not be loaded</p>';
+      }
+    }
+
+    async function viewJobLog(name) {
+      const res = await fetch(`/api/servers/${selectedServer.id}/jobs/${encodeURIComponent(name)}`);
+      document.getElementById('jobLogTitle').textContent = `🧾 ${name}`;
+      document.getElementById('jobLogText').textContent = res.ok ? await res.text() : 'Job log not found';
+      document.getElementById('jobLogModal').classList.add('active');
+    }
+
     async function loadVolumes() {
       const container = document.getElementById('volumesContainer');
       if (!container) return;
@@ -2058,7 +2283,7 @@
                 <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">🔒 ${jail.jail}</div>
                 <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px;">
                   ${jail.ips.slice(0, 4).map(ip => `
-                    <span style="background: #7f1d1d; padding: 2px 6px; border-radius: 3px; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 4px;">
+                    <span style="background: var(--danger-soft); color: var(--danger); padding: 2px 6px; border-radius: 3px; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 4px;">
                       ${ip}
                       <button onclick="unbanIP('${jail.jail}', '${ip}')" style="background: none; border: none; color: var(--success); cursor: pointer; padding: 0; font-size: 0.75rem;">✓</button>
                     </span>
@@ -2133,7 +2358,7 @@
               // Store temporarily for download
               window._tempVpnConfig = vpnData.config;
               vpnSection = `
-                <div style="background: #0f172a; padding: 16px; border-radius: 8px; border: 1px solid var(--success); margin-top: 12px;">
+                <div style="background: var(--bg-panel); padding: 16px; border-radius: 8px; border: 1px solid var(--success); margin-top: 12px;">
                   <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 10px; color: var(--success);">🔒 Admin VPN Config</div>
                   <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">Connect to VPN to access Admin Panel</p>
                   <button class="btn btn-success btn-sm" onclick="downloadServerVpnConfig()" style="width: 100%;">📥 Download admin-vpn.conf</button>
@@ -2146,7 +2371,7 @@
         }
         
         document.getElementById('credentialsContent').innerHTML = `
-          <div style="background: #0f172a; padding: 16px; border-radius: 8px; border: 1px solid var(--border);">
+          <div style="background: var(--bg-panel); padding: 16px; border-radius: 8px; border: 1px solid var(--border);">
             <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 12px; color: var(--accent);">👤 Admin Access</div>
             <div style="display: flex; flex-direction: column; gap: 8px; font-family: monospace; font-size: 0.85rem;">
               <div style="display: flex; justify-content: space-between; padding: 8px; background: var(--bg); border-radius: 4px;">
@@ -2168,8 +2393,8 @@
             </div>
           </div>
           
-          <div style="background: #0f172a; padding: 16px; border-radius: 8px; border: 1px solid var(--border); margin-top: 12px;">
-            <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 12px; color: #a855f7;">🗄️ Database</div>
+          <div style="background: var(--bg-panel); padding: 16px; border-radius: 8px; border: 1px solid var(--border); margin-top: 12px;">
+            <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 12px; color: var(--accent);">🗄️ Database</div>
             <div style="display: flex; flex-direction: column; gap: 8px; font-family: monospace; font-size: 0.85rem;">
               <div style="display: flex; justify-content: space-between; padding: 8px; background: var(--bg); border-radius: 4px;">
                 <span style="color: var(--text-muted);">DB Name:</span>
@@ -2181,11 +2406,11 @@
               </div>
               <div style="display: flex; justify-content: space-between; padding: 8px; background: var(--bg); border-radius: 4px;">
                 <span style="color: var(--text-muted);">DB Password:</span>
-                <span style="color: #a855f7; font-size: 0.75rem;">${creds.dbPass || '-'}</span>
+                <span style="color: var(--accent); font-size: 0.75rem;">${creds.dbPass || '-'}</span>
               </div>
               <div style="display: flex; justify-content: space-between; padding: 8px; background: var(--bg); border-radius: 4px;">
                 <span style="color: var(--text-muted);">JWT Secret:</span>
-                <span style="color: #a855f7; font-size: 0.6rem; word-break: break-all;">${creds.jwtSecret || '-'}</span>
+                <span style="color: var(--accent); font-size: 0.6rem; word-break: break-all;">${creds.jwtSecret || '-'}</span>
               </div>
             </div>
           </div>
@@ -2448,8 +2673,125 @@
       }
     }
     
+    // initHelpTips: the "?" beside a field label. Each .help-tip button is
+    // followed by its hidden .help-tip-text; one shared panel (fixed, so a
+    // scrolling modal does not clip it) shows that text. It opens on hover,
+    // focus and click (a click keeps it open); Escape, a second click or a
+    // click elsewhere closes it.
+    (function initHelpTips() {
+      const panel = document.createElement('div');
+      panel.id = 'helpTipPanel';
+      panel.className = 'help-tip-panel';
+      panel.setAttribute('role', 'tooltip');
+      panel.hidden = true;
+      document.body.appendChild(panel);
+      let current = null;
+      let pinned = false;
+      const tipOf = (target) => (target && target.closest ? target.closest('.help-tip') : null);
+
+      function show(btn) {
+        const text = btn.nextElementSibling;
+        if (!text || !text.classList.contains('help-tip-text')) return;
+        if (current && current !== btn) hide();
+        current = btn;
+        panel.innerHTML = text.innerHTML;
+        panel.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-describedby', panel.id);
+        const r = btn.getBoundingClientRect();
+        const left = Math.max(8, Math.min(r.left, window.innerWidth - panel.offsetWidth - 8));
+        let top = r.bottom + 6;
+        if (top + panel.offsetHeight > window.innerHeight - 8) {
+          top = Math.max(8, r.top - panel.offsetHeight - 6);
+        }
+        panel.style.left = left + 'px';
+        panel.style.top = top + 'px';
+      }
+
+      function hide() {
+        if (current) {
+          current.setAttribute('aria-expanded', 'false');
+          current.removeAttribute('aria-describedby');
+        }
+        current = null;
+        pinned = false;
+        panel.hidden = true;
+      }
+
+      document.addEventListener('mouseover', (e) => {
+        const btn = tipOf(e.target);
+        if (btn && !pinned) show(btn);
+      });
+      document.addEventListener('mouseout', (e) => {
+        const btn = tipOf(e.target);
+        if (btn && btn === current && !pinned && !btn.contains(e.relatedTarget)) hide();
+      });
+      document.addEventListener('focusin', (e) => {
+        const btn = tipOf(e.target);
+        if (btn && !pinned) show(btn);
+      });
+      document.addEventListener('focusout', (e) => {
+        if (e.target === current && !pinned) hide();
+      });
+      document.addEventListener('click', (e) => {
+        const btn = tipOf(e.target);
+        if (btn) {
+          e.preventDefault();
+          if (pinned && current === btn) {
+            hide();
+          } else {
+            show(btn);
+            pinned = true;
+          }
+          return;
+        }
+        if (current && !panel.contains(e.target)) hide();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && current) hide();
+      });
+      // The panel does not follow its button: close it when the page moves.
+      window.addEventListener('scroll', () => { if (current) hide(); }, true);
+      window.addEventListener('resize', () => { if (current) hide(); });
+    })();
+
+    // Warn when this Center runs older files than its folder (git pull
+    // without rebuilding the Center): Install and Update would use old scripts.
+    async function checkCenterStatus() {
+      try {
+        const res = await fetch('/api/center/status');
+        if (!res.ok) return;
+        const st = await res.json();
+        const box = document.getElementById('centerStale');
+        if (!st.stale) { box.hidden = true; return; }
+        box.textContent = '';
+        const title = document.createElement('strong');
+        title.textContent = '⚠️ NovusGate Center is out of date. ';
+        const text = document.createElement('span');
+        text.textContent = 'Its folder has newer files (' + st.files.slice(0, 3).join(', ') + (st.files.length > 3 ? ', …' : '') + '), so Install and Update would use the old scripts. Rebuild it on this computer: ';
+        const cmd = document.createElement('code');
+        cmd.textContent = st.rebuild;
+        box.append(title, text, cmd);
+        box.hidden = false;
+      } catch (e) {
+        // Status is advisory; the page works without it.
+      }
+    }
+
+    // The release number in the footer, from /api/health (package.json); the
+    // footer keeps just the name if it cannot be read.
+    function showVersion() {
+      const el = document.getElementById('appVersion');
+      fetch('/api/health')
+        .then((res) => (res.ok ? res.json() : {}))
+        .then((h) => { el.textContent = h.version ? 'v' + h.version : ''; })
+        .catch(() => { el.textContent = ''; });
+    }
+
     // Initialize
     loadServers();
+    checkCenterStatus();
+    showVersion();
   </script>
 </body>
 </html>

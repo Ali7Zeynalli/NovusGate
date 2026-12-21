@@ -1,0 +1,22 @@
+{
+  "body": {
+    "config": "[Interface]\nPrivateKey = <key>\nAddress = 10.66.0.4\n\n[Peer]\nPublicKey = <key>\nEndpoint = 203.0.113.1\nAllowedIPs = 10.0.0.0/8\nPersistentKeepalive = 25\n",
+    "node": {
+      "config_outdated": false,
+      "created_at": "<time>",
+      "endpoints": null,
+      "has_config": true,
+      "id": "<uuid-1>",
+      "labels": {},
+      "last_seen": "<time>",
+      "name": "contract-srv",
+      "network_id": "<uuid-2>",
+      "public_key": "<key>",
+      "status": "online",
+      "tunnel_override": "",
+      "virtual_ip": "10.66.0.4"
+    }
+  },
+  "content_type": "application/json",
+  "status": 201
+}

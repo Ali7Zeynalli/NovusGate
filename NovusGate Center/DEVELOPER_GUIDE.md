@@ -18,12 +18,17 @@ The **NovusGate Center** is a web-based management tool for deploying, updating,
 ### File Structure
 ```
 NovusGate Center/
-├── server.js              # Main backend - API endpoints & install scripts
+├── server.js              # Main backend - API endpoints
+├── lib/                   # scripts.js renders scripts/*.sh; ssh, jobs, store, run, join, archive
+├── scripts/               # Bash run on the server (install, reinstall, update, uninstall, migrate,
+│                          #   preflight, helpers); @@NAME@@ placeholders are filled by lib/scripts.js
+├── test/                  # node --test test/
 ├── log_service.js         # Docker log streaming service
 ├── public/
 │   └── index.html         # Single-page frontend application
 ├── data/
-│   └── servers.json       # Persisted server credentials
+│   ├── servers.json       # Persisted server credentials
+│   └── jobs/<server>/     # Full output of every job (unmasked: contains passwords)
 ├── Dockerfile             # Container definition
 ├── docker-compose.yml     # Orchestration config
 ├── package.json           # Node.js dependencies
@@ -110,7 +115,7 @@ All installation logic is embedded as template literals in `server.js`:
          │
          ▼
 ┌─────────────────┐
-│ Update web/.env │  Write VITE_API_URL and VITE_API_KEY
+│ Show credentials│  No web/.env: the panel's nginx adds the API key
 └─────────────────┘
 ```
 

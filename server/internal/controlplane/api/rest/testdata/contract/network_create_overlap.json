@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": {
+      "code": "cidr_overlap",
+      "message": "CIDR 10.66.0.0/25 overlaps with existing network 'contract-net' (10.66.0.0/24)"
+    }
+  },
+  "content_type": "application/json",
+  "status": 409
+}

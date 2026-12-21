@@ -1,0 +1,214 @@
+{
+  "fields": {
+    "peerName": "Cihazın adı",
+    "peerNamePlaceholder": "məs. Telefonum, Ofis noutbuku",
+    "virtualIp": "Virtual IP",
+    "publicIp": "Açıq IP",
+    "lastSeen": "Son görülmə",
+    "expiration": "Müddət",
+    "forever": "Limitsiz",
+    "never": "Heç vaxt",
+    "downloadRx": "Qəbul edilən (Rx)",
+    "uploadTx": "Göndərilən (Tx)",
+    "os": "ƏS",
+    "operatingSystem": "Əməliyyat sistemi",
+    "architecture": "Arxitektura",
+    "hostname": "Host adı",
+    "publicKey": "Açıq açar"
+  },
+  "list": {
+    "title": "Cihazlar",
+    "description": "VPN şəbəkələrinizə qoşulan cihazları idarə edin",
+    "createPeer": "Cihaz yarat",
+    "noNetwork": {
+      "title": "Şəbəkə seçilməyib",
+      "description": "Cihazlara baxmaq üçün yan paneldən şəbəkə seçin"
+    },
+    "adminWarning": {
+      "title": "Admin şəbəkəsi üzrə təhlükəsizlik xəbərdarlığı",
+      "body": "Siz <strong>Admin VPN şəbəkəsinə (wg0)</strong> baxırsınız. Bu şəbəkədə yaradılan cihazlar Admin panelinə və daxili idarəetmə xidmətlərinə çıxış əldə edəcək. Burada cihazları yalnız etibarlı administratorlar üçün yaradın. Bu konfiqurasiyaları adi istifadəçilərlə paylaşmayın."
+    },
+    "summary": {
+      "total": "Cəmi cihaz"
+    },
+    "columns": {
+      "transfer": "Trafik",
+      "labels": "Etiketlər",
+      "expires": "Müddət bitir",
+      "config": "Konfiqurasiya",
+      "groups": "Qruplar",
+      "quota": "Kvota"
+    },
+    "configUnavailable": "İdxal edilmiş cihazlar üçün konfiqurasiya mövcud deyil",
+    "downloadConfig": "Konfiqurasiyanı yüklə",
+    "empty": "Bu şəbəkədə cihaz yoxdur. Əlavə etmək üçün «Cihaz yarat» düyməsini basın.",
+    "delete": {
+      "title": "Cihazı sil",
+      "body": "<strong>{{name}}</strong> cihazını şəbəkədən silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarıla bilməz.",
+      "confirm": "Cihazı sil"
+    },
+    "groupFilter": "Qrup",
+    "allGroups": "Bütün qruplar",
+    "adminInstallConfig": "Quraşdırmada verilən admin-vpn.conf yalnız Admin VPN-i görür. Digər şəbəkələrə də çatmaq üçün burada özünüzə cihaz yaradın və onun konfiqini işlədin: o, bütün şəbəkələri marşrutlayır və yeni şəbəkə əlavə olunanda “konfiq köhnədir” deyə xəbər verir. Hara çata biləcəyini Firewall → Şəbəkələr arası bölməsindəki qaydalar həll edir (qayda icazə verməyənə qədər şəbəkələr ayrıdır)."
+  },
+  "detail": {
+    "notFound": {
+      "title": "Cihaz tapılmadı",
+      "body": "Sorğulanan cihaz tapılmadı və ya silinib.",
+      "back": "Cihazlara qayıt"
+    },
+    "editNode": "Cihazı redaktə et",
+    "statusExpiration": "Status və müddət",
+    "connectionStatus": "Bağlantı statusu",
+    "reconnectHint": "Cihaz qoşulmursa, əvvəlcə «Bağlantını bərpa et» düyməsini basın: server bu şəbəkənin itmiş WireGuard bağlantılarını yenidən əlavə edir. Kömək etməsə, konfiqurasiyanı yenidən yükləyib cihaza köçürün.",
+    "unlimited": "Limitsiz (həmişəlik)",
+    "expiresIn": "Müddət bitir: {{time}}",
+    "networkActivity": "Şəbəkə aktivliyi",
+    "publicEndpoint": "Açıq endpoint",
+    "deviceSystem": "Cihaz və sistem",
+    "copyPublicKey": "Açıq açarı kopyala",
+    "limitProfile": "Limit profili",
+    "limitViaGroup": "{{profile}} ({{group}} qrupundan)",
+    "noLimit": "Yoxdur",
+    "limitNotEnforced": "(tətbiq olunmur: iptables rejimi)",
+    "reconnectHintViewer": "Cihaz qoşulmursa, operator və ya admindən bağlantını bərpa etməsini xahiş edin.",
+    "actions": {
+      "download": "Konfiqi yüklə",
+      "qr": "QR kod",
+      "script": "Linux skripti",
+      "sync": "Bağlantını bərpa et",
+      "rotate": "Yeni açar"
+    },
+    "downloadFailed": "Konfiqurasiyanı yükləmək alınmadı",
+    "syncFailed": "Bağlantını bərpa etmək alınmadı",
+    "synced": "Bağlantılar yoxlanıldı",
+    "syncResult": "Yenidən əlavə edildi: {{added}}; əlavə edilmədi (müddəti bitmiş, deaktiv və ya artıq qoşulu): {{skipped}}."
+  },
+  "create": {
+    "title": "Yeni cihaz yarat",
+    "expiryLabel": "Müddət (giriş müddəti)",
+    "expiry": {
+      "forever": "Həmişəlik (limitsiz)",
+      "1h": "1 saat",
+      "1d": "1 gün",
+      "1w": "1 həftə",
+      "custom": "Tarix seç"
+    },
+    "customDate": "Müddətin bitmə tarixi",
+    "autoDisableHint": "Bu cihaz göstərilən müddətdən sonra avtomatik deaktiv ediləcək.",
+    "submit": "Yarat və konfiqurasiyanı yüklə",
+    "network": "Şəbəkə",
+    "adminNetworkHint": "Bu, Admin VPN şəbəkəsidir: burada yaradılan cihaz idarə panelinə çıxış alır. Yalnız etibarlı administratorlar üçün yaradın."
+  },
+  "edit": {
+    "title": "Redaktə: {{name}}",
+    "fallbackName": "Cihaz",
+    "expiry": {
+      "keep": "Hazırkını saxla",
+      "foreverNoLimit": "Həmişəlik (limitsiz)",
+      "removeLimit": "Limiti götür (həmişəlik)",
+      "1h": "+1 saat uzat",
+      "1d": "+1 gün uzat",
+      "1w": "+1 həftə uzat",
+      "custom": "Tarix seç"
+    },
+    "dateTime": "Bitmə tarixi və saatı",
+    "pastExpiryKept": "Hazırkı müddət artıq keçib. Onu uzadın, əks halda cihaz yenidən deaktiv ediləcək.",
+    "extendHint": "Bu, hazırkı müddəti uzadacaq.",
+    "reactivateHint": "Cihaz yenidən aktivləşdiriləcək və WireGuard-a geri əlavə ediləcək.",
+    "deviceInfo": "Cihaz məlumatı (istəyə bağlı)",
+    "osPlaceholder": "məs. Linux, Android",
+    "archPlaceholder": "məs. amd64, arm64",
+    "hostnamePlaceholder": "məs. server-01",
+    "save": "Dəyişiklikləri yadda saxla",
+    "errors": {
+      "dateRequired": "Müddətin bitmə tarixini seçin.",
+      "dateInvalid": "Düzgün bitmə tarixi seçin.",
+      "mustBeFuture": "Bitmə tarixi gələcəkdə olmalıdır!",
+      "onlyExtend": "Müddəti qısaltmaq olmaz! Onu yalnız uzada bilərsiniz."
+    }
+  },
+  "connect": {
+    "title": "Qoşul: {{name}}",
+    "loadError": "Konfiqurasiya yüklənərkən xəta baş verdi",
+    "tabs": {
+      "general": "Konfiqurasiya və QR"
+    },
+    "general": {
+      "wgConfig": "WireGuard konfiqurasiyası",
+      "downloadConf": ".conf faylını yüklə",
+      "mobileScan": "Mobil skan",
+      "qrAlt": "WireGuard QR kod",
+      "scanHint": "WireGuard tətbiqini açın və skan edin"
+    },
+    "installWireGuard": "1. WireGuard-ı quraşdırın",
+    "importConfig": "2. Konfiqurasiyanı idxal edin",
+    "selectFile": "Yüklənmiş <code>.conf</code> faylını seçin.",
+    "activate": "Qoşulmaq üçün <strong>Activate</strong> düyməsini basın.",
+    "windows": {
+      "intro": "Windows üçün rəsmi WireGuard klientini yükləyib quraşdırın.",
+      "downloadInstaller": "Quraşdırıcını yüklə",
+      "open": "WireGuard tətbiqini açın.",
+      "import": "<strong>Import tunnel(s) from file</strong> düyməsini basın."
+    },
+    "mac": {
+      "intro": "WireGuard-ı Mac App Store-dan yükləyin.",
+      "store": "Mac App Store",
+      "open": "WireGuard-ı Applications qovluğundan açın.",
+      "import": "Menyu panelində <strong>Import tunnel(s) from file</strong> seçimini basın."
+    },
+    "linux": {
+      "installScript": "Quraşdırma skripti",
+      "generating": "Yaradılır...",
+      "regenerate": "Yenidən yarat",
+      "generate": "Quraşdırma skriptini yarat",
+      "scriptError": "Quraşdırma skriptini yaratmaq alınmadı",
+      "scriptHint": "Onu yeni serverdə root kimi işə salın. Skript bir dəfə, 15 dəqiqə ərzində işləyir; müddəti bitsə, yenisini yaradın.",
+      "manualInstall": "Əl ilə quraşdırma (Ubuntu/Debian)",
+      "saveConfig": "Konfiqurasiyanı saxlayın",
+      "pasteHint": "(Konfiqurasiyanın məzmununu bura yapışdırın)",
+      "startVpn": "VPN-i işə salın"
+    },
+    "docker": {
+      "intro": "WireGuard klientini Docker ilə asanlıqla işə sala bilərsiniz. <code>/path/to/wg0.conf</code> yolunu öz konfiqurasiya yolunuzla əvəz edin."
+    }
+  },
+  "traffic": {
+    "title": "Trafik tarixçəsi",
+    "range": "Aralıq",
+    "ranges": {
+      "24h": "24 saat",
+      "7d": "7 gün",
+      "30d": "30 gün"
+    },
+    "loadError": "Trafik tarixçəsini yükləmək mümkün olmadı.",
+    "empty": "Bu aralıqda hələ trafik qeydə alınmayıb. Ölçmələr hər 5 dəqiqədən bir götürülür."
+  },
+  "quota": {
+    "title": "Trafik kvotası",
+    "used": "{{used}} / {{quota}}",
+    "blocked": "bloklanıb",
+    "throttled": "sürəti azaldılıb",
+    "reset": "İndi sıfırla",
+    "resetConfirm": "Bu cihazın kvota sayğacı yenidən başlasın? Blok və ya sürət azaldılması dərhal götürülür.",
+    "notEnforced": "(tətbiq olunmur: iptables rejimi)"
+  },
+  "tunnel": {
+    "label": "Tunel",
+    "follow": "Şəbəkəyə uyğun ({{mode}})",
+    "own": "Bu cihaz üçün",
+    "saved": "Saxlandı. Qüvvəyə minməsi üçün bu cihazın konfiqurasiyasını yenidən yükləyin.",
+    "pending": "Firewall zolağında təsdiq gözləyir; sonra bu cihazın konfiqurasiyasını yenidən yükləyin.",
+    "rolledBack": "Vaxtında təsdiq edilmədi: dəyişiklik geri qaytarıldı; bu cihaz əvvəlki rejimində qalır."
+  },
+  "outdated": {
+    "badge": "Konfiq köhnədir",
+    "title": "Bu cihazın konfiqurasiyası köhnədir",
+    "body": "Bu konfiqin göstərdiyi bir şey serverdə dəyişib: VPN ünvan hovuzu, server ünvanı (domen), şəbəkənin DNS verib-verməməsi, tunel rejimi, ya da konfiq bu versiyadan əvvəl yüklənib. Onu bir dəfə yenidən yükləyib cihaza qoyun. Yeni şəbəkə, qayda və qrup bunu heç vaxt tələb etmir.",
+    "noKey": "Server bu cihazın açarını saxlamır: konfiqi cihazın özündə yeniləyin və ya “Yeni açar” ilə yeni konfiq alın (köhnəsi işləməz olur)."
+  },
+  "rotate": {
+    "confirm": "«{{name}}» üçün yeni açar yaradılsın? Köhnə konfiq dərhal işləməyəcək — yeni konfiqi yükləyib cihaza qoymalı olacaqsınız.",
+    "hint": "Konfiq başqasının əlinə keçibsə və ya server bu cihazın açarını saxlamırsa: cihaz yeni açar və yeni konfiq alır."
+  }
+}

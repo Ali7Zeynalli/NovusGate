@@ -1,46 +1,66 @@
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import {
-  Ban,
-  CheckCircle,
+  Activity,
   Download,
-  Globe,
-  Lock,
+  Gauge,
+  History,
   Network,
   Plus,
   RefreshCw,
   RotateCcw,
   Shield,
+  ShieldCheck,
+  SlidersHorizontal,
 } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   api,
+  useAllowed,
   useAllowIP,
   useApplyVPNFirewallRules,
   useBlockIP,
+  useCan,
   useClosePort,
   useCreateVPNFirewallRule,
   useDeleteFirewallRule,
   useDeleteVPNFirewallRule,
   useFirewallRules,
+  useFirewallV2State,
   useNetworks,
   useOpenPort,
   useResetFirewall,
   useUpdateVPNFirewallRule,
   useVPNFirewallRules,
 } from '@/api/client'
+import { HelpTip } from '@/components/HelpTip'
 import { PageHeader } from '@/components/Layout'
-import { Button, Card, Modal } from '@/components/ui'
+import { Button, Modal } from '@/components/ui'
+import { type AdvancedSection, advancedLocked, type FirewallTab } from '@/lib/firewallTabs'
+import { engineMode } from '@/lib/firewallV2'
+import { pairRulePriority } from '@/lib/policyMatrix'
 import type { ChainInfo, FirewallRule, VPNFirewallRule, VPNFirewallRuleRequest } from '@/types'
-import { HostRulesTab } from './HostRulesTab'
+import { AccessChecker, type CheckSide } from './AccessChecker'
+import { AdvancedTab } from './AdvancedTab'
+import { HistoryTab } from './HistoryTab'
+import { LimitsTab } from './LimitsTab'
+import { LiveTab } from './LiveTab'
 import { OverviewTab } from './OverviewTab'
-import { VPNRulesTab } from './VPNRulesTab'
+import { PolicyMatrix } from './PolicyMatrix'
+import { ServerTab } from './ServerTab'
+import { SystemRulesTab } from './SystemRulesTab'
+import { TabBar, type TabItem, TabPanel } from './TabBar'
 import { VPNRuleModal } from './VPNRuleModal'
-import { BlockedIPsTab } from './BlockedIPsTab'
-import { OpenPortsTab } from './OpenPortsTab'
-
-type TabId = 'overview' | 'host-rules' | 'open-ports' | 'vpn-rules' | 'blocked-ips'
+import { VPNRulesTab } from './VPNRulesTab'
 
 export const Firewall: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabId>('overview')
+  const { t } = useTranslation('firewall')
+  // Host firewall changes are admin-only, VPN rules operator (P9a).
+  const isAdmin = useCan('admin')
+  const isOperator = useAllowed('vpn_rules', 'edit')
+  const queryClient = useQueryClient()
+  const [activeTab, setActiveTab] = useState<FirewallTab>('overview')
+  const [advancedSection, setAdvancedSection] = useState<AdvancedSection>('nft')
   const [selectedChain, setSelectedChain] = useState<string>('INPUT')
 
   // Modals
@@ -57,11 +77,12 @@ export const Firewall: React.FC = () => {
   const [vpnRuleForm, setVPNRuleForm] = useState<VPNFirewallRuleRequest>({
     name: '',
     description: '',
-    source_type: 'any',
-    dest_type: 'any',
+    source_type: 'network',
+    dest_type: 'network',
     protocol: 'all',
     port: '',
     action: 'accept',
+    bidirectional: false,
     priority: 100,
     enabled: true,
   })
@@ -74,6 +95,9 @@ export const Firewall: React.FC = () => {
   } = useFirewallRules()
   const { data: vpnRules, isLoading: vpnLoading, refetch: refetchVPN } = useVPNFirewallRules()
   const { data: networks } = useNetworks()
+  // The engine (nftables or iptables) decides the Advanced tab's lock badge.
+  const v2State = useFirewallV2State()
+  const engine = engineMode({ data: v2State.data, error: v2State.error })
 
   // Mutations
   const openPortMutation = useOpenPort()
@@ -87,9 +111,11 @@ export const Firewall: React.FC = () => {
   const deleteVPNRuleMutation = useDeleteVPNFirewallRule()
   const applyVPNRulesMutation = useApplyVPNFirewallRules()
 
+  // Refresh reloads what every tab shows, the policy matrix included.
   const handleRefresh = () => {
     refetchRules()
     refetchVPN()
+    queryClient.invalidateQueries({ queryKey: ['firewall', 'vpn', 'matrix'] })
   }
 
   // Get chains data
@@ -97,7 +123,6 @@ export const Firewall: React.FC = () => {
   const currentChain = chains.find((c: ChainInfo) => c.name === selectedChain)
 
   // Calculate stats
-  const totalRules = firewallStatus?.total_rules || 0
   const blockedIPs = firewallStatus?.blocked_ips || 0
   const openPorts = firewallStatus?.open_ports || 0
   const vpnRuleCount = vpnRules?.length || 0
@@ -133,16 +158,15 @@ export const Firewall: React.FC = () => {
   // Close port handler
   const handleClosePort = async (port: number, protocol: string, isProtected: boolean) => {
     if (isProtected) {
-      alert('This port is protected and cannot be closed (SSH, WireGuard or Admin API).')
+      alert(t('alerts.portProtected'))
       return
     }
-    if (!confirm(`Are you sure you want to close port ${port}/${protocol}?`)) return
+    if (!confirm(t('confirm.closePort', { port, protocol }))) return
     try {
       await closePortMutation.mutateAsync({ port, protocol })
-    } catch (error: any) {
-      const errorMessage = error?.response?.data?.error || error?.message || 'Unknown error'
+    } catch (error) {
+      // The mutation cache shows the server's message as a toast.
       console.error('Failed to close port:', error)
-      alert(`Failed to close port: ${errorMessage}`)
     }
   }
 
@@ -192,10 +216,10 @@ export const Firewall: React.FC = () => {
 
   const handleDeleteRule = async (chain: string, lineNumber: number, isProtected: boolean) => {
     if (isProtected) {
-      alert('This rule is protected and cannot be deleted.')
+      alert(t('alerts.ruleProtected'))
       return
     }
-    if (!confirm(`Are you sure you want to delete rule #${lineNumber} from ${chain}?`)) return
+    if (!confirm(t('confirm.deleteRule', { number: lineNumber, chain }))) return
     try {
       await deleteRuleMutation.mutateAsync({ chain, line_number: lineNumber })
     } catch (error) {
@@ -204,7 +228,7 @@ export const Firewall: React.FC = () => {
   }
 
   const handleUnblockIP = async (chain: string, lineNumber: number) => {
-    if (!confirm('Are you sure you want to unblock this IP?')) return
+    if (!confirm(t('confirm.unblockIp'))) return
     try {
       await deleteRuleMutation.mutateAsync({ chain, line_number: lineNumber, force: true })
     } catch (error) {
@@ -228,12 +252,7 @@ export const Firewall: React.FC = () => {
   }
 
   const handleResetFirewall = async () => {
-    if (
-      !confirm(
-        'Are you sure you want to reset firewall to default NovusGate configuration? This will remove all custom rules.'
-      )
-    )
-      return
+    if (!confirm(t('confirm.reset'))) return
     try {
       await resetFirewallMutation.mutateAsync()
     } catch (error) {
@@ -242,13 +261,14 @@ export const Firewall: React.FC = () => {
   }
 
   // VPN Rule handlers
-  const handleVPNRuleSubmit = async (e: React.FormEvent) => {
+  // The modal passes the form it submits (it names a rule left unnamed).
+  const handleVPNRuleSubmit = async (e: React.FormEvent, request: VPNFirewallRuleRequest) => {
     e.preventDefault()
     try {
       if (editingVPNRule) {
-        await updateVPNRuleMutation.mutateAsync({ id: editingVPNRule.id, request: vpnRuleForm })
+        await updateVPNRuleMutation.mutateAsync({ id: editingVPNRule.id, request })
       } else {
-        await createVPNRuleMutation.mutateAsync(vpnRuleForm)
+        await createVPNRuleMutation.mutateAsync(request)
       }
       setShowVPNRuleModal(false)
       setEditingVPNRule(null)
@@ -266,14 +286,17 @@ export const Firewall: React.FC = () => {
       source_type: rule.source_type,
       source_network_id: rule.source_network_id,
       source_node_id: rule.source_node_id,
+      source_group_id: rule.source_group_id,
       source_ip: rule.source_ip,
       dest_type: rule.dest_type,
       dest_network_id: rule.dest_network_id,
       dest_node_id: rule.dest_node_id,
+      dest_group_id: rule.dest_group_id,
       dest_ip: rule.dest_ip,
       protocol: rule.protocol,
       port: rule.port || '',
       action: rule.action,
+      bidirectional: rule.bidirectional,
       priority: rule.priority,
       enabled: rule.enabled,
     })
@@ -281,7 +304,7 @@ export const Firewall: React.FC = () => {
   }
 
   const handleDeleteVPNRule = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete VPN rule "${name}"?`)) return
+    if (!confirm(t('confirm.deleteVpnRule', { name }))) return
     try {
       await deleteVPNRuleMutation.mutateAsync(id)
     } catch (error) {
@@ -289,67 +312,94 @@ export const Firewall: React.FC = () => {
     }
   }
 
+  // A click on the policy matrix opens a new rule for that network pair.
+  const handleCreateRuleForPair = (
+    from: { id: string; name: string },
+    to: { id: string; name: string }
+  ) => {
+    setEditingVPNRule(null)
+    setVPNRuleForm({
+      // Left empty: the modal names it "A → B" or "A ⇄ B" by the direction chosen.
+      name: '',
+      description: '',
+      source_type: 'network',
+      source_network_id: from.id,
+      dest_type: 'network',
+      dest_network_id: to.id,
+      protocol: 'all',
+      port: '',
+      action: 'accept',
+      bidirectional: false,
+      priority: pairRulePriority((vpnRules || []).map((r) => r.priority)),
+      enabled: true,
+    })
+    setShowVPNRuleModal(true)
+  }
+
+  // The access checker opens a new rule for the two sides it checked.
+  const handleCreateRuleForSides = (from: CheckSide, to: CheckSide) => {
+    const side = (s: CheckSide) => ({
+      network: s.type === 'group' ? undefined : s.networkId,
+      node: s.type === 'node' ? s.id : undefined,
+      group: s.type === 'group' ? s.id : undefined,
+    })
+    const src = side(from)
+    const dst = side(to)
+    setEditingVPNRule(null)
+    setVPNRuleForm({
+      name: '',
+      description: '',
+      source_type: from.type,
+      source_network_id: src.network,
+      source_node_id: src.node,
+      source_group_id: src.group,
+      dest_type: to.type,
+      dest_network_id: dst.network,
+      dest_node_id: dst.node,
+      dest_group_id: dst.group,
+      protocol: 'all',
+      port: '',
+      action: 'accept',
+      bidirectional: false,
+      priority: pairRulePriority((vpnRules || []).map((r) => r.priority)),
+      enabled: true,
+    })
+    setShowVPNRuleModal(true)
+  }
+
   const resetVPNRuleForm = () => {
     setVPNRuleForm({
       name: '',
       description: '',
-      source_type: 'any',
-      dest_type: 'any',
+      source_type: 'network',
+      dest_type: 'network',
       protocol: 'all',
       port: '',
       action: 'accept',
+      bidirectional: false,
       priority: 100,
       enabled: true,
     })
   }
 
-  const tabs = [
-    { id: 'overview' as TabId, label: 'Overview', icon: Shield },
-    { id: 'host-rules' as TabId, label: 'Host Rules', icon: Lock },
-    { id: 'open-ports' as TabId, label: 'Open Ports', icon: Globe, count: openPorts },
-    { id: 'vpn-rules' as TabId, label: 'VPN Rules', icon: Network, count: vpnRuleCount },
-    { id: 'blocked-ips' as TabId, label: 'Blocked IPs', icon: Ban, count: blockedIPs },
+  const tabs: TabItem<FirewallTab>[] = [
+    { id: 'overview', label: t('tabs.overview'), icon: Shield },
+    { id: 'server', label: t('tabs.server'), icon: ShieldCheck },
+    { id: 'networks', label: t('tabs.networks'), icon: Network, count: vpnRuleCount },
+    { id: 'limits', label: t('tabs.limits'), icon: Gauge },
+    {
+      id: 'advanced',
+      label: t('tabs.advancedTop'),
+      icon: SlidersHorizontal,
+      locked: advancedLocked(engine) ? t('tabs.locked') : undefined,
+    },
   ]
-
-  // Quick Actions Component - shown in all tabs
-  const QuickActionsBar = () => (
-    <Card className="p-4 mb-4">
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button variant="primary" size="sm" onClick={() => setShowOpenPortModal(true)}>
-            <Plus className="w-4 h-4 mr-1" /> Open Port
-          </Button>
-          <Button variant="danger" size="sm" onClick={() => setShowBlockIPModal(true)}>
-            <Ban className="w-4 h-4 mr-1" /> Block IP
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setShowAllowIPModal(true)}>
-            <CheckCircle className="w-4 h-4 mr-1" /> Allow IP
-          </Button>
-          {activeTab === 'vpn-rules' && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                resetVPNRuleForm()
-                setEditingVPNRule(null)
-                setShowVPNRuleModal(true)
-              }}
-            >
-              <Plus className="w-4 h-4 mr-1" /> VPN Rule
-            </Button>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={handleExportRules} title="Export Rules">
-            <Download className="w-4 h-4" />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={handleRefresh} title="Refresh">
-            <RefreshCw className="w-4 h-4" />
-          </Button>
-        </div>
-      </div>
-    </Card>
-  )
+  const advancedTabs: TabItem<AdvancedSection>[] = [
+    { id: 'nft', label: t('tabs.nft'), icon: SlidersHorizontal },
+    { id: 'live', label: t('tabs.live'), icon: Activity },
+    { id: 'history', label: t('tabs.history'), icon: History },
+    { id: 'system-rules', label: t('tabs.systemRules'), icon: ShieldCheck },
+  ]
 
   if (rulesLoading) {
     return (
@@ -362,123 +412,150 @@ export const Firewall: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Firewall Management"
-        description="Manage host firewall rules and VPN network traffic control"
+        title={t('page.title')}
+        description={t('page.description')}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={handleExportRules}>
-              <Download className="w-4 h-4 mr-1" /> Export
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleResetFirewall}
-              loading={resetFirewallMutation.isPending}
-            >
-              <RotateCcw className="w-4 h-4 mr-1" /> Reset
-            </Button>
+            {isAdmin && (
+              <Button variant="secondary" size="sm" onClick={handleExportRules}>
+                <Download className="w-4 h-4 mr-1" /> {t('actions.export')}
+              </Button>
+            )}
+            {isAdmin && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleResetFirewall}
+                loading={resetFirewallMutation.isPending}
+              >
+                <RotateCcw className="w-4 h-4 mr-1" /> {t('actions.reset')}
+              </Button>
+            )}
             <Button variant="secondary" size="sm" onClick={handleRefresh}>
-              <RefreshCw className="w-4 h-4 mr-1" /> Refresh
+              <RefreshCw className="w-4 h-4 mr-1" /> {t('common:actions.refresh')}
             </Button>
           </div>
         }
       />
 
-      {/* Tab Navigation */}
-      <div className="flex gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg overflow-x-auto">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md whitespace-nowrap transition-colors ${
-              activeTab === tab.id
-                ? 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-sm'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-            }`}
-          >
-            <tab.icon className="w-4 h-4" />
-            {tab.label}
-            {tab.count !== undefined && tab.count > 0 && (
-              <span className="px-1.5 py-0.5 text-xs bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-400 rounded-full">
-                {tab.count}
-              </span>
+      <TabBar
+        tabs={tabs}
+        active={activeTab}
+        onChange={setActiveTab}
+        label={t('tabs.sections')}
+        idPrefix="fw"
+      />
+
+      <TabPanel idPrefix="fw" id={activeTab}>
+        {activeTab === 'overview' && (
+          <OverviewTab
+            blockedIPs={blockedIPs}
+            openPorts={openPorts}
+            vpnRuleCount={vpnRuleCount}
+            engine={engine}
+            isAdmin={isAdmin}
+            onGo={setActiveTab}
+            onOpenPort={() => setShowOpenPortModal(true)}
+            onBlockIP={() => setShowBlockIPModal(true)}
+            onAllowIP={() => setShowAllowIPModal(true)}
+          />
+        )}
+
+        {/* Server protection: open ports, blocked/allowed IPs, host rules */}
+        {activeTab === 'server' && (
+          <ServerTab
+            isAdmin={isAdmin}
+            chains={chains}
+            selectedChain={selectedChain}
+            onChainChange={setSelectedChain}
+            currentChain={currentChain}
+            openPorts={getOpenPorts()}
+            blockedIPs={getBlockedIPs()}
+            onOpenPort={() => setShowOpenPortModal(true)}
+            onBlockIP={() => setShowBlockIPModal(true)}
+            onAllowIP={() => setShowAllowIPModal(true)}
+            onClosePort={handleClosePort}
+            closeLoading={closePortMutation.isPending}
+            onUnblock={handleUnblockIP}
+            onDeleteRule={handleDeleteRule}
+            deleteLoading={deleteRuleMutation.isPending}
+            onExport={handleExportRules}
+            onRefresh={handleRefresh}
+          />
+        )}
+
+        {/* Between networks: policy matrix and VPN rules */}
+        {activeTab === 'networks' && (
+          <>
+            {isOperator && (
+              <div className="flex justify-end">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    resetVPNRuleForm()
+                    setEditingVPNRule(null)
+                    setShowVPNRuleModal(true)
+                  }}
+                >
+                  <Plus className="mr-1 h-4 w-4" /> {t('actions.vpnRule')}
+                </Button>
+              </div>
             )}
-          </button>
-        ))}
-      </div>
+            <AccessChecker onCreateRule={isOperator ? handleCreateRuleForSides : undefined} />
+            <PolicyMatrix onCreateRule={handleCreateRuleForPair} />
+            <VPNRulesTab
+              rules={vpnRules || []}
+              loading={vpnLoading}
+              onEditRule={handleEditVPNRule}
+              onDeleteRule={handleDeleteVPNRule}
+              onApplyRules={() => applyVPNRulesMutation.mutate()}
+              applyLoading={applyVPNRulesMutation.isPending}
+              deleteLoading={deleteVPNRuleMutation.isPending}
+            />
+          </>
+        )}
 
-      {/* Quick Actions Bar - shown in all tabs except Overview */}
-      {activeTab !== 'overview' && <QuickActionsBar />}
+        {activeTab === 'limits' && <LimitsTab />}
 
-      {/* Overview Tab */}
-      {activeTab === 'overview' && (
-        <OverviewTab
-          chains={chains}
-          totalRules={totalRules}
-          blockedIPs={blockedIPs}
-          openPorts={openPorts}
-          vpnRuleCount={vpnRuleCount}
-          onOpenPort={() => setShowOpenPortModal(true)}
-          onBlockIP={() => setShowBlockIPModal(true)}
-          onAllowIP={() => setShowAllowIPModal(true)}
-        />
-      )}
-
-      {/* Host Rules Tab */}
-      {activeTab === 'host-rules' && (
-        <HostRulesTab
-          chains={chains}
-          selectedChain={selectedChain}
-          onChainChange={setSelectedChain}
-          currentChain={currentChain}
-          onDeleteRule={handleDeleteRule}
-          deleteLoading={deleteRuleMutation.isPending}
-        />
-      )}
-
-      {/* Open Ports Tab */}
-      {activeTab === 'open-ports' && (
-        <OpenPortsTab
-          openPorts={getOpenPorts()}
-          onClosePort={handleClosePort}
-          closeLoading={closePortMutation.isPending}
-        />
-      )}
-
-      {/* VPN Rules Tab */}
-      {activeTab === 'vpn-rules' && (
-        <VPNRulesTab
-          rules={vpnRules || []}
-          loading={vpnLoading}
-          onEditRule={handleEditVPNRule}
-          onDeleteRule={handleDeleteVPNRule}
-          onApplyRules={() => applyVPNRulesMutation.mutate()}
-          applyLoading={applyVPNRulesMutation.isPending}
-          deleteLoading={deleteVPNRuleMutation.isPending}
-        />
-      )}
-
-      {/* Blocked IPs Tab */}
-      {activeTab === 'blocked-ips' && (
-        <BlockedIPsTab
-          blockedIPs={getBlockedIPs()}
-          onUnblock={handleUnblockIP}
-          unblockLoading={deleteRuleMutation.isPending}
-        />
-      )}
+        {/* nftables engine (firewall v2): services, IP rules, forwards, full
+            tunnel; live counters; change history; generated system rules */}
+        {activeTab === 'advanced' && (
+          <>
+            <TabBar
+              tabs={advancedTabs}
+              active={advancedSection}
+              onChange={setAdvancedSection}
+              label={t('tabs.advancedSections')}
+              idPrefix="fw-adv"
+              size="sm"
+            />
+            <TabPanel idPrefix="fw-adv" id={advancedSection}>
+              {advancedSection === 'nft' && <AdvancedTab />}
+              {advancedSection === 'live' && <LiveTab />}
+              {advancedSection === 'history' && <HistoryTab />}
+              {advancedSection === 'system-rules' && <SystemRulesTab />}
+            </TabPanel>
+          </>
+        )}
+      </TabPanel>
 
       {/* Open Port Modal */}
       <Modal
         isOpen={showOpenPortModal}
         onClose={() => setShowOpenPortModal(false)}
-        title="Open Port"
+        title={t('actions.openPort')}
         size="md"
       >
         <form onSubmit={handleOpenPort} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Port Number</label>
+            <label htmlFor="fw-1" className="block text-sm font-medium mb-1">
+              {t('forms.portNumber')}
+              <HelpTip k="helpFirewall:openPort.port" />
+            </label>
             <input
+              data-help="helpFirewall:openPort.port"
+              id="fw-1"
               type="number"
               required
               min="1"
@@ -486,37 +563,47 @@ export const Firewall: React.FC = () => {
               value={openPortForm.port}
               onChange={(e) => setOpenPortForm({ ...openPortForm, port: e.target.value })}
               className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
-              placeholder="e.g., 8080"
+              placeholder={t('forms.portPlaceholder')}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Protocol</label>
+            <label htmlFor="fw-2" className="block text-sm font-medium mb-1">
+              {t('common:fields.protocol')}
+              <HelpTip k="helpFirewall:openPort.protocol" />
+            </label>
             <select
+              data-help="helpFirewall:openPort.protocol"
+              id="fw-2"
               value={openPortForm.protocol}
               onChange={(e) => setOpenPortForm({ ...openPortForm, protocol: e.target.value })}
               className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
             >
               <option value="tcp">TCP</option>
               <option value="udp">UDP</option>
-              <option value="both">Both</option>
+              <option value="both">{t('forms.both')}</option>
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Source IP (Optional)</label>
+            <label htmlFor="fw-3" className="block text-sm font-medium mb-1">
+              {t('forms.sourceIpOptional')}
+              <HelpTip k="helpFirewall:openPort.source" />
+            </label>
             <input
+              data-help="helpFirewall:openPort.source"
+              id="fw-3"
               type="text"
               value={openPortForm.source}
               onChange={(e) => setOpenPortForm({ ...openPortForm, source: e.target.value })}
               className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
-              placeholder="e.g., 192.168.1.0/24 (leave empty for any)"
+              placeholder={t('forms.sourceIpPlaceholder')}
             />
           </div>
           <div className="flex justify-end gap-2 pt-4">
             <Button variant="secondary" type="button" onClick={() => setShowOpenPortModal(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button variant="primary" type="submit" loading={openPortMutation.isPending}>
-              Open Port
+              {t('actions.openPort')}
             </Button>
           </div>
         </form>
@@ -526,37 +613,47 @@ export const Firewall: React.FC = () => {
       <Modal
         isOpen={showBlockIPModal}
         onClose={() => setShowBlockIPModal(false)}
-        title="Block IP Address"
+        title={t('forms.blockIpTitle')}
         size="md"
       >
         <form onSubmit={handleBlockIP} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">IP Address or CIDR</label>
+            <label htmlFor="fw-4" className="block text-sm font-medium mb-1">
+              {t('forms.ipOrCidr')}
+              <HelpTip k="helpFirewall:blockIp.ip" />
+            </label>
             <input
+              data-help="helpFirewall:blockIp.ip"
+              id="fw-4"
               type="text"
               required
               value={blockIPForm.ip}
               onChange={(e) => setBlockIPForm({ ...blockIPForm, ip: e.target.value })}
               className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
-              placeholder="e.g., 192.168.1.100 or 10.0.0.0/8"
+              placeholder={t('forms.ipPlaceholder')}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Ports (Optional)</label>
+            <label htmlFor="fw-5" className="block text-sm font-medium mb-1">
+              {t('forms.portsOptional')}
+              <HelpTip k="helpFirewall:blockIp.ports" />
+            </label>
             <input
+              data-help="helpFirewall:blockIp.ports"
+              id="fw-5"
               type="text"
               value={blockIPForm.ports}
               onChange={(e) => setBlockIPForm({ ...blockIPForm, ports: e.target.value })}
               className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
-              placeholder="e.g., 22,80,443 (leave empty for all ports)"
+              placeholder={t('forms.portsPlaceholder')}
             />
           </div>
           <div className="flex justify-end gap-2 pt-4">
             <Button variant="secondary" type="button" onClick={() => setShowBlockIPModal(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button variant="danger" type="submit" loading={blockIPMutation.isPending}>
-              Block IP
+              {t('actions.blockIp')}
             </Button>
           </div>
         </form>
@@ -566,37 +663,47 @@ export const Firewall: React.FC = () => {
       <Modal
         isOpen={showAllowIPModal}
         onClose={() => setShowAllowIPModal(false)}
-        title="Allow IP Address"
+        title={t('forms.allowIpTitle')}
         size="md"
       >
         <form onSubmit={handleAllowIP} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">IP Address or CIDR</label>
+            <label htmlFor="fw-6" className="block text-sm font-medium mb-1">
+              {t('forms.ipOrCidr')}
+              <HelpTip k="helpFirewall:allowIp.ip" />
+            </label>
             <input
+              data-help="helpFirewall:allowIp.ip"
+              id="fw-6"
               type="text"
               required
               value={allowIPForm.ip}
               onChange={(e) => setAllowIPForm({ ...allowIPForm, ip: e.target.value })}
               className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
-              placeholder="e.g., 192.168.1.100 or 10.0.0.0/8"
+              placeholder={t('forms.ipPlaceholder')}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Ports (Optional)</label>
+            <label htmlFor="fw-7" className="block text-sm font-medium mb-1">
+              {t('forms.portsOptional')}
+              <HelpTip k="helpFirewall:allowIp.ports" />
+            </label>
             <input
+              data-help="helpFirewall:allowIp.ports"
+              id="fw-7"
               type="text"
               value={allowIPForm.ports}
               onChange={(e) => setAllowIPForm({ ...allowIPForm, ports: e.target.value })}
               className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
-              placeholder="e.g., 22,80,443 (leave empty for all ports)"
+              placeholder={t('forms.portsPlaceholder')}
             />
           </div>
           <div className="flex justify-end gap-2 pt-4">
             <Button variant="secondary" type="button" onClick={() => setShowAllowIPModal(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button variant="primary" type="submit" loading={allowIPMutation.isPending}>
-              Allow IP
+              {t('actions.allowIp')}
             </Button>
           </div>
         </form>

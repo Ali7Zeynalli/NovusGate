@@ -1,0 +1,329 @@
+{
+  "page": {
+    "title": "Firewall idarəetməsi",
+    "description": "Host firewall qaydalarını və VPN şəbəkələri arasında trafikə nəzarəti idarə edin"
+  },
+  "tabs": {
+    "overview": "Xülasə",
+    "hostRules": "Host qaydaları",
+    "openPorts": "Açıq portlar",
+    "blockedIps": "Bloklanmış IP-lər",
+    "live": "Canlı",
+    "history": "Tarixçə",
+    "systemRules": "Sistem qaydaları",
+    "limits": "Limitlər",
+    "server": "Server qorunması",
+    "networks": "Şəbəkələr arası",
+    "advancedTop": "Təkmil",
+    "nft": "Servislər və yönləndirmə",
+    "locked": "nftables mühərriki tələb olunur",
+    "sections": "Firewall bölmələri",
+    "advancedSections": "Təkmil bölmələr"
+  },
+  "actions": {
+    "openPort": "Port aç",
+    "blockIp": "IP-ni blokla",
+    "allowIp": "IP-yə icazə ver",
+    "vpnRule": "VPN qaydası",
+    "export": "İxrac et",
+    "exportRules": "Qaydaları ixrac et",
+    "reset": "Sıfırla",
+    "unblock": "Blokdan çıxar",
+    "applyRules": "Hamısını yenidən tətbiq et",
+    "createRule": "Qayda yarat",
+    "updateRule": "Qaydanı yenilə"
+  },
+  "confirm": {
+    "closePort": "{{port}}/{{protocol}} portunu bağlamaq istədiyinizə əminsiniz?",
+    "deleteRule": "{{chain}} zəncirindən #{{number}} qaydasını silmək istədiyinizə əminsiniz?",
+    "unblockIp": "Bu IP-ni blokdan çıxarmaq istədiyinizə əminsiniz?",
+    "reset": "Firewall-u NovusGate-in standart konfiqurasiyasına sıfırlamaq istədiyinizə əminsiniz? Bütün xüsusi qaydalar silinəcək.",
+    "deleteVpnRule": "\"{{name}}\" VPN qaydasını silmək istədiyinizə əminsiniz?"
+  },
+  "alerts": {
+    "portProtected": "Bu port qorunur və bağlana bilməz (SSH, WireGuard və ya Admin API).",
+    "ruleProtected": "Bu qayda qorunur və silinə bilməz.",
+    "invalidPort": "Yanlış port nömrəsi"
+  },
+  "forms": {
+    "portNumber": "Port nömrəsi",
+    "portPlaceholder": "məs., 8080",
+    "both": "Hər ikisi",
+    "sourceIpOptional": "Mənbə IP (istəyə bağlı)",
+    "sourceIpPlaceholder": "məs., 192.168.1.0/24 (istənilən mənbə üçün boş saxlayın)",
+    "ipOrCidr": "IP ünvanı və ya CIDR",
+    "ipPlaceholder": "məs., 192.168.1.100 və ya 10.0.0.0/8",
+    "portsOptional": "Portlar (istəyə bağlı)",
+    "portsPlaceholder": "məs., 22,80,443 (bütün portlar üçün boş saxlayın)",
+    "blockIpTitle": "IP ünvanını blokla",
+    "allowIpTitle": "IP ünvanına icazə ver"
+  },
+  "overview": {
+    "chainPolicies": "Zəncir siyasətləri",
+    "chainPoliciesHint": "Hər iptables zənciri üçün standart əməliyyat",
+    "rulesCount_one": "{{count}} qayda",
+    "rulesCount_other": "{{count}} qayda",
+    "quickActions": "Sürətli əməliyyatlar",
+    "quickActionsHint": "Tez-tez istifadə olunan firewall əməliyyatları",
+    "openPortHint": "Gələn trafikə icazə ver",
+    "blockIpHint": "IP-dən gələn trafiki at (drop)",
+    "allowIpHint": "IP-dən gələn trafiki qəbul et",
+    "serverTitle": "Server qorunması",
+    "serverHint": "Serverin internetə açdığı portlar və blokladığı ünvanlar.",
+    "openPortsCount_one": "{{count}} açıq port",
+    "openPortsCount_other": "{{count}} açıq port",
+    "blockedIpsCount_one": "{{count}} bloklanmış IP",
+    "blockedIpsCount_other": "{{count}} bloklanmış IP",
+    "networksTitle": "Şəbəkələr arası",
+    "networksHint": "Hansı VPN şəbəkəsi hansına çata bilər.",
+    "vpnRulesCount_one": "{{count}} qayda",
+    "vpnRulesCount_other": "{{count}} qayda",
+    "engineTitle": "Mühərrik",
+    "engine": {
+      "nft": "nftables",
+      "iptables": "iptables",
+      "starting": "nftables (başlayır)",
+      "unknown": "məlum deyil"
+    },
+    "engineHint": {
+      "nft": "Şəbəkələr bir-birindən ayrıdır; aralarında trafikə yalnız qaydalar icazə verir.",
+      "iptables": "Şəbəkələr arasında hər şey açıqdır, qaydalar yalnız bloklayır. Təkmil imkanlar nftables tələb edir.",
+      "starting": "nftables mühərriki mövcud qaydaları götürür.",
+      "unknown": "Mühərriki oxumaq mümkün olmadı."
+    },
+    "view": "Bax",
+    "techDetails": "Texniki detallar",
+    "techDetailsHint": "Serverin xam iptables zəncirləri və qaydaları — problem araşdırmaq üçün."
+  },
+  "hostRules": {
+    "chain": "Zəncir:",
+    "policy": "Siyasət: {{policy}}",
+    "target": "Hədəf",
+    "protected": "Qorunur",
+    "emptyTitle": "Bu zəncirdə qayda yoxdur",
+    "emptyHint": "Yuxarıdakı düymələrlə qayda əlavə edin"
+  },
+  "openPorts": {
+    "protected": "Qorunur",
+    "open": "Açıq",
+    "emptyTitle": "Açıq port yoxdur",
+    "emptyHint": "Yuxarıdakı \"Port aç\" düyməsindən istifadə edin",
+    "protectedTitle": "Qorunan portlar",
+    "protectedText": "SSH (22), WireGuard (51820+) və Admin API portları qorunur və bağlana bilməz. Bu portları bağlamaq serverlə əlaqənizi kəsə bilər."
+  },
+  "blockedIps": {
+    "chain": "Zəncir: {{chain}}",
+    "rule": "Qayda #{{number}}",
+    "port": "Port: {{port}}",
+    "emptyTitle": "Bloklanmış IP yoxdur",
+    "emptyHint": "Yuxarıdakı \"IP-ni blokla\" düyməsindən istifadə edin"
+  },
+  "vpnRules": {
+    "intro": "VPN şəbəkələri arasında hansı trafikin keçə biləcəyini müəyyən edən qaydalar",
+    "unknownNetwork": "Naməlum şəbəkə",
+    "unknownNode": "Naməlum cihaz",
+    "allPorts": "hamısı",
+    "empty": {
+      "title": "VPN şəbəkələrarası qaydalar",
+      "subtitle": "Trafikin VPN şəbəkələri arasında necə keçdiyini müəyyən edin",
+      "whatTitle": "VPN qaydaları nədir?",
+      "whatBody": "VPN qaydaları serverin <code>FORWARD</code> zəncirini idarə edir. Bu qaydalar trafikin müxtəlif VPN şəbəkələri arasında keçib-keçə bilməyəcəyini müəyyən edir. Bütün VPN trafiki serverdən keçdiyi üçün bu qaydalar şəbəkələrarası əlaqə üzərində tam nəzarət verir.",
+      "allowTitle": "Trafikə icazə ver",
+      "allow1": "Ofis şəbəkəsindən admin panelə giriş",
+      "allow2": "Müəyyən cihazların digər şəbəkələrə çıxışına icazə ver",
+      "allow3": "Yalnız müəyyən portlara icazə ver (HTTP, SSH)",
+      "blockTitle": "Trafiki blokla",
+      "block1": "Şəbəkələr arasında tam izolyasiya",
+      "block2": "Həssas resurslara girişi məhdudlaşdır",
+      "block3": "Müəyyən protokolları blokla",
+      "howTitle": "Necə işləyir",
+      "sourceNode": "Mənbə cihaz",
+      "vpnServer": "VPN server",
+      "forwardRules": "FORWARD qaydaları",
+      "destNode": "Təyinat cihaz",
+      "howBody": "Bütün VPN trafiki serverdən keçir. VPN qaydaları serverdə tətbiq olunur və hansı trafikin ötürülə biləcəyini müəyyən edir.",
+      "noteTitle": "Vacib qeyd",
+      "noteBody": "Şəbəkələr standart olaraq bir-birini görmür. Qayda serverdə dərhal qüvvəyə minir; cihazlara yeni konfiq lazım deyil (yalnız qayda VPN-dən kənar IP aralığını adlandıranda cihaz səhifəsi konfiqi yenidən yükləməyi xahiş edir).",
+      "startTitle": "Başlanğıc",
+      "step1": "Yuxarıdakı <strong>\"VPN qaydası\"</strong> düyməsini klikləyin",
+      "step2": "Mənbə və təyinat şəbəkəsini/cihazını seçin",
+      "step3": "Protokol və portu seçin (istəyə bağlı)",
+      "step4": "Əməliyyatı seçin: <accept>Qəbul et</accept> (icazə ver) və ya <drop>At</drop> (blokla)"
+    },
+    "unknownGroup": "Naməlum qrup",
+    "oneWay": "Bir tərəfli",
+    "mutual": "Qarşılıqlı"
+  },
+  "ruleModal": {
+    "titleAdd": "VPN qaydası əlavə et",
+    "titleEdit": "VPN qaydasını redaktə et",
+    "ruleName": "Qaydanın adı",
+    "namePlaceholder": "məs., Veb trafikinə icazə ver",
+    "descriptionOptional": "Təsvir (istəyə bağlı)",
+    "descriptionPlaceholder": "Bu qaydanın qısa təsviri",
+    "customIp": "Xüsusi IP",
+    "selectNetwork": "Şəbəkə seçin",
+    "selectNode": "Cihaz seçin",
+    "cidrPlaceholder": "məs., 10.10.0.0/24",
+    "portOptional": "Port (istəyə bağlı)",
+    "portPlaceholder": "məs., 80 və ya 8000-9000",
+    "protocolAll": "Hamısı",
+    "actionAccept": "Qəbul et",
+    "actionDrop": "At (drop)",
+    "actionReject": "Rədd et",
+    "enabled": "Qayda aktivdir",
+    "group": "Qrup",
+    "selectGroup": "Qrup seçin…",
+    "groupMembers_one": "{{count}} cihaz",
+    "groupMembers_other": "{{count}} cihaz"
+  },
+  "matrix": {
+    "loading": "Şəbəkə siyasətləri yüklənir…",
+    "loadError": "Şəbəkə siyasətləri yüklənə bilmədi.",
+    "title": "Şəbəkə siyasətləri",
+    "help": "Sətirlər: trafikin haradan gəldiyi. Sütunlar: hara getdiyi.",
+    "helpNft": "Şəbəkələr bir-birini görmür; yalnız qayda icazə verəni keçir. Qayda dərhal işləyir, cihazlarda heç nə etmək lazım deyil.",
+    "helpIptables": "Şəbəkələr bir-birini görmür; yalnız qayda icazə verəni keçir. Qayda dərhal işləyir, cihazlarda heç nə etmək lazım deyil.",
+    "fromTo": "Haradan ↓ / Haraya →",
+    "allow": "İcazə",
+    "deny": "Qadağa",
+    "partial": "Qismən",
+    "cellTitle": "{{from}} → {{to}}: {{reason}}",
+    "cellRules": "Qaydalar: {{rules}}",
+    "reason": {
+      "rule": "\"{{rule}}\" qaydası",
+      "same_network": "standart (eyni şəbəkə)",
+      "isolated": "standart (şəbəkələr bir-birindən təcrid olunub)",
+      "iptables_default": "standart (iptables rejimi heç bir qaydanın atmadığı VPN trafikini qəbul edir)",
+      "partial": "bəzi trafik bundan fərqlənir: {{reason}}",
+      "mixed": "bu tərəfin cihazları fərqli cavab alır",
+      "empty": "qrupda cihaz yoxdur"
+    },
+    "cellLimited": "Buradakı bəzi cihazların limit profili var.",
+    "short": {
+      "rule": "qayda",
+      "same_network": "eyni şəbəkə",
+      "isolated": "ayrıdır",
+      "iptables_default": "iptables defoltu",
+      "mixed": "qarışıq",
+      "empty": "boş qrup"
+    },
+    "legend": {
+      "allow": "trafik keçir",
+      "deny": "trafik atılır",
+      "partial": "yalnız bəzi portlar, protokollar və ya cihazlar keçir",
+      "click": "Qadağanı açmaq üçün xanaya klikləyin — həmin cüt üçün doldurulmuş qayda forması açılır."
+    }
+  },
+  "ruleForm": {
+    "intro": "Beş qısa suala cavab verin. Siz burada icazə verməyənə qədər şəbəkələr bir-birini görmür.",
+    "who": "Kim?",
+    "whoHint": "Əlaqəni kimin cihazları başladır.",
+    "toWhom": "Kimə?",
+    "toWhomHint": "Nəyə çatmaq istəyirlər.",
+    "type": {
+      "network": "Şəbəkə",
+      "node": "Bir cihaz",
+      "group": "Qrup",
+      "custom": "IP ünvanı",
+      "any": "Hər kəs / hər yer"
+    },
+    "whichNetwork": "Hansı şəbəkə?",
+    "deviceNetwork": "Cihazın şəbəkəsi",
+    "whichDevice": "Hansı cihaz?",
+    "networkFirst": "Əvvəlcə şəbəkəni seçin",
+    "whichGroup": "Hansı qrup?",
+    "noGroups": "Hələ qrup yoxdur — Qruplar səhifəsində yaradın.",
+    "whichAddress": "Hansı ünvan və ya aralıq?",
+    "whatTitle": "Nəyə?",
+    "whatHint": "Hər şeyə, yoxsa yalnız müəyyən xidmətlərə.",
+    "everything": "Hər şey",
+    "someServices": "Yalnız müəyyən xidmətlər",
+    "preset": {
+      "web": "Veb (HTTP/HTTPS)",
+      "ssh": "SSH",
+      "rdp": "Uzaq masaüstü (RDP)",
+      "files": "Fayl paylaşımı (SMB)",
+      "ping": "Ping"
+    },
+    "directionTitle": "İstiqamət",
+    "directionHint": "Əlaqəni kim başlada bilər.",
+    "oneWay": "Bir tərəfli",
+    "oneWayHint": "{{from}} → {{to}} çatır; {{to}} özü əlaqə başlada bilməz, yalnız cavab verir.",
+    "mutual": "Qarşılıqlı",
+    "mutualHint": "{{from}} və {{to}} bir-birinə çata bilər.",
+    "decisionTitle": "Qərar",
+    "decisionHint": "Bu trafikə icazə verilsin, yoxsa bloklansın.",
+    "decision": {
+      "accept": "İcazə ver",
+      "acceptHint": "Trafik keçir.",
+      "drop": "Blokla",
+      "dropHint": "Səssizcə atılır; göndərən gözləyir.",
+      "reject": "Rədd et",
+      "rejectHint": "Bloklanır; göndərənə dərhal bildirilir."
+    },
+    "side": {
+      "pick": "(hələ seçilməyib)",
+      "network": "«{{name}}» şəbəkəsi",
+      "node": "«{{name}}» cihazı",
+      "group": "«{{name}}» qrupu",
+      "custom": "{{name}}",
+      "anySource": "hər kəs",
+      "anyDest": "hər yer"
+    },
+    "what": {
+      "all": "hər şey",
+      "port": "{{proto}} port {{port}}",
+      "proto": "bütün {{proto}} portları",
+      "ping": "ping (ICMP)"
+    },
+    "resultTitle": "Bu qayda nə edir",
+    "summary": {
+      "allow": {
+        "oneWay": "{{from}} → {{to}} çata bilər ({{what}}). Əksinə yox: {{to}} özü əlaqə başlada bilməz, yalnız cavab verir.",
+        "mutual": "{{from}} və {{to}} bir-birinə çata bilər ({{what}})."
+      },
+      "block": {
+        "oneWay": "{{from}} → {{to}} bloklanır ({{what}}). Əks istiqamətə bu qayda toxunmur.",
+        "mutual": "{{from}} və {{to}} arasında hər iki istiqamət bloklanır ({{what}})."
+      }
+    },
+    "missing": {
+      "source": "1-ci addımı tamamlayın: kimi seçin.",
+      "dest": "2-ci addımı tamamlayın: kimə olduğunu seçin."
+    },
+    "more": "Ətraflı: ad, sıra, qeyd",
+    "nameOptional": "Ad (istəyə bağlı)"
+  },
+  "accessCheck": {
+    "title": "Kim kimi görür?",
+    "help": "İki tərəf seçin — şəbəkə, cihaz və ya qrup — bir-birinə çata bildiklərini və hansı qaydanın qərar verdiyini görün.",
+    "from": "Birinci tərəf",
+    "to": "İkinci tərəf",
+    "type": {
+      "network": "Şəbəkə",
+      "node": "Cihaz",
+      "group": "Qrup"
+    },
+    "network": "Şəbəkə",
+    "device": "Cihaz",
+    "group": "Qrup",
+    "pickNetwork": "Şəbəkə seçin",
+    "pickDevice": "Cihaz seçin",
+    "pickGroup": "Qrup seçin",
+    "networkFirst": "Əvvəlcə şəbəkəni seçin",
+    "choose": "Cavabı görmək üçün hər iki tərəfi seçin.",
+    "loading": "Yoxlanılır…",
+    "error": "Yoxlama alınmadı.",
+    "headline": {
+      "both": "«{{a}}» və «{{b}}» bir-birini görür (qarşılıqlı).",
+      "fromOnly": "Bir tərəfli: «{{a}}» → «{{b}}» çata bilər; «{{b}}» isə özü əlaqə başlada bilməz, yalnız cavab verir.",
+      "toOnly": "Bir tərəfli: «{{b}}» → «{{a}}» çata bilər; «{{a}}» isə özü əlaqə başlada bilməz, yalnız cavab verir.",
+      "none": "«{{a}}» və «{{b}}» bir-birini görmür.",
+      "partial": "Qismən: yalnız bəzi xidmətlər və ya bəzi cihazlar keçir. Aşağıda hər istiqamətə baxın."
+    },
+    "direction": "{{from}} → {{to}}",
+    "rules": "Aid qaydalar: {{rules}}",
+    "makeRule": "Bu cüt üçün qayda yaz"
+  }
+}

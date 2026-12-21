@@ -1,0 +1,12 @@
+{
+  "body": {
+    "item": {
+      "egress": false,
+      "node_id": "<uuid-1>"
+    },
+    "pending": null,
+    "warnings": []
+  },
+  "content_type": "application/json",
+  "status": 200
+}

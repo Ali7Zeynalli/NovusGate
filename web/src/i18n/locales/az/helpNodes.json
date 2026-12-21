@@ -1,0 +1,75 @@
+{
+  "create": {
+    "name": {
+      "what": "Yeni cihazın adı, məsələn \"Telefonum\". Cihazlar siyahısında və cihazın səhifəsində görünür.",
+      "who": "Hər yeni cihaz üçün lazımdır ki, operatorlar cihazları bir-birindən ayıra bilsin.",
+      "effect": "Şəbəkə daxilində unikal olmalıdır; artıq istifadə olunan adı server rədd edir."
+    },
+    "expiry": {
+      "what": "Bu cihazın VPN-dən nə qədər istifadə edə biləcəyi: həmişəlik, indidən 1 saat, 1 gün, 1 həftə və ya seçdiyiniz tarixə qədər.",
+      "who": "Müvəqqəti giriş verən operatorlar, məsələn qonaq və ya podratçı üçün.",
+      "effect": "Müddət bitəndə cihazın statusu \"expired\" olur və WireGuard bağlantısı silinir, cihaz daha qoşula bilmir. Cihaz silinmir; sonradan Redaktə ilə müddəti uzadıla bilər."
+    },
+    "customDate": {
+      "what": "Bu cihazın girişinin bitdiyi tarix və saat (sizin yerli vaxtınızla).",
+      "who": "Yalnız sabit müddət əvəzinə tarix seçəndə lazımdır.",
+      "effect": "Gələcəkdə bir vaxt seçin. Bu vaxt keçəndə cihaz \"expired\" olur və daha qoşula bilmir."
+    },
+    "network": {
+      "what": "Yeni cihazın qoşulacağı VPN şəbəkəsi. Əvvəlcədən yan paneldə seçilmiş şəbəkə seçilir.",
+      "who": "Cihazı yan paneldəkindən başqa şəbəkəyə əlavə etmək istəyən operatorlar.",
+      "effect": "Cihaz bu şəbəkənin növbəti boş ünvanını alır və yalnız bu şəbəkəyə aid olur; konfiqurasiyası bu şəbəkənin serverinə və portuna qoşulur. Sonradan başqa şəbəkəyə köçürmək olmur: bunun üçün cihazı silib yenidən yaratmaq lazımdır. Admin VPN (wg0) şəbəkəsindəki cihazlar idarə panelinə çıxış alır."
+    }
+  },
+  "edit": {
+    "name": {
+      "what": "Cihazın paneldəki adı.",
+      "who": "Daha aydın ad vermək istəyən operatorlar, məsələn cihaz başqa sahibə keçəndə.",
+      "effect": "Şəbəkə daxilində unikal qalmalıdır. Yalnız ad dəyişir: cihazın konfiqurasiyası, açarları və ünvanı eyni qalır, cihaza heç nə yenidən göndərmək lazım deyil."
+    },
+    "expiry": {
+      "what": "Bu cihazın girişinin nə vaxt bitdiyini dəyişir: hazırkı limiti saxla, limiti götür, 1 saat, 1 gün və ya 1 həftə uzat, ya da dəqiq tarix seç.",
+      "who": "Müvəqqəti cihazın girişini uzadan və ya bitirən operatorlar.",
+      "effect": "Uzatma seçimləri hazırkı bitmə vaxtı hələ qabaqdadırsa ona, əks halda indiki vaxta əlavə olunur. Yeni bitmə vaxtı müddəti bitmiş cihazı yenidən aktivləşdirir və WireGuard bağlantısını geri əlavə edir; təkcə limiti götürmək bunu etmir, statusu da Aktiv edin. Vaxt keçəndə cihaz \"expired\" olur və bağlantısı kəsilir."
+    },
+    "customDate": {
+      "what": "Bu cihazın girişinin bitdiyi dəqiq tarix və saat (sizin yerli vaxtınızla).",
+      "who": "Yalnız tarix seçməyi seçəndə lazımdır.",
+      "effect": "Gələcəkdə olmalıdır. Hazırkı bitmə vaxtı hələ keçməyibsə, onu yalnız daha gec vaxta keçirmək olar, daha tez vaxta yox."
+    },
+    "os": {
+      "what": "Cihazın əməliyyat sistemi, sərbəst mətn qeydi kimi, məsələn Linux və ya Android.",
+      "who": "Bunun hansı cihaz olduğunu bir baxışda görmək istəyən operatorlar.",
+      "effect": "Yalnız paneldə göstərilir; heç bir konfiqurasiyanı və qaydanı dəyişmir. Linux quraşdırma skripti onu özü doldurur. Sahəni boşaltmaq saxlanmış dəyəri silmir."
+    },
+    "arch": {
+      "what": "Cihazın prosessor arxitekturası, sərbəst mətn qeydi kimi, məsələn amd64 və ya arm64.",
+      "who": "Cihazlarının hansı avadanlıqda işlədiyini izləyən operatorlar.",
+      "effect": "Yalnız paneldə göstərilir; heç bir konfiqurasiyanı və qaydanı dəyişmir. Linux quraşdırma skripti onu özü doldurur (uname -m dəyəri, məsələn x86_64). Sahəni boşaltmaq saxlanmış dəyəri silmir."
+    },
+    "hostname": {
+      "what": "Cihazın öz host adı, sərbəst mətn qeydi kimi, məsələn server-01.",
+      "who": "Cihazı işlədiyi maşınla uyğunlaşdırmaq istəyən operatorlar.",
+      "effect": "Yalnız paneldə göstərilir; heç bir konfiqurasiyanı və qaydanı dəyişmir. Linux quraşdırma skripti onu maşının host adı ilə doldurur. Sahəni boşaltmaq saxlanmış dəyəri silmir."
+    }
+  },
+  "config": {
+    "text": {
+      "what": "Bu cihazın WireGuard konfiqurasiyası, yalnız oxumaq üçün: onun özəl açarı, VPN ünvanı, serverin ünvanı və portu, DNS və hansı trafikin tuneldən keçdiyi.",
+      "who": "Cihazı quran şəxs: onu kopyalayın və ya .conf faylını yükləyib WireGuard tətbiqinə idxal edin. Yalnız operatorlar və adminlər aça bilər.",
+      "effect": "Burada cihazın özəl açarı var: onu əldə edən hər kəs bu cihaz kimi qoşula bilər, ona görə yalnız cihazın sahibinə verin. Şəbəkənin DNS-i, cihazın tam tunel ayarı və ya ona başqa şəbəkələri açan VPN qaydaları dəyişəndən sonra yeni versiyanı cihaza göndərin."
+    }
+  },
+  "list": {
+    "groupFilter": {
+      "what": "Yalnız seçilmiş qrupa aid cihazları göstərir.",
+      "who": "Çox cihazı qruplara bölən operatorlar.",
+      "effect": "Yalnız bu siyahıda görünəni dəyişir; serverdə heç nə saxlanmır və dəyişmir. Qruplar Qruplar səhifəsində idarə olunur."
+    }
+  },
+  "tunnel": {
+    "what": "Bu cihazın tunel rejimi: şəbəkəsinə uyğun, yaxud öz VPN (split) və ya tam tunel rejimi.",
+    "who": "Bir cihazın şəbəkəsindən fərqli işləməsini istəyən adminlər, məsələn serverdən internetə çıxan tək noutbuk.",
+    "effect": "Server bunu dərhal tətbiq edir (nftables rejimində təsdiqlə), amma cihaz yalnız konfiqurasiyası yenidən yükləndikdən sonra keçir."
+  }
+}

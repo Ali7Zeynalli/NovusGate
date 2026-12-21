@@ -1,0 +1,329 @@
+{
+  "page": {
+    "title": "Firewall Management",
+    "description": "Manage host firewall rules and VPN network traffic control"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "hostRules": "Host Rules",
+    "openPorts": "Open Ports",
+    "blockedIps": "Blocked IPs",
+    "live": "Live",
+    "history": "History",
+    "systemRules": "System Rules",
+    "limits": "Limits",
+    "server": "Server protection",
+    "networks": "Between networks",
+    "advancedTop": "Advanced",
+    "nft": "Services and forwards",
+    "locked": "Needs the nftables engine",
+    "sections": "Firewall sections",
+    "advancedSections": "Advanced sections"
+  },
+  "actions": {
+    "openPort": "Open Port",
+    "blockIp": "Block IP",
+    "allowIp": "Allow IP",
+    "vpnRule": "VPN Rule",
+    "export": "Export",
+    "exportRules": "Export Rules",
+    "reset": "Reset",
+    "unblock": "Unblock",
+    "applyRules": "Re-apply all",
+    "createRule": "Create Rule",
+    "updateRule": "Update Rule"
+  },
+  "confirm": {
+    "closePort": "Are you sure you want to close port {{port}}/{{protocol}}?",
+    "deleteRule": "Are you sure you want to delete rule #{{number}} from {{chain}}?",
+    "unblockIp": "Are you sure you want to unblock this IP?",
+    "reset": "Are you sure you want to reset firewall to default NovusGate configuration? This will remove all custom rules.",
+    "deleteVpnRule": "Are you sure you want to delete VPN rule \"{{name}}\"?"
+  },
+  "alerts": {
+    "portProtected": "This port is protected and cannot be closed (SSH, WireGuard or Admin API).",
+    "ruleProtected": "This rule is protected and cannot be deleted.",
+    "invalidPort": "Invalid port number"
+  },
+  "forms": {
+    "portNumber": "Port Number",
+    "portPlaceholder": "e.g., 8080",
+    "both": "Both",
+    "sourceIpOptional": "Source IP (Optional)",
+    "sourceIpPlaceholder": "e.g., 192.168.1.0/24 (leave empty for any)",
+    "ipOrCidr": "IP Address or CIDR",
+    "ipPlaceholder": "e.g., 192.168.1.100 or 10.0.0.0/8",
+    "portsOptional": "Ports (Optional)",
+    "portsPlaceholder": "e.g., 22,80,443 (leave empty for all ports)",
+    "blockIpTitle": "Block IP Address",
+    "allowIpTitle": "Allow IP Address"
+  },
+  "overview": {
+    "chainPolicies": "Chain Policies",
+    "chainPoliciesHint": "Default action for each iptables chain",
+    "rulesCount_one": "{{count}} rule",
+    "rulesCount_other": "{{count}} rules",
+    "quickActions": "Quick Actions",
+    "quickActionsHint": "Common firewall operations",
+    "openPortHint": "Allow incoming traffic",
+    "blockIpHint": "Drop traffic from IP",
+    "allowIpHint": "Accept traffic from IP",
+    "serverTitle": "Server protection",
+    "serverHint": "Ports the server opens to the internet and addresses it blocks.",
+    "openPortsCount_one": "{{count}} open port",
+    "openPortsCount_other": "{{count}} open ports",
+    "blockedIpsCount_one": "{{count}} blocked IP",
+    "blockedIpsCount_other": "{{count}} blocked IPs",
+    "networksTitle": "Between networks",
+    "networksHint": "Which VPN network may reach which.",
+    "vpnRulesCount_one": "{{count}} rule",
+    "vpnRulesCount_other": "{{count}} rules",
+    "engineTitle": "Engine",
+    "engine": {
+      "nft": "nftables",
+      "iptables": "iptables",
+      "starting": "nftables (starting)",
+      "unknown": "unknown"
+    },
+    "engineHint": {
+      "nft": "Networks are kept apart; only rules allow traffic between them.",
+      "iptables": "Everything between networks is open; rules only block. Advanced features need nftables.",
+      "starting": "The nftables engine is taking over the current rules.",
+      "unknown": "The engine could not be read."
+    },
+    "view": "Open",
+    "techDetails": "Technical details",
+    "techDetailsHint": "The raw iptables chains and rules of the server, for troubleshooting."
+  },
+  "hostRules": {
+    "chain": "Chain:",
+    "policy": "Policy: {{policy}}",
+    "target": "Target",
+    "protected": "Protected",
+    "emptyTitle": "No rules in this chain",
+    "emptyHint": "Add rules using the buttons above"
+  },
+  "openPorts": {
+    "protected": "Protected",
+    "open": "Open",
+    "emptyTitle": "No open ports",
+    "emptyHint": "Use the \"Open Port\" button above",
+    "protectedTitle": "Protected Ports",
+    "protectedText": "SSH (22), WireGuard (51820+) and Admin API ports are protected and cannot be closed. Closing these ports could disconnect you from the server."
+  },
+  "blockedIps": {
+    "chain": "Chain: {{chain}}",
+    "rule": "Rule #{{number}}",
+    "port": "Port: {{port}}",
+    "emptyTitle": "No blocked IPs",
+    "emptyHint": "Use the \"Block IP\" button above"
+  },
+  "vpnRules": {
+    "intro": "Rules that decide which traffic may pass between VPN networks",
+    "unknownNetwork": "Unknown Network",
+    "unknownNode": "Unknown Device",
+    "allPorts": "all",
+    "empty": {
+      "title": "VPN Inter-Network Rules",
+      "subtitle": "Define how traffic flows between VPN networks",
+      "whatTitle": "What are VPN Rules?",
+      "whatBody": "VPN rules control the server's <code>FORWARD</code> chain. These rules determine whether traffic can pass between different VPN networks. Since all VPN traffic flows through the server, these rules provide complete control over inter-network communication.",
+      "allowTitle": "Allow Traffic",
+      "allow1": "Access admin panel from office network",
+      "allow2": "Allow specific devices to reach other networks",
+      "allow3": "Permit only certain ports (HTTP, SSH)",
+      "blockTitle": "Block Traffic",
+      "block1": "Complete isolation between networks",
+      "block2": "Restrict access to sensitive resources",
+      "block3": "Block specific protocols",
+      "howTitle": "How It Works",
+      "sourceNode": "Source Device",
+      "vpnServer": "VPN Server",
+      "forwardRules": "FORWARD rules",
+      "destNode": "Destination Device",
+      "howBody": "All VPN traffic flows through the server. VPN rules are applied on the server and determine which traffic can be forwarded.",
+      "noteTitle": "Important Note",
+      "noteBody": "Networks cannot see each other by default. A rule takes effect on the server at once; devices need no new configuration (only when a rule names an address range outside the VPN does the device page ask you to download it again).",
+      "startTitle": "Getting Started",
+      "step1": "Click the <strong>\"VPN Rule\"</strong> button above",
+      "step2": "Select source and destination network/device",
+      "step3": "Choose protocol and port (optional)",
+      "step4": "Select action: <accept>Accept</accept> (allow) or <drop>Drop</drop> (block)"
+    },
+    "unknownGroup": "Unknown group",
+    "oneWay": "One-way",
+    "mutual": "Both ways"
+  },
+  "ruleModal": {
+    "titleAdd": "Add VPN Rule",
+    "titleEdit": "Edit VPN Rule",
+    "ruleName": "Rule Name",
+    "namePlaceholder": "e.g., Allow Web Traffic",
+    "descriptionOptional": "Description (Optional)",
+    "descriptionPlaceholder": "Brief description of this rule",
+    "customIp": "Custom IP",
+    "selectNetwork": "Select Network",
+    "selectNode": "Select Device",
+    "cidrPlaceholder": "e.g., 10.10.0.0/24",
+    "portOptional": "Port (Optional)",
+    "portPlaceholder": "e.g., 80 or 8000-9000",
+    "protocolAll": "All",
+    "actionAccept": "Accept",
+    "actionDrop": "Drop",
+    "actionReject": "Reject",
+    "enabled": "Rule is enabled",
+    "group": "Group",
+    "selectGroup": "Select a group…",
+    "groupMembers_one": "{{count}} device",
+    "groupMembers_other": "{{count}} devices"
+  },
+  "matrix": {
+    "loading": "Loading network policies…",
+    "loadError": "Network policies could not be loaded.",
+    "title": "Network policies",
+    "help": "Rows: where traffic comes from. Columns: where it goes.",
+    "helpNft": "Networks do not see each other; only what a rule allows gets through. A rule works at once, nothing needs doing on the devices.",
+    "helpIptables": "Networks do not see each other; only what a rule allows gets through. A rule works at once, nothing needs doing on the devices.",
+    "fromTo": "From ↓ / To →",
+    "allow": "Allow",
+    "deny": "Deny",
+    "partial": "Partial",
+    "cellTitle": "{{from}} → {{to}}: {{reason}}",
+    "cellRules": "Rules: {{rules}}",
+    "reason": {
+      "rule": "rule \"{{rule}}\"",
+      "same_network": "default (same network)",
+      "isolated": "default (networks are isolated)",
+      "iptables_default": "default (iptables mode accepts VPN traffic no rule drops)",
+      "partial": "some traffic differs from {{reason}}",
+      "mixed": "the devices on this side get different answers",
+      "empty": "the group has no devices"
+    },
+    "cellLimited": "Some devices here have limit profiles.",
+    "short": {
+      "rule": "rule",
+      "same_network": "same network",
+      "isolated": "isolated",
+      "iptables_default": "iptables default",
+      "mixed": "mixed",
+      "empty": "empty group"
+    },
+    "legend": {
+      "allow": "traffic passes",
+      "deny": "traffic is dropped",
+      "partial": "only some ports, protocols or devices pass",
+      "click": "To lift a deny, click the cell — a rule form opens, filled in for that pair."
+    }
+  },
+  "ruleForm": {
+    "intro": "Answer five short questions. Networks cannot see each other until you allow it here.",
+    "who": "Who?",
+    "whoHint": "Whose devices start the connection.",
+    "toWhom": "To whom?",
+    "toWhomHint": "What they want to reach.",
+    "type": {
+      "network": "A network",
+      "node": "One device",
+      "group": "A group",
+      "custom": "IP address",
+      "any": "Anyone / anywhere"
+    },
+    "whichNetwork": "Which network?",
+    "deviceNetwork": "The device's network",
+    "whichDevice": "Which device?",
+    "networkFirst": "Choose the network first",
+    "whichGroup": "Which group?",
+    "noGroups": "No groups yet — create one on the Groups page.",
+    "whichAddress": "Which address or range?",
+    "whatTitle": "What?",
+    "whatHint": "Everything, or only certain services.",
+    "everything": "Everything",
+    "someServices": "Only certain services",
+    "preset": {
+      "web": "Web (HTTP/HTTPS)",
+      "ssh": "SSH",
+      "rdp": "Remote desktop (RDP)",
+      "files": "File sharing (SMB)",
+      "ping": "Ping"
+    },
+    "directionTitle": "Direction",
+    "directionHint": "Who may start a connection.",
+    "oneWay": "One-way",
+    "oneWayHint": "{{from}} reaches {{to}}; {{to}} cannot start a connection back, it only answers.",
+    "mutual": "Both ways",
+    "mutualHint": "{{from}} and {{to}} can both reach each other.",
+    "decisionTitle": "Decision",
+    "decisionHint": "Allow or block this traffic.",
+    "decision": {
+      "accept": "Allow",
+      "acceptHint": "The traffic passes.",
+      "drop": "Block",
+      "dropHint": "Silently dropped; the sender waits.",
+      "reject": "Refuse",
+      "rejectHint": "Blocked; the sender is told at once."
+    },
+    "side": {
+      "pick": "(not chosen yet)",
+      "network": "network «{{name}}»",
+      "node": "device «{{name}}»",
+      "group": "group «{{name}}»",
+      "custom": "{{name}}",
+      "anySource": "anyone",
+      "anyDest": "anywhere"
+    },
+    "what": {
+      "all": "everything",
+      "port": "{{proto}} port {{port}}",
+      "proto": "all {{proto}} ports",
+      "ping": "ping (ICMP)"
+    },
+    "resultTitle": "What this rule does",
+    "summary": {
+      "allow": {
+        "oneWay": "{{from}} can reach {{to}} ({{what}}). {{to}} cannot start a connection back — it only answers.",
+        "mutual": "{{from}} and {{to}} can reach each other ({{what}})."
+      },
+      "block": {
+        "oneWay": "{{from}} cannot reach {{to}} ({{what}}). This rule does not touch the other direction.",
+        "mutual": "{{from}} and {{to}} cannot reach each other ({{what}})."
+      }
+    },
+    "missing": {
+      "source": "Finish step 1: choose who.",
+      "dest": "Finish step 2: choose to whom."
+    },
+    "more": "More: name, order, note",
+    "nameOptional": "Name (optional)"
+  },
+  "accessCheck": {
+    "title": "Who can reach whom?",
+    "help": "Pick two sides — networks, devices or groups — to see whether they can reach each other and which rule decides.",
+    "from": "First side",
+    "to": "Second side",
+    "type": {
+      "network": "Network",
+      "node": "Device",
+      "group": "Group"
+    },
+    "network": "Network",
+    "device": "Device",
+    "group": "Group",
+    "pickNetwork": "Choose a network",
+    "pickDevice": "Choose a device",
+    "pickGroup": "Choose a group",
+    "networkFirst": "Choose the network first",
+    "choose": "Choose both sides to see the answer.",
+    "loading": "Checking…",
+    "error": "The check failed.",
+    "headline": {
+      "both": "“{{a}}” and “{{b}}” can reach each other (both ways).",
+      "fromOnly": "One-way: “{{a}}” can reach “{{b}}”; “{{b}}” cannot start a connection back, it only answers.",
+      "toOnly": "One-way: “{{b}}” can reach “{{a}}”; “{{a}}” cannot start a connection back, it only answers.",
+      "none": "“{{a}}” and “{{b}}” cannot reach each other.",
+      "partial": "Only partly: some services or some devices pass. See each direction below."
+    },
+    "direction": "{{from}} → {{to}}",
+    "rules": "Rules involved: {{rules}}",
+    "makeRule": "Write a rule for this pair"
+  }
+}

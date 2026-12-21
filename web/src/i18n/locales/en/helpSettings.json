@@ -1,0 +1,110 @@
+{
+  "password": {
+    "username": {
+      "what": "The account you are signed in as. It is shown here only and cannot be edited.",
+      "who": "Every user: it shows whose password this form changes.",
+      "effect": "Nothing to change. The server always changes the password of the signed-in user, never another account."
+    },
+    "current": {
+      "what": "Your password as it is now.",
+      "who": "Every user, whatever the role: it proves the change comes from you.",
+      "effect": "If it is wrong, the server refuses the change, nothing is changed and you stay signed in."
+    },
+    "new": {
+      "what": "The password you will sign in with from now on.",
+      "who": "Every user who wants a new password, for example after sharing or forgetting the old one.",
+      "effect": "The server sets no minimum length or character rules, so choose a strong one; more than 72 bytes cannot be stored. After the change all your other sessions are signed out; this one stays."
+    },
+    "confirm": {
+      "what": "The new password typed a second time.",
+      "who": "Every user: it catches a typing mistake before you lock yourself out.",
+      "effect": "If it does not match the new password, the panel shows an error and sends nothing."
+    }
+  },
+  "users": {
+    "username": {
+      "what": "The login name of the new user.",
+      "who": "Admins giving a person their own account instead of sharing one.",
+      "effect": "It must be unique; an existing name is refused. It cannot be renamed later: delete the user and create it again."
+    },
+    "password": {
+      "what": "The first password of the new user.",
+      "who": "Admins creating the account; give the password to the person in a safe way.",
+      "effect": "The server sets no minimum length or character rules. Only the user can change it later, under Change password; there is no reset for another user here."
+    },
+    "newRole": {
+      "what": "What the new user may do: Admin, Operator or Viewer.",
+      "who": "Admins giving each person only the access they need.",
+      "effect": "Admin can do everything, including users, Fail2Ban, the host firewall, backups, notifications and the Server page. Operator can change networks, devices, groups, limits and VPN rules. Viewer can look at networks, devices, the firewall and Fail2Ban and change their own password; viewers cannot change anything else or download device configs."
+    },
+    "role": {
+      "what": "The role selector beside each user changes that user's role.",
+      "who": "Admins promoting or limiting an existing account.",
+      "effect": "It is saved as soon as you pick a role and applies to the user's next request. The server refuses to demote or delete the last admin. If you demote yourself, the server treats you by the new role from your next request and you cannot undo it yourself."
+    }
+  },
+  "notifications": {
+    "enabled": {
+      "what": "The main switch for Telegram notifications.",
+      "who": "Admins who want server events sent to a Telegram chat.",
+      "effect": "Turning it on needs a chat ID and a bot token; the panel and the server refuse it otherwise. When it is off nothing is sent, but the test message still works."
+    },
+    "chatId": {
+      "what": "The Telegram chat that receives the messages: a numeric chat or group ID or a public @channel name.",
+      "who": "Admins choosing where alerts arrive; the bot must be a member of that chat.",
+      "effect": "The server checks the format and refuses anything else. Save first: the test message goes to the saved chat ID."
+    },
+    "botToken": {
+      "what": "The token BotFather gives your bot, in the form 123456789:ABC…",
+      "who": "Admins setting up notifications; Telegram needs it to send as your bot.",
+      "effect": "The server checks the format, stores it encrypted and never sends it back to the panel. An empty field keeps the stored token. The test message works only after a token and a chat ID are saved."
+    },
+    "events": {
+      "what": "The events that send a message: a device going offline or coming back, a device's access expiring, a Fail2Ban ban, a firewall change and a device using 80% or all of its traffic quota.",
+      "who": "Admins who want to hear about some events and not others.",
+      "effect": "Only checked events are sent, and only while notifications are on. Repeats of an identical event within 30 minutes are sent once; every change made on the Firewall page is sent (Fail2Ban permanent bans are not). A device counts as offline after 5 minutes without a WireGuard handshake."
+    }
+  },
+  "vpnPool": {
+    "what": "One private IPv4 block (/8 to /16), for example 10.0.0.0/8, that every device config routes through the VPN. New networks get a /24 inside it.",
+    "who": "Admins, once at the start. Narrow it (for example 10.96.0.0/12) only if devices sit in company networks that use routed 10.x addresses of their own.",
+    "effect": "All configs route this block, so adding networks or rules never changes a config. Changing the pool changes every config: devices show \"config outdated\" until downloaded again. Networks made outside the pool keep working; configs route them by name."
+  },
+  "endpointHost": {
+    "what": "A domain (for example vpn.example.com) or an IPv4 address that device configs use as the hub’s Endpoint; the network’s port is added. No http:// and no port.",
+    "who": "Admins, once. Useful when the server may move to another IP (another provider, a new VPS).",
+    "effect": "Every config names this host: devices show \"config outdated\" until downloaded once. Afterwards a new server IP needs only a DNS change. Empty uses the server IP set at installation."
+  },
+  "roles": {
+    "name": {
+      "what": "The role’s name, shown in the user list.",
+      "who": "Admins making roles.",
+      "effect": "Must be unique. Changing it changes nothing in what the role may do."
+    },
+    "description": {
+      "what": "A note on what the role is for.",
+      "who": "Admins who look at the roles later.",
+      "effect": "Shown only; no effect on what the role may do."
+    },
+    "level": {
+      "what": "For each section: Hidden (not in the menu, refused by the server), Can view, or Can change.",
+      "who": "Admins deciding what a group of users may see and do.",
+      "effect": "Applies at once to every user with the role. \"Can change\" exists only where an operator can change things; the rest stays with admins."
+    },
+    "networks": {
+      "what": "The networks the role is limited to. None ticked: every network.",
+      "who": "Admins giving someone, for example an office manager, only their own network.",
+      "effect": "The role then sees and changes only these networks and their devices; rules, groups, limits and other cross-network sections are off, and it cannot create or delete networks."
+    },
+    "scope": {
+      "what": "Which networks the role covers: every network, only the networks you tick, or only the networks each of its users creates.",
+      "who": "Admins giving someone, for example a customer or a team lead, a separate space: with “Only networks the user creates” they start with no network and make their own.",
+      "effect": "Chosen or own networks keep only Networks, Devices and Device configs; rules, groups, limits and other cross-network sections are off. With own networks the user never sees networks someone else made; an admin can hand a network to them on the network page (Owner)."
+    },
+    "maxNetworks": {
+      "what": "How many networks each user with this role may own at once (1 to 1000).",
+      "who": "Roles set to “Only networks the user creates”.",
+      "effect": "At the limit, creating is refused until the user deletes one of their networks. Lowering the limit deletes nothing: users above it just cannot create more."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "body": {
+    "jail": "sshd",
+    "whitelist": [
+      "127.0.0.0/8",
+      "::1",
+      "10.99.0.0/24"
+    ]
+  },
+  "content_type": "application/json",
+  "status": 200
+}

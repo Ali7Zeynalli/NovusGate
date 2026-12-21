@@ -1,0 +1,22 @@
+{
+  "body": {
+    "cidr": "10.67.0.0/24",
+    "client_dns": "",
+    "created_at": "<time>",
+    "dns_error": "",
+    "dns_served": false,
+    "id": "<uuid-1>",
+    "interface_error": "wireguard is disabled in tests",
+    "interface_name": "wg69",
+    "interface_up": true,
+    "listen_port": 51820,
+    "name": "contract-new",
+    "owner_user_id": "<uuid-2>",
+    "server_endpoint": "127.0.0.1:51820",
+    "server_public_key": "<key>",
+    "tunnel_mode": "split",
+    "updated_at": "<time>"
+  },
+  "content_type": "application/json",
+  "status": 201
+}

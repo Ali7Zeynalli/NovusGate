@@ -1,0 +1,177 @@
+{
+  "title": "Networks",
+  "description": "Manage your isolated VPN networks and Hub-and-Spoke configurations.",
+  "create": "Create Network",
+  "creating": "Creating...",
+  "searchPlaceholder": "Search networks by name, CIDR, or interface...",
+  "deleteConfirm": "Are you sure you want to delete network \"{{name}}\"? This action cannot be undone and will disconnect all devices.",
+  "createFailed": "Failed to create network",
+  "error": "Error:",
+  "card": {
+    "created": "Created {{date}}",
+    "delete": "Delete Network",
+    "cidrRange": "CIDR Range",
+    "listenPort": "Listen Port",
+    "serverEndpoint": "Server Endpoint",
+    "autoDetected": "Auto-detected",
+    "open": "Open details: devices, rules, groups, topology"
+  },
+  "newCard": {
+    "title": "Create New Network",
+    "description": "Set up a completely isolated VPN environment with its own subnet."
+  },
+  "form": {
+    "title": "Create New Network",
+    "name": "Network Name",
+    "namePlaceholder": "e.g. My Secure Network",
+    "cidrPlaceholder": "e.g. 10.10.0.0/24",
+    "cidrHint": "Leave it empty: the server takes the next free /24 of the address pool {{pool}}. A CIDR you type must lie inside the pool.",
+    "interfaceNote": "A dedicated WireGuard interface and listening port will be automatically assigned to this network.",
+    "cidrAuto": "Automatic: {{next}}"
+  },
+  "detail": {
+    "notFound": "Network not found.",
+    "summary_one": "{{cidr}} · {{online}} of {{count}} device online",
+    "summary_other": "{{cidr}} · {{online}} of {{count}} devices online",
+    "hub": "Hub",
+    "addressRange": "Address range",
+    "listenPortUdp": "Listen port (UDP)",
+    "endpoint": "Endpoint",
+    "serverPublicKey": "Server public key",
+    "peers": "Devices",
+    "noPeers": "No devices in this network.",
+    "policies": "Policies",
+    "toIt": "This network → {{name}}:",
+    "fromIt": "{{name}} → this network:",
+    "rules": "VPN rules naming this network",
+    "noRules": "None.",
+    "clientDns": "Client DNS servers",
+    "clientDnsDefault": "Default: 1.1.1.1 for full tunnel, none for split",
+    "clientDnsHint": "Up to 3 IPv4 addresses, comma separated. Devices ask the hub; the hub forwards to these at once — no device needs a new config.",
+    "owner": "Owner",
+    "noOwner": "— no owner —",
+    "ownerHint": "A user whose role shows only their own networks sees this network when they own it."
+  },
+  "verdict": {
+    "allow": "allow",
+    "deny": "deny",
+    "partial": "partial"
+  },
+  "ruleAction": {
+    "accept": "accept",
+    "drop": "drop",
+    "reject": "reject"
+  },
+  "ruleEndpoint": {
+    "any": "any",
+    "network": "network",
+    "node": "device",
+    "custom": "custom"
+  },
+  "admin": {
+    "name": "Admin VPN",
+    "note": "Your management device connects here; the panel opens only from this network."
+  },
+  "tunnel": {
+    "label": "Tunnel",
+    "split": "VPN (split)",
+    "full": "Full tunnel",
+    "splitDesc": "Only traffic to the VPN networks goes through the server; the internet goes over the device’s own connection.",
+    "fullDesc": "All of the device’s internet traffic goes through the server; websites see the server’s IP address.",
+    "change": "Change",
+    "changeLabel": "Change the tunnel mode of {{name}}",
+    "dialogTitle": "Tunnel mode: {{name}}",
+    "choose": "What should the devices of this network send through the server?",
+    "affected_one": "{{count}} device switches and needs its config downloaded again.",
+    "affected_other": "{{count}} devices switch and need their configs downloaded again.",
+    "affectedNone": "No device switches: devices with their own mode keep it.",
+    "fullWarn": "Full tunnel sends all internet traffic of these devices through the server: its traffic and load grow.",
+    "engineNft": "nftables engine: the change applies at once and is rolled back unless you confirm it within 60 seconds.",
+    "engineIptables": "iptables engine: only the device configs change.",
+    "blockRole": "Only an admin can choose full tunnel.",
+    "blockEngine": "Full tunnel on the Admin VPN needs the nftables firewall engine.",
+    "apply": "Apply",
+    "donePending": "The firewall change is waiting for confirmation: press “Confirm” in the bar above.",
+    "doneNow": "Saved.",
+    "redownload": "Download the config again on the affected devices (device page → Config / QR).",
+    "formHint": "You can change this later; devices then need their configs downloaded again.",
+    "confirmed": "Confirmed: the tunnel mode has changed.",
+    "rolledBack": "Not confirmed in time: the firewall went back to its previous state and the tunnel mode did not change."
+  },
+  "status": {
+    "up": "Running",
+    "down": "Down",
+    "unknown": "Unknown",
+    "downHint": "The WireGuard interface of this network does not run on the server: devices cannot connect. The server retries every 30 seconds.",
+    "restart": "Restart",
+    "restarting": "Restarting…"
+  },
+  "dnsStatus": {
+    "label": "DNS through the hub",
+    "served": "Answering at {{hub}}",
+    "direct": "Not answering — configs name the DNS servers",
+    "unknown": "Unknown",
+    "directHint": "Device configs name the DNS servers directly until the hub can answer at {{hub}}. The server tries again every 30 s."
+  },
+  "page": {
+    "tabs": {
+      "label": "Network sections",
+      "overview": "Overview",
+      "devices": "Devices",
+      "access": "Access and rules",
+      "groups": "Groups and limits",
+      "topology": "Topology"
+    },
+    "kpi": {
+      "devices": "Devices online",
+      "devicesHint": "{{offline}} offline · {{expired}} expired",
+      "traffic": "Traffic",
+      "trafficHint": "↓ {{rx}} · ↑ {{tx}} (since the counters started)",
+      "fullTunnel": "Full tunnel",
+      "mode": {
+        "split": "split tunnel",
+        "full": "full tunnel"
+      },
+      "rules": "Rules",
+      "rulesHint": "{{groups}} groups · {{limits}} limit profiles",
+      "attention": "Needs attention",
+      "attentionHint": "{{outdated}} config outdated · {{soon}} expire in 7 days · {{expired}} expired"
+    },
+    "topTraffic": "Most traffic",
+    "noTraffic": "No traffic yet.",
+    "trafficNote": "From the WireGuard counters of each device; the device page has the history.",
+    "cols": {
+      "device": "Device",
+      "status": "Status",
+      "lastSeen": "Last seen",
+      "traffic": "Traffic",
+      "tunnel": "Tunnel",
+      "groups": "Groups",
+      "limits": "Limits"
+    },
+    "expires": "expires {{at}}",
+    "policiesHint": "Whether this network can reach each other network, and the other way round.",
+    "rulesHint": "Every rule with an end in this network: the network itself, one of its devices, a group with members here, or anyone.",
+    "manageRules": "Manage rules →",
+    "side": {
+      "from": "this network starts",
+      "to": "this network is reached",
+      "both": "both ends here"
+    },
+    "groupsTitle": "Groups with devices here",
+    "noGroups": "No group has devices in this network.",
+    "groupCount": "{{here}} here · {{total}} in all",
+    "limitsTitle": "Limit profiles on these devices",
+    "noLimits": "No limit profile covers devices of this network.",
+    "limitDevices_one": "{{count}} device",
+    "limitDevices_other": "{{count}} devices",
+    "limitDown": "↓ {{v}} kbit/s",
+    "limitUp": "↑ {{v}} kbit/s",
+    "limitQuota": "quota {{v}} MB",
+    "limitOther": "connections or schedule",
+    "topologyHint": "This network with its devices; arrows show where traffic may go to or come from other networks (green: allowed, amber: partly). Click a device or network to open it."
+  },
+  "ownLimit": "Your networks: {{count}} of {{max}}.",
+  "ownLimitNote": "Your role shows only the networks you create.",
+  "ownLimitFull": "You have reached your role’s limit: delete a network to create another."
+}

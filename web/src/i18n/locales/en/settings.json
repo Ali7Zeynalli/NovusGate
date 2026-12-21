@@ -1,0 +1,169 @@
+{
+  "title": "Settings",
+  "description": "Manage your account profile and system users.",
+  "password": {
+    "title": "Change Password",
+    "username": "Username",
+    "current": "Current Password",
+    "new": "New Password",
+    "confirm": "Confirm New Password",
+    "mismatch": "New passwords don't match",
+    "success": "Password updated successfully",
+    "failed": "Failed to update password",
+    "updating": "Updating...",
+    "submit": "Update Password"
+  },
+  "users": {
+    "title": "Users",
+    "add": "Add User",
+    "newDetails": "New User Details",
+    "usernamePlaceholder": "Username",
+    "passwordPlaceholder": "Password",
+    "failed": "Failed to create user",
+    "cannotDeleteAdmin": "Cannot delete the main admin user.",
+    "deleteConfirm": "Are you sure you want to delete user {{username}}?",
+    "loading": "Loading users...",
+    "created": "Created: {{date}}",
+    "delete": "Delete User",
+    "empty": "No users found",
+    "role": "Role",
+    "roleFor": "Role of {{username}}",
+    "roles": {
+      "admin": "Admin",
+      "operator": "Operator",
+      "viewer": "Viewer"
+    },
+    "roleHints": {
+      "admin": "Everything, including users, backups and the host firewall.",
+      "operator": "Networks, devices, groups and VPN rules; no users or host firewall.",
+      "viewer": "Read-only; can change only their own password."
+    }
+  },
+  "backups": {
+    "title": "Backups",
+    "description": "Database and WireGuard configs. Backups contain private keys: keep downloads safe.",
+    "now": "Backup now",
+    "empty": "No backups yet.",
+    "downloadFailed": "Failed to download the backup",
+    "serverError": "The server returned an error",
+    "deleteLabel": "Delete {{name}}",
+    "deleteConfirm": "Delete backup {{name}}?"
+  },
+  "notifications": {
+    "title": "Telegram notifications",
+    "description": "Create a bot with @BotFather, add it to your chat, then enter the bot token and the chat ID.",
+    "enabled": "Send notifications",
+    "chatId": "Chat ID",
+    "chatIdPlaceholder": "-1001234567890 or @channel",
+    "botToken": "Bot token",
+    "tokenStored": "Stored — leave empty to keep it",
+    "notifyWhen": "Notify when",
+    "events": {
+      "node_offline": "A device goes offline or comes back",
+      "node_expired": "A device's access expires",
+      "fail2ban_ban": "Fail2Ban bans an address",
+      "firewall_change": "The firewall is changed",
+      "quota_exceeded": "A device uses 80% or all of its traffic quota"
+    },
+    "errors": {
+      "chatIdRequired": "Enter the chat ID to enable notifications.",
+      "botTokenRequired": "Enter the bot token to enable notifications."
+    },
+    "sendTest": "Send test message"
+  },
+  "sessions": {
+    "title": "Active sessions",
+    "description": "Logins that are still valid. End one to sign that browser out.",
+    "empty": "No active sessions.",
+    "thisBrowser": "this browser",
+    "details": "Signed in {{created}} · last used {{lastUsed}} · expires {{expires}}",
+    "endOwnConfirm": "End your own session? You will be signed out.",
+    "endConfirm": "End this session of {{username}}?",
+    "end": "End"
+  },
+  "vpnPool": {
+    "title": "VPN address pool",
+    "description": "Every device config routes this one block; networks are made inside it. So new networks, rules and groups never need a new config on any device — the server decides who reaches whom.",
+    "label": "Address pool",
+    "save": "Save pool",
+    "next": "The next network gets {{next}}.",
+    "warning": "Choose it once. Changing it later means every device downloads its config again.",
+    "confirm": "Change the address pool to {{pool}}? Every device will need to download its config once more."
+  },
+  "endpointHost": {
+    "title": "Server address (domain)",
+    "description": "The name every device config reaches the hub by. With a domain, moving the server to a new IP changes only the DNS record — no device needs a new config.",
+    "label": "Domain or IP",
+    "save": "Save address",
+    "using": "Configs reach the hub at {{host}}.",
+    "usingIp": "Empty: configs use the server IP {{ip}}.",
+    "warning": "Point the domain’s A record at this server first. Changing this means every device downloads its config once more.",
+    "confirm": "Change the server address in every device config? Every device will need to download its config once more.",
+    "placeholder": "e.g. vpn.example.com"
+  },
+  "roles": {
+    "title": "Roles",
+    "description_text": "Make your own roles: for each section choose hidden, view or change, and if you like the networks the role is limited to. Then give the role to users under Users.",
+    "new": "New role",
+    "edit": "Edit role",
+    "delete": "Delete role",
+    "deleteConfirm": "Delete the role “{{name}}”?",
+    "empty": "No custom roles yet. Admin, Operator and Viewer are always there.",
+    "custom": "Custom roles",
+    "name": "Name",
+    "namePlaceholder": "e.g. Office manager",
+    "description": "Description",
+    "startFrom": "Start from:",
+    "likeViewer": "like Viewer",
+    "likeOperator": "like Operator",
+    "section": "Section",
+    "levels": {
+      "none": "Hidden",
+      "view": "Can view",
+      "edit": "Can change"
+    },
+    "sections": {
+      "dashboard": "Overview",
+      "networks": "Networks",
+      "devices": "Devices",
+      "configs": "Device configs",
+      "groups": "Groups",
+      "vpn_rules": "VPN rules",
+      "limits": "Limits and quota",
+      "host_firewall": "Host firewall",
+      "fail2ban": "Fail2Ban",
+      "audit": "Audit log"
+    },
+    "sectionHints": {
+      "dashboard": "The overview page and server stats.",
+      "networks": "Network list and pages; edit: DNS, restart, create and delete.",
+      "devices": "Device list and pages; edit: add, rename, expire, delete, new key.",
+      "configs": "Download configs, QR codes and install scripts — they hold private keys.",
+      "groups": "Device groups; edit: create, change members.",
+      "vpn_rules": "Rules between networks, the matrix and \"Who can reach whom?\"; edit: write rules.",
+      "limits": "Speed limits and quotas; edit: profiles and who they cover.",
+      "host_firewall": "View the server firewall (changes stay with admins).",
+      "fail2ban": "View bans and logs (changes stay with admins).",
+      "audit": "Who did what in the panel."
+    },
+    "adminOnlyNote": "Always admins only, whatever the role: server administration, users and roles, backups, tunnel changes and host firewall changes.",
+    "networks": "Limited to networks",
+    "allNetworks": "Every network.",
+    "scopedNote": "Only the chosen networks: the role keeps Networks, Devices and Device configs, inside these networks only. Sections that show several networks at once are off.",
+    "onlyNetworks": "only {{names}}",
+    "summary_one": "{{count}} user",
+    "summary_other": "{{count}} users",
+    "deletedNetwork": "deleted network (no longer exists)",
+    "scope": {
+      "label": "Which networks",
+      "all": "Every network",
+      "allHint": "The role works on every network, with the sections ticked above.",
+      "listed": "Only chosen networks",
+      "listedHint": "The role sees and changes only the networks ticked below; it cannot create or delete networks.",
+      "own": "Only networks the user creates",
+      "ownHint": "The user sees none of the existing networks: only the ones they create themselves, up to the limit, and can delete only those. Networks must be set to Change."
+    },
+    "maxNetworks": "Networks each user may create",
+    "ownNetworks": "own networks, up to {{max}} each"
+  }
+}

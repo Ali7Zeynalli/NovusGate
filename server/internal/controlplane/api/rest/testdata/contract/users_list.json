@@ -1,0 +1,12 @@
+{
+  "body": [
+    {
+      "created_at": "<time>",
+      "id": "<uuid-1>",
+      "role": "admin",
+      "username": "contract-user"
+    }
+  ],
+  "content_type": "application/json",
+  "status": 200
+}

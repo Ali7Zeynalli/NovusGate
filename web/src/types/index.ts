@@ -1,44 +1,19 @@
+// API types are generated from the backend's OpenAPI document
+// (npm run gen:api -> src/api/openapi.d.ts); only frontend-only types are
+// written here.
+import type { components } from '@/api/openapi'
+
+type S = components['schemas']
+
 // Network types (Hub-and-Spoke VPN)
-export interface Network {
-  id: string
-  name: string
-  cidr: string
-  server_public_key?: string // Hub's public key
-  server_endpoint?: string // Hub's endpoint (IP:Port)
-  listen_port?: number // UDP Port
-  interface_name?: string // WireGuard Interface (wg0, etc)
-  created_at: string
-  updated_at: string
-  node_count?: number
-  online_nodes?: number
-}
+export type Network = S['Network']
 
 // Node types (Peers/Spokes)
-export type NodeStatus = 'pending' | 'online' | 'offline' | 'expired'
+export type NodeStatus = S['Node']['status']
 
-export interface NodeInfo {
-  os: string
-  arch: string
-  hostname: string
-}
+export type NodeInfo = S['NodeInfo']
 
-export interface Node {
-  id: string
-  network_id: string
-  name: string
-  virtual_ip: string
-  public_key: string
-  labels: Record<string, string>
-  status: NodeStatus
-  last_seen: string
-  public_ip?: string
-  transfer_rx?: number
-  transfer_tx?: number
-  expires_at?: string
-  node_info?: NodeInfo
-  endpoints?: string[]
-  created_at: string
-}
+export type Node = S['Node']
 
 // API response types
 export interface ApiError {
@@ -53,10 +28,7 @@ export interface PaginatedResponse<T> {
 }
 
 // Dashboard specific types
-export interface NetworkStats {
-  total_nodes: number
-  online_nodes: number
-}
+export type NetworkStats = S['NetworkStats']
 
 export interface NetworkTopology {
   nodes: TopologyNode[]
@@ -89,7 +61,7 @@ export type EventType = 'node_status' | 'peer_added' | 'peer_removed'
 
 export interface WebSocketEvent {
   type: EventType
-  payload: any
+  payload: Record<string, unknown>
   timestamp: string
 }
 
@@ -104,7 +76,20 @@ export interface NodeStatusEvent {
 export interface CreateNetworkForm {
   name: string
   cidr: string
+  tunnel_mode?: 'split' | 'full'
 }
+
+// The item of a tunnel change (PUT /networks/{id}/tunnel, /nodes/{id}/tunnel).
+// affected_nodes: nodes that switch between split and full; each needs its
+// config downloaded again.
+export interface TunnelChangeItem {
+  network_id?: string
+  node_id?: string
+  tunnel_mode?: string
+  tunnel_override: string
+  affected_nodes: number
+}
+export type TunnelChange = Omit<FirewallV2Change, 'item'> & { item: TunnelChangeItem }
 
 export interface CreateNodeForm {
   name: string
@@ -112,185 +97,167 @@ export interface CreateNodeForm {
 }
 
 // System Info types
-export interface SystemInfo {
-  cpu_cores: number
-  cpu_model?: string
-  load_1m?: string
-  load_5m?: string
-  load_15m?: string
-  memory_total: number
-  memory_free: number
-  memory_available: number
-  memory_used: number
-  memory_buffers?: number
-  memory_cached?: number
-  disk_total: number
-  disk_used: number
-  disk_free: number
-  uptime_seconds: number
-  hostname: string
-}
+export type SystemInfo = S['SystemInfoResponse']
 
 // Fail2Ban types
-export interface Fail2BanJail {
-  name: string
-  banned_count?: number
-  total_banned?: number
-  banned_ips?: string[]
-  failed_count?: number
-  total_failed?: number
-}
+export type Fail2BanJail = S['Fail2BanJail']
 
-export interface Fail2BanStatus {
-  installed: boolean
-  running: boolean
-  jails: Fail2BanJail[]
-}
+export type Fail2BanStatus = S['Fail2BanStatusResponse']
 
-export interface Fail2BanLogEntry {
-  raw: string
-  timestamp?: string
-  action?: 'ban' | 'unban' | 'found'
-}
+export type Fail2BanLogEntry = S['Fail2BanLogEntry']
 
-export interface Fail2BanLogs {
-  logs: Fail2BanLogEntry[]
-  count: number
-  error?: string
-}
+export type Fail2BanLogs = S['Fail2BanLogsResponse']
 
-// Stats Overview types
-export interface NetworkStats {
-  id: string
-  name: string
-  cidr: string
-  interface: string
-  total_nodes: number
-  online_nodes: number
-  offline_nodes: number
-  pending_nodes: number
-  expired_nodes: number
-  transfer_rx: number
-  transfer_tx: number
-}
+export type Fail2BanBanResponse = S['Fail2BanBanResponse']
 
-export interface StatsOverview {
-  total_networks: number
-  total_nodes: number
-  online_nodes: number
-  offline_nodes: number
-  pending_nodes: number
-  expired_nodes: number
-  total_rx: number
-  total_tx: number
-  networks: NetworkStats[]
-}
+export type Fail2BanHistoryEntry = S['Fail2BanHistoryEntry']
+
+export type Fail2BanHistory = S['Fail2BanHistoryResponse']
+
+export type Fail2BanJailSettings = S['Fail2BanJailSettingsResponse']
+
+export type Fail2BanUpdateSettings = S['Fail2BanUpdateSettingsResponse']
+
+export type Fail2BanWhitelist = S['Fail2BanWhitelistResponse']
+
+export type PermanentBans = S['PermanentBansResponse']
+
+export type Fail2BanPing = S['Fail2BanPingResponse']
+
+export type Fail2BanReload = S['Fail2BanReloadResponse']
+
+// Generic { status, message } answer of several write endpoints.
+export type StatusMessage = S['StatusMessageResponse']
+
+export type StatsOverview = S['StatsOverviewResponse']
 
 // Firewall types
-export interface FirewallRule {
-  number: number
-  chain: string
-  target: string
-  protocol: string
-  source: string
-  destination: string
-  port: string
-  interface: string
-  in_interface?: string
-  out_interface?: string
-  options?: string
-  protected: boolean
-}
+export type FirewallRule = S['FirewallRule']
 
-export interface ChainInfo {
-  name: string
-  policy: string
-  rules: FirewallRule[]
-}
+export type ChainInfo = S['ChainInfo']
 
-export interface FirewallStatus {
-  chains: ChainInfo[]
-  total_rules: number
-  blocked_ips: number
-  open_ports: number
-}
+export type FirewallStatus = S['FirewallStatus']
 
-export interface OpenPortRequest {
-  port: number
-  protocol: string
-  source?: string
-}
+export type OpenPortRequest = S['OpenPortRequest']
 
-export interface ClosePortRequest {
-  port: number
-  protocol: string
-  force?: boolean
-}
+export type ClosePortRequest = S['ClosePortRequest']
 
-export interface BlockIPRequest {
-  ip: string
-  ports?: string
-}
+export type BlockIPRequest = S['BlockIPRequest']
 
-export interface AllowIPRequest {
-  ip: string
-  ports?: string
-}
+export type AllowIPRequest = S['AllowIPRequest']
 
-export interface DeleteRuleRequest {
-  chain: string
-  line_number: number
-  force?: boolean
-}
+export type DeleteRuleRequest = S['DeleteRuleRequest']
 
-export interface ImportRulesRequest {
-  rules: string
-}
+export type ImportRulesRequest = S['ImportRulesRequest']
+
+export type OpenPortResponse = S['OpenPortResponse']
+
+export type ClosePortResponse = S['ClosePortResponse']
+
+export type IPRuleResponse = S['IPRuleResponse']
+
+export type DeleteRuleResponse = S['DeleteRuleResponse']
+
+export type CreateServerRequest = S['CreateServerRequest']
+
+export type CreateServerResponse = S['CreateServerResponse']
 
 // VPN Firewall types
-export type VPNEndpointType = 'any' | 'network' | 'node' | 'custom'
+export type VPNEndpointType = 'any' | 'network' | 'node' | 'group' | 'custom'
 export type VPNFirewallAction = 'accept' | 'drop' | 'reject'
 export type VPNFirewallProtocol = 'tcp' | 'udp' | 'icmp' | 'all'
 
-export interface VPNFirewallRule {
-  id: string
-  name: string
-  description?: string
-  source_type: VPNEndpointType
-  source_network_id?: string
-  source_node_id?: string
-  source_ip?: string
-  source_network_name?: string
-  source_node_name?: string
-  dest_type: VPNEndpointType
-  dest_network_id?: string
-  dest_node_id?: string
-  dest_ip?: string
-  dest_network_name?: string
-  dest_node_name?: string
-  protocol: VPNFirewallProtocol
-  port?: string
-  action: VPNFirewallAction
-  priority: number
-  enabled: boolean
-  created_at?: string
-  updated_at?: string
-}
+export type VPNFirewallRule = S['VPNFirewallRule']
 
-export interface VPNFirewallRuleRequest {
-  name: string
-  description?: string
-  source_type: VPNEndpointType
-  source_network_id?: string
-  source_node_id?: string
-  source_ip?: string
-  dest_type: VPNEndpointType
-  dest_network_id?: string
-  dest_node_id?: string
-  dest_ip?: string
-  protocol: VPNFirewallProtocol
-  port?: string
-  action: VPNFirewallAction
-  priority: number
-  enabled: boolean
-}
+export type VPNFirewallRuleRequest = S['VPNFirewallRuleRequest']
+
+// Node groups and panel roles (P9a)
+export type NodeGroup = S['NodeGroup']
+export type NodeGroupMember = S['NodeGroupMember']
+export type NodeGroupsResponse = S['NodeGroupsResponse']
+export type MeResponse = S['MeResponse']
+export type PanelUser = S['User']
+export type UserRole = 'admin' | 'operator' | 'viewer'
+// Custom roles (2026-10-20): section levels and optional networks.
+export type Role = S['Role']
+export type RoleRequest = S['RoleRequest']
+export type RolesResponse = S['RolesResponse']
+
+// Limit profiles (P9b)
+export type LimitProfile = S['LimitProfile']
+export type LimitProfileRequest = S['LimitProfileRequest']
+export type LimitProfilesResponse = S['LimitProfilesResponse']
+export type NodeLimit = S['NodeLimit']
+export type ScheduleWindow = S['ScheduleWindow']
+export type NodeQuotaState = S['NodeQuotaState']
+
+// Manual backup (P8): /api/v1/backups
+export type BackupInfo = S['Info']
+
+// Telegram notifications (P8). The bot token is never returned; token_set
+// says whether one is stored.
+export type NotificationSettings = S['NotificationSettings']
+
+// Firewall v2 (nftables engine, /api/v1/firewall/v2/*)
+export type FirewallEngineMode = S['V2StateResponse']['mode']
+
+export type FirewallV2Service = S['FirewallService']
+
+export type FirewallV2IPRule = S['FirewallIPRule']
+
+export type FirewallV2Forward = S['FirewallForward']
+
+export type FirewallV2Pending = S['PendingChange']
+
+export type FirewallV2State = S['V2StateResponse']
+
+export type FirewallV2Change = S['V2ChangeResponse']
+
+export type FirewallV2Preview = S['V2PreviewResponse']
+
+// GET /firewall/v2/live: counters and dropped come from the nftables table
+// (empty when it is not loaded, e.g. in iptables mode); conntrack always.
+export type FirewallV2RuleCounter = S['RuleCounter']
+
+export type FirewallV2Live = S['V2LiveResponse']
+
+// GET /audit: changes made through the API and login attempts.
+export type AuditEntry = S['AuditEntry']
+
+// GET /auth/sessions: unexpired login sessions; current is the caller's.
+export type SessionInfo = S['SessionInfo']
+
+// GET /firewall/policy-matrix: cells[from][to] for every pair of VPN networks,
+// computed by the backend from the VPN rules and the firewall mode.
+export type FirewallPolicyMatrix = S['Matrix']
+// GET /firewall/access-check (VLAN plan M3): who can reach whom, both ways,
+// for two networks, devices or groups.
+export type AccessCheckResult = S['AccessResult']
+export type AccessSide = { type: 'network' | 'node' | 'group'; id: string }
+// GET/PUT /settings/vpn: the address pool every device config routes (server-side
+// routing, P1) and the /24 a new network would get.
+export type VPNSettings = S['VPNSettingsResponse']
+
+// GET /firewall/v2/history: newest first; added/removed are readable lines.
+export type FirewallV2HistoryEntry = S['V2HistoryEntry']
+
+export type FirewallV2ServiceRequest = S['v2ServiceRequest']
+
+export type FirewallV2IPRuleRequest = S['v2IPRuleRequest']
+
+export type FirewallV2ForwardRequest = S['v2ForwardRequest']
+
+// Server administration (P10a, admin only). Changes need a step-up.
+export type ServiceStatus = S['ServiceStatus']
+
+export type SysctlSettings = S['SysctlResponse']
+
+export type SysctlChange = S['SysctlChangeResponse']
+
+export type HostSystem = S['SystemInfo']
+
+export type UpgradablePackage = S['Package']
+
+export type UpgradeJob = S['UpgradeJob']
+
+export type HostNetwork = S['NetworkView']

@@ -1,8 +1,12 @@
-import { useUpdatePassword } from '@/api/client'
 import { Key } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useUpdatePassword } from '@/api/client'
+import { apiErrorMessage } from '@/api/errors'
+import { HelpTip } from '@/components/HelpTip'
 
 export const ChangePasswordCard: React.FC = () => {
+  const { t } = useTranslation('settings')
   const [oldPassword, setOldPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -17,30 +21,19 @@ export const ChangePasswordCard: React.FC = () => {
     setSuccess('')
 
     if (newPassword !== confirmPassword) {
-      setError("New passwords don't match")
+      setError(t('password.mismatch'))
       return
     }
 
     try {
-      // Get current username from local storage or context if available,
-      // otherwise assume 'admin' or get from decode token.
-      // For MVP we assume the user knows their username or we use a stored one.
-      // Ideally client logic should track logged in user.
-      // Let's assume 'admin' for now or handle it better.
-      // Update: The login page stores 'username' in localStorage usually?
-      // The current implementation of LoginPage doesn't store username, only token.
-      // We will need to ask the user to input username or fetch it.
-      // BUT, let's auto-fill 'admin' as default or add a username field.
-
-      const username = localStorage.getItem('auth_username') || 'admin'
-
-      await updatePassword.mutateAsync({ username, oldPass: oldPassword, newPass: newPassword })
-      setSuccess('Password updated successfully')
+      // The server changes the password of the session's user.
+      await updatePassword.mutateAsync({ oldPass: oldPassword, newPass: newPassword })
+      setSuccess(t('password.success'))
       setOldPassword('')
       setNewPassword('')
       setConfirmPassword('')
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to update password')
+    } catch (err) {
+      setError(apiErrorMessage(err, t('password.failed')))
     }
   }
 
@@ -50,7 +43,9 @@ export const ChangePasswordCard: React.FC = () => {
         <div className="p-2 bg-blue-100 dark:bg-blue-900/50 rounded-lg text-blue-600 dark:text-blue-400">
           <Key className="w-5 h-5" />
         </div>
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Change Password</h2>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+          {t('password.title')}
+        </h2>
       </div>
 
       <div className="p-6">
@@ -67,22 +62,34 @@ export const ChangePasswordCard: React.FC = () => {
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Username
+            <label
+              htmlFor="pw-1"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+            >
+              {t('password.username')}
+              <HelpTip k="helpSettings:password.username" />
             </label>
             <input
+              id="pw-1"
+              data-help="helpSettings:password.username"
               type="text"
               disabled
-              value={localStorage.getItem('auth_username') || 'admin'}
+              value={localStorage.getItem('auth_username') || ''}
               className="w-full px-3 py-2 border rounded-lg bg-gray-100 dark:bg-gray-700 dark:border-gray-600 text-gray-500"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Current Password
+            <label
+              htmlFor="pw-2"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+            >
+              {t('password.current')}
+              <HelpTip k="helpSettings:password.current" />
             </label>
             <input
+              id="pw-2"
+              data-help="helpSettings:password.current"
               type="password"
               value={oldPassword}
               onChange={(e) => setOldPassword(e.target.value)}
@@ -92,10 +99,16 @@ export const ChangePasswordCard: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              New Password
+            <label
+              htmlFor="pw-3"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+            >
+              {t('password.new')}
+              <HelpTip k="helpSettings:password.new" />
             </label>
             <input
+              id="pw-3"
+              data-help="helpSettings:password.new"
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -105,10 +118,16 @@ export const ChangePasswordCard: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Confirm New Password
+            <label
+              htmlFor="pw-4"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+            >
+              {t('password.confirm')}
+              <HelpTip k="helpSettings:password.confirm" />
             </label>
             <input
+              id="pw-4"
+              data-help="helpSettings:password.confirm"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -122,7 +141,7 @@ export const ChangePasswordCard: React.FC = () => {
             disabled={updatePassword.isPending}
             className="w-full py-2 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
           >
-            {updatePassword.isPending ? 'Updating...' : 'Update Password'}
+            {updatePassword.isPending ? t('password.updating') : t('password.submit')}
           </button>
         </form>
       </div>

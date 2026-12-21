@@ -1,0 +1,169 @@
+{
+  "title": "Parametrlər",
+  "description": "Hesab profilinizi və sistem istifadəçilərini idarə edin.",
+  "password": {
+    "title": "Parolu dəyiş",
+    "username": "İstifadəçi adı",
+    "current": "Hazırkı parol",
+    "new": "Yeni parol",
+    "confirm": "Yeni parolu təsdiqlə",
+    "mismatch": "Yeni parollar uyğun gəlmir",
+    "success": "Parol uğurla yeniləndi",
+    "failed": "Parol yenilənə bilmədi",
+    "updating": "Yenilənir...",
+    "submit": "Parolu yenilə"
+  },
+  "users": {
+    "title": "İstifadəçilər",
+    "add": "İstifadəçi əlavə et",
+    "newDetails": "Yeni istifadəçinin məlumatları",
+    "usernamePlaceholder": "İstifadəçi adı",
+    "passwordPlaceholder": "Parol",
+    "failed": "İstifadəçi yaradıla bilmədi",
+    "cannotDeleteAdmin": "Əsas admin istifadəçisini silmək olmaz.",
+    "deleteConfirm": "{{username}} istifadəçisini silmək istədiyinizə əminsiniz?",
+    "loading": "İstifadəçilər yüklənir...",
+    "created": "Yaradılıb: {{date}}",
+    "delete": "İstifadəçini sil",
+    "empty": "İstifadəçi tapılmadı",
+    "role": "Rol",
+    "roleFor": "{{username}} istifadəçisinin rolu",
+    "roles": {
+      "admin": "Admin",
+      "operator": "Operator",
+      "viewer": "İzləyici"
+    },
+    "roleHints": {
+      "admin": "Hər şey, o cümlədən istifadəçilər, ehtiyat nüsxələr və host firewall.",
+      "operator": "Şəbəkələr, cihazlar, qruplar və VPN qaydaları; istifadəçilər və host firewall yox.",
+      "viewer": "Yalnız baxış; yalnız öz parolunu dəyişə bilər."
+    }
+  },
+  "backups": {
+    "title": "Ehtiyat nüsxələr",
+    "description": "Verilənlər bazası və WireGuard konfiqurasiyaları. Ehtiyat nüsxələrdə özəl açarlar var: yüklədiyiniz faylları təhlükəsiz saxlayın.",
+    "now": "İndi ehtiyat nüsxə al",
+    "empty": "Hələ ehtiyat nüsxə yoxdur.",
+    "downloadFailed": "Ehtiyat nüsxə yüklənə bilmədi",
+    "serverError": "Server xəta qaytardı",
+    "deleteLabel": "{{name}} faylını sil",
+    "deleteConfirm": "{{name}} ehtiyat nüsxəsi silinsin?"
+  },
+  "notifications": {
+    "title": "Telegram bildirişləri",
+    "description": "@BotFather ilə bot yaradın, onu çatınıza əlavə edin, sonra bot tokenini və chat ID-ni daxil edin.",
+    "enabled": "Bildiriş göndər",
+    "chatId": "Chat ID",
+    "chatIdPlaceholder": "-1001234567890 və ya @kanal",
+    "botToken": "Bot tokeni",
+    "tokenStored": "Saxlanılıb — saxlamaq üçün boş buraxın",
+    "notifyWhen": "Nə zaman bildirilsin",
+    "events": {
+      "node_offline": "Cihaz oflayn olur və ya geri qayıdır",
+      "node_expired": "Cihazın giriş müddəti bitir",
+      "fail2ban_ban": "Fail2Ban ünvanı bloklayır",
+      "firewall_change": "Firewall dəyişdirilir",
+      "quota_exceeded": "Cihaz trafik kvotasının 80%-ni və ya hamısını istifadə edir"
+    },
+    "errors": {
+      "chatIdRequired": "Bildirişləri aktivləşdirmək üçün chat ID-ni daxil edin.",
+      "botTokenRequired": "Bildirişləri aktivləşdirmək üçün bot tokenini daxil edin."
+    },
+    "sendTest": "Test mesajı göndər"
+  },
+  "sessions": {
+    "title": "Aktiv sessiyalar",
+    "description": "Hələ etibarlı olan girişlər. O brauzerdən çıxış etmək üçün sessiyanı bitirin.",
+    "empty": "Aktiv sessiya yoxdur.",
+    "thisBrowser": "bu brauzer",
+    "details": "Giriş: {{created}} · son istifadə: {{lastUsed}} · bitmə vaxtı: {{expires}}",
+    "endOwnConfirm": "Öz sessiyanız bitirilsin? Hesabdan çıxış ediləcək.",
+    "endConfirm": "{{username}} istifadəçisinin bu sessiyası bitirilsin?",
+    "end": "Sessiyanı bitir"
+  },
+  "vpnPool": {
+    "title": "VPN ünvan hovuzu",
+    "description": "Hər cihaz konfiqi yalnız bu bir bloku marşrutlayır; şəbəkələr onun içində yaradılır. Ona görə yeni şəbəkə, qayda və qrup heç bir cihazda yeni konfiq tələb etmir — kimin kimə çatacağını server həll edir.",
+    "label": "Ünvan hovuzu",
+    "save": "Hovuzu saxla",
+    "next": "Növbəti şəbəkə {{next}} alacaq.",
+    "warning": "Bir dəfə seçin. Sonradan dəyişmək bütün cihazların konfiqi yenidən yükləməsi deməkdir.",
+    "confirm": "Ünvan hovuzu {{pool}} olsun? Bütün cihazlar konfiqini bir dəfə yenidən yükləməli olacaq."
+  },
+  "endpointHost": {
+    "title": "Server ünvanı (domen)",
+    "description": "Bütün cihaz konfiqlərinin hubu tapdığı ad. Domen olanda server yeni IP-yə köçəndə yalnız DNS yazısı dəyişir — heç bir cihaza yeni konfiq lazım olmur.",
+    "label": "Domen və ya IP",
+    "save": "Ünvanı saxla",
+    "using": "Konfiqlər hubu {{host}} ünvanında tapır.",
+    "usingIp": "Boş: konfiqlər serverin {{ip}} IP-sini işlədir.",
+    "warning": "Əvvəlcə domenin A yazısını bu serverə yönəldin. Bunu dəyişmək bütün cihazların konfiqi bir dəfə yenidən yükləməsi deməkdir.",
+    "confirm": "Bütün cihaz konfiqlərində server ünvanı dəyişsin? Bütün cihazlar konfiqini bir dəfə yenidən yükləməli olacaq.",
+    "placeholder": "məs. vpn.example.com"
+  },
+  "roles": {
+    "title": "Rollar",
+    "description_text": "Öz rollarınızı yaradın: hər bölmə üçün gizli, baxa bilər və ya dəyişə bilər seçin, istəsəniz rolun aid olduğu şəbəkələri də. Sonra rolu İstifadəçilər bölməsində istifadəçilərə verin.",
+    "new": "Yeni rol",
+    "edit": "Rolu redaktə et",
+    "delete": "Rolu sil",
+    "deleteConfirm": "«{{name}}» rolu silinsin?",
+    "empty": "Hələ fərdi rol yoxdur. Admin, Operator və Baxışçı həmişə var.",
+    "custom": "Fərdi rollar",
+    "name": "Ad",
+    "namePlaceholder": "məs. Ofis meneceri",
+    "description": "Təsvir",
+    "startFrom": "Başlanğıc:",
+    "likeViewer": "Baxışçı kimi",
+    "likeOperator": "Operator kimi",
+    "section": "Bölmə",
+    "levels": {
+      "none": "Gizli",
+      "view": "Baxa bilər",
+      "edit": "Dəyişə bilər"
+    },
+    "sections": {
+      "dashboard": "İcmal",
+      "networks": "Şəbəkələr",
+      "devices": "Cihazlar",
+      "configs": "Cihaz konfiqləri",
+      "groups": "Qruplar",
+      "vpn_rules": "VPN qaydaları",
+      "limits": "Limitlər və kvota",
+      "host_firewall": "Host firewall",
+      "fail2ban": "Fail2Ban",
+      "audit": "Audit jurnalı"
+    },
+    "sectionHints": {
+      "dashboard": "İcmal səhifəsi və server göstəriciləri.",
+      "networks": "Şəbəkə siyahısı və səhifələri; dəyişmək: DNS, yenidən qaldırma, yaratma və silmə.",
+      "devices": "Cihaz siyahısı və səhifələri; dəyişmək: əlavə, ad, müddət, silmə, yeni açar.",
+      "configs": "Konfiq, QR kod və quraşdırma skriptini yükləmək — içində private açar var.",
+      "groups": "Cihaz qrupları; dəyişmək: yaratma, üzvlər.",
+      "vpn_rules": "Şəbəkələr arası qaydalar, matris və \"Kim kimi görür?\"; dəyişmək: qayda yazmaq.",
+      "limits": "Sürət limitləri və kvota; dəyişmək: profillər və kimə aid olduqları.",
+      "host_firewall": "Server firewall-una baxmaq (dəyişiklik admin-də qalır).",
+      "fail2ban": "Bloklara və log-lara baxmaq (dəyişiklik admin-də qalır).",
+      "audit": "Paneldə kim nə edib."
+    },
+    "adminOnlyNote": "Rol nə olursa olsun, həmişə yalnız admin: server idarəsi, istifadəçilər və rollar, backup, tunel dəyişikliyi və host firewall dəyişiklikləri.",
+    "networks": "Şəbəkələrlə məhdud",
+    "allNetworks": "Bütün şəbəkələr.",
+    "scopedNote": "Yalnız seçilmiş şəbəkələr: rolda Şəbəkələr, Cihazlar və Cihaz konfiqləri qalır, yalnız bu şəbəkələr daxilində. Bir neçə şəbəkəni birlikdə göstərən bölmələr bağlıdır.",
+    "onlyNetworks": "yalnız {{names}}",
+    "summary_one": "{{count}} istifadəçi",
+    "summary_other": "{{count}} istifadəçi",
+    "deletedNetwork": "silinmiş şəbəkə (artıq yoxdur)",
+    "scope": {
+      "label": "Hansı şəbəkələr",
+      "all": "Bütün şəbəkələr",
+      "allHint": "Rol yuxarıda seçilmiş bölmələrlə bütün şəbəkələrdə işləyir.",
+      "listed": "Yalnız seçilmiş şəbəkələr",
+      "listedHint": "Rol yalnız aşağıda seçilmiş şəbəkələri görür və dəyişir; şəbəkə yarada və silə bilmir.",
+      "own": "Yalnız istifadəçinin yaratdığı şəbəkələr",
+      "ownHint": "İstifadəçi mövcud şəbəkələrin heç birini görmür: yalnız özünün yaratdıqlarını, limitə qədər, və yalnız onları silə bilir. Şəbəkələr bölməsi “Dəyişmək” olmalıdır."
+    },
+    "maxNetworks": "Hər istifadəçinin yarada biləcəyi şəbəkə sayı",
+    "ownNetworks": "öz şəbəkələri, hər biri ən çox {{max}}"
+  }
+}

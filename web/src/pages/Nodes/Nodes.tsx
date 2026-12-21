@@ -1,33 +1,54 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { formatDistanceToNow } from 'date-fns'
 import {
   Activity,
+  AlertTriangle,
   CheckCircle,
   Clock,
   Copy,
   Download,
+  Info,
+  KeyRound,
   Laptop,
   Pencil,
+  QrCode,
+  RefreshCw,
   Server,
   ShieldAlert,
+  Terminal,
   Trash2,
 } from 'lucide-react'
 import type React from 'react'
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
+  api,
+  useAllowed,
   useCreateServerWithConfig,
   useDeleteNode,
+  useGroups,
+  useLimits,
   useNetworks,
   useNode,
   useNodes,
+  useResetQuota,
+  useRotateNodeKey,
   useUpdateNode,
 } from '@/api/client'
 import { CreateNodeModal } from '@/components/CreateNodeModal'
 import { EditNodeModal } from '@/components/EditNodeModal'
+import { HelpTip } from '@/components/HelpTip'
 import { PageHeader } from '@/components/Layout'
-import { ServerConfigModal } from '@/components/ServerConfigModal'
+import { type ConfigTab, ServerConfigModal } from '@/components/ServerConfigModal'
+import { TrafficHistoryCard } from '@/components/TrafficHistoryCard'
+import { NodeTunnel, TunnelBadge } from '@/components/Tunnel'
 import { Badge, Button, Card, EmptyState, Modal, StatusIndicator, Table } from '@/components/ui'
+import { dateFnsLocale, formatDateTime } from '@/i18n'
+import { detailActions, rowActions } from '@/lib/deviceActions'
+import { groupsByNode } from '@/lib/groups'
+import { formatBytes as formatQuotaBytes, type QuotaUsage, quotaFor } from '@/lib/quota'
+import { effectiveTunnel } from '@/lib/tunnelMode'
 import { useCurrentNetworkId } from '@/store'
 import type { Node } from '@/types'
 
@@ -39,10 +60,51 @@ const formatBytes = (bytes: number = 0) => {
   return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`
 }
 
+// QuotaBar: a node's use of its monthly traffic quota (P9c).
+const QuotaBar = ({ usage, enforcing }: { usage: QuotaUsage; enforcing: boolean }) => {
+  const { t } = useTranslation('nodes')
+  const color = usage.exceeded
+    ? 'bg-red-500'
+    : usage.percent >= 80
+      ? 'bg-amber-500'
+      : 'bg-green-500'
+  return (
+    <div className="min-w-[8rem]">
+      <div className="h-2 w-full rounded bg-gray-200 dark:bg-gray-700">
+        <div className={`h-2 rounded ${color}`} style={{ width: `${usage.percent}%` }} />
+      </div>
+      <p className="mt-1 text-xs text-gray-500">
+        {t('quota.used', {
+          used: formatQuotaBytes(usage.usedBytes),
+          quota: formatQuotaBytes(usage.quotaBytes),
+        })}
+        {usage.exceeded && (
+          <span className="ml-1 text-red-600">
+            {t(usage.action === 'throttle' ? 'quota.throttled' : 'quota.blocked')}
+            {!enforcing && ` ${t('quota.notEnforced')}`}
+          </span>
+        )}
+      </p>
+    </div>
+  )
+}
+
 export const NodesPage: React.FC = () => {
+  const { t } = useTranslation('nodes')
   const navigate = useNavigate()
   const networkId = useCurrentNetworkId()
-  const { data: nodes, isLoading } = useNodes(networkId || '')
+  const { data: allNodes, isLoading } = useNodes(networkId || '')
+  // Changes need the devices permission, downloads the configs one (roles).
+  const canEdit = useAllowed('devices', 'edit')
+  const canConfig = useAllowed('configs', 'view')
+  const { data: groupData } = useGroups()
+  const nodeGroups = groupsByNode(groupData?.groups)
+  const { data: limits } = useLimits()
+  const groupOptions = (groupData?.groups ?? []).filter((g) => g !== null)
+  const [groupFilter, setGroupFilter] = useState('')
+  const nodes = groupFilter
+    ? allNodes?.filter((n) => nodeGroups.get(n.id)?.some((g) => g.id === groupFilter))
+    : allNodes
   const deleteNode = useDeleteNode()
   const createServer = useCreateServerWithConfig()
   const updateNode = useUpdateNode()
@@ -61,8 +123,8 @@ export const NodesPage: React.FC = () => {
     return (
       <EmptyState
         icon={<Server className="w-12 h-12" />}
-        title="No network selected"
-        description="Select a network from the sidebar to view nodes"
+        title={t('list.noNetwork.title')}
+        description={t('list.noNetwork.description')}
       />
     )
   }
@@ -75,10 +137,15 @@ export const NodesPage: React.FC = () => {
     }
   }
 
-  const handleCreatePeer = async (data: { name: string; expires_at?: string }) => {
+  const handleCreatePeer = async (data: {
+    name: string
+    expires_at?: string
+    network_id: string
+  }) => {
     createServer.mutate(
       {
-        networkId: networkId || '',
+        // The network picked in the form (C2), by default the sidebar's one.
+        networkId: data.network_id,
         data: {
           name: data.name,
           expires_at: data.expires_at,
@@ -101,179 +168,210 @@ export const NodesPage: React.FC = () => {
   const columns = [
     {
       key: 'name',
-      header: 'Name',
+      header: t('common:fields.name'),
+      // Names wrap only between words, never inside one (B6).
       render: (node: Node) => (
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-gray-100 dark:bg-gray-700 rounded-lg">
-            <Server className="w-4 h-4 text-gray-600 dark:text-gray-400" />
-          </div>
-          <div>
-            <p className="font-medium text-gray-900 dark:text-white">{node.name}</p>
-            <p className="text-xs text-gray-500">{node.id.slice(0, 8)}...</p>
-          </div>
+        <div className="min-w-[8rem] max-w-[14rem] break-normal">
+          <p className="font-medium text-gray-900 dark:text-white">{node.name}</p>
+          <p className="text-xs text-gray-500">{node.id.slice(0, 8)}...</p>
+          {node.config_outdated && (
+            <div className="mt-1">
+              <Badge variant="warning" size="sm">
+                {t('outdated.badge')}
+              </Badge>
+            </div>
+          )}
+          {/* Full tunnel stands out: the hub is this device's internet exit. */}
+          {effectiveTunnel(node.tunnel_override, currentNetwork?.tunnel_mode) === 'full' && (
+            <div className="mt-1">
+              <TunnelBadge mode="full" />
+            </div>
+          )}
+          {/* Public IP and labels stay scannable here; the detail page has them in full. */}
+          {node.public_ip && (
+            <p className="text-xs text-gray-500">
+              <span className="sr-only">{t('detail.publicEndpoint')}: </span>
+              <code className="font-mono">{node.public_ip}</code>
+            </p>
+          )}
+          {Object.keys(node.labels ?? {}).length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {Object.entries(node.labels ?? {}).map(([key, value]) => (
+                <Badge key={key} size="sm">
+                  {key}={value}
+                </Badge>
+              ))}
+            </div>
+          )}
         </div>
       ),
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('common:fields.status'),
       render: (node: Node) => <StatusIndicator status={node.status} />,
     },
     {
       key: 'virtual_ip',
-      header: 'Virtual IP',
+      header: t('fields.virtualIp'),
       render: (node: Node) => (
-        <code className="text-sm bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">
+        <code className="whitespace-nowrap text-sm bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">
           {node.virtual_ip}
         </code>
       ),
     },
     {
-      key: 'public_ip',
-      header: 'Public IP',
-      render: (node: Node) => (
-        <span className="text-sm font-mono text-gray-600 dark:text-gray-400">
-          {node.public_ip || '-'}
-        </span>
-      ),
-    },
-    {
       key: 'transfer',
-      header: 'Transfer',
+      header: t('list.columns.transfer'),
       render: (node: Node) => (
-        <div className="text-xs space-y-0.5">
+        <div className="whitespace-nowrap text-xs space-y-0.5">
           <p className="text-green-600">↓ {formatBytes(node.transfer_rx)}</p>
           <p className="text-blue-600">↑ {formatBytes(node.transfer_tx)}</p>
         </div>
       ),
     },
     {
-      key: 'labels',
-      header: 'Labels',
-      render: (node: Node) => (
-        <div className="flex flex-wrap gap-1">
-          {Object.entries(node.labels || {})
-            .slice(0, 2)
-            .map(([key, value]) => (
-              <Badge key={key} size="sm">
-                {key}={value}
-              </Badge>
-            ))}
-          {Object.keys(node.labels || {}).length > 2 && (
-            <Badge size="sm">+{Object.keys(node.labels).length - 2}</Badge>
-          )}
-        </div>
-      ),
-    },
-    {
       key: 'expires',
-      header: 'Expires',
+      header: t('list.columns.expires'),
       render: (node: Node) => (
         <span
           className={`text-sm ${node.status === 'expired' ? 'text-red-500 font-bold' : 'text-gray-500'}`}
         >
           {node.expires_at && node.expires_at !== '0001-01-01T00:00:00Z'
-            ? new Date(node.expires_at).toLocaleString('az-AZ', {
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })
-            : 'Forever'}
+            ? formatDateTime(node.expires_at)
+            : t('fields.forever')}
         </span>
       ),
     },
     {
       key: 'last_seen',
-      header: 'Last Seen',
+      header: t('fields.lastSeen'),
       render: (node: Node) => (
         <span className="text-gray-500">
           {node.last_seen && node.last_seen !== '0001-01-01T00:00:00Z'
-            ? formatDistanceToNow(new Date(node.last_seen), { addSuffix: true })
-            : 'Never'}
+            ? formatDistanceToNow(new Date(node.last_seen), {
+                addSuffix: true,
+                locale: dateFnsLocale(),
+              })
+            : t('fields.never')}
         </span>
       ),
     },
     {
-      key: 'config',
-      header: 'Config',
-      className: 'w-10',
+      key: 'groups',
+      header: t('list.columns.groups'),
+      render: (node: Node) => (
+        <div className="flex flex-wrap gap-1">
+          {(nodeGroups.get(node.id) ?? []).map((g) => (
+            <Badge key={g.id} variant="info">
+              {g.name}
+            </Badge>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: 'quota',
+      header: t('list.columns.quota'),
       render: (node: Node) => {
-        // Hide download button for imported nodes (they don't have private keys)
-        const hasPrivateKey = node.labels?.wireguard_private_key
-        if (!hasPrivateKey) {
-          return (
-            <span className="text-xs text-gray-400" title="Config not available for imported nodes">
-              -
-            </span>
-          )
-        }
-        return (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              setSelectedNode(node)
-              setShowConfigModal(true)
-            }}
-            className="p-1 text-primary-600 hover:text-primary-700"
-            title="Download Config"
-          >
-            <Download className="w-4 h-4" />
-          </button>
+        const usage = quotaFor(node.id, limits)
+        return usage ? (
+          <QuotaBar usage={usage} enforcing={limits?.enforcing ?? true} />
+        ) : (
+          <span className="text-xs text-gray-400">—</span>
         )
       },
     },
     {
+      // Row actions in one compact column that stays visible at the right
+      // edge, even when the table scrolls sideways (B6).
       key: 'actions',
       header: '',
-      className: 'w-20',
-      render: (node: Node) => (
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              setSelectedNode(node)
-              setShowEditModal(true)
-            }}
-            className="p-1 text-gray-400 hover:text-blue-600"
-            title="Edit"
-          >
-            <Pencil className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              setSelectedNode(node)
-              setShowDeleteModal(true)
-            }}
-            className="p-1 text-gray-400 hover:text-red-600"
-            title="Delete"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
-        </div>
-      ),
+      className: 'sticky right-0 w-px whitespace-nowrap bg-white dark:bg-gray-800',
+      render: (node: Node) => {
+        const actions = rowActions(node, canEdit, canConfig)
+        return (
+          <div className="flex items-center gap-1">
+            {actions.includes('config') && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setSelectedNode(node)
+                  setShowConfigModal(true)
+                }}
+                className="p-1 text-primary-600 hover:text-primary-700"
+                title={t('list.downloadConfig')}
+                aria-label={t('list.downloadConfig')}
+              >
+                <Download className="w-4 h-4" />
+              </button>
+            )}
+            {!node.has_config && (
+              <span
+                className="p-1 text-xs text-gray-400"
+                title={t('list.configUnavailable')}
+                role="img"
+                aria-label={t('list.configUnavailable')}
+              >
+                -
+              </span>
+            )}
+            {actions.includes('edit') && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setSelectedNode(node)
+                  setShowEditModal(true)
+                }}
+                className="p-1 text-gray-400 hover:text-blue-600"
+                title={t('common:actions.edit')}
+                aria-label={t('common:actions.edit')}
+              >
+                <Pencil className="w-4 h-4" />
+              </button>
+            )}
+            {actions.includes('delete') && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setSelectedNode(node)
+                  setShowDeleteModal(true)
+                }}
+                className="p-1 text-gray-400 hover:text-red-600"
+                title={t('common:actions.delete')}
+                aria-label={t('common:actions.delete')}
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        )
+      },
     },
   ]
 
-  const onlineCount = nodes?.filter((n) => n.status === 'online').length || 0
-  const pendingCount = nodes?.filter((n) => n.status === 'pending').length || 0
+  const visibleColumns = canEdit || canConfig ? columns : columns.filter((c) => c.key !== 'actions')
+
+  const onlineCount = allNodes?.filter((n) => n.status === 'online').length || 0
+  const pendingCount = allNodes?.filter((n) => n.status === 'pending').length || 0
   const offlineCount =
-    nodes?.filter((n) => n.status === 'offline' || n.status === 'expired').length || 0
+    allNodes?.filter((n) => n.status === 'offline' || n.status === 'expired').length || 0
 
   return (
     <div>
       <PageHeader
-        title="Nodes"
-        description="Manage nodes in your mesh network"
+        title={t('list.title')}
+        description={t('list.description')}
         actions={
-          <Button onClick={() => setShowCreateModal(true)}>
-            <Server className="w-4 h-4 mr-2" />
-            Create Peer
-          </Button>
+          canEdit && (
+            <Button onClick={() => setShowCreateModal(true)}>
+              <Server className="w-4 h-4 mr-2" />
+              {t('list.createPeer')}
+            </Button>
+          )
         }
       />
 
@@ -283,16 +381,20 @@ export const NodesPage: React.FC = () => {
           <ShieldAlert className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
           <div>
             <h3 className="text-sm font-semibold text-red-800 dark:text-red-300">
-              Admin Network Security Warning
+              {t('list.adminWarning.title')}
             </h3>
             <p className="text-sm text-red-700 dark:text-red-400 mt-1">
-              You are viewing the <strong>Admin Management Network (wg0)</strong>. Nodes created in
-              this network will have access to the Admin Panel and internal management services.
-              Only create peers here for trusted administrators. Do not share these configs with
-              regular users.
+              <Trans t={t} i18nKey="list.adminWarning.body" components={{ strong: <strong /> }} />
             </p>
           </div>
         </div>
+      )}
+      {/* The installer's admin config routes only wg0 (VLAN plan M4) */}
+      {isAdminNetwork && (
+        <p className="mb-6 flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          {t('list.adminInstallConfig')}
+        </p>
       )}
 
       {/* Summary cards */}
@@ -300,8 +402,8 @@ export const NodesPage: React.FC = () => {
         <Card>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-500">Total Nodes</p>
-              <p className="text-2xl font-semibold">{nodes?.length || 0}</p>
+              <p className="text-sm text-gray-500">{t('list.summary.total')}</p>
+              <p className="text-2xl font-semibold">{allNodes?.length || 0}</p>
             </div>
             <Server className="w-8 h-8 text-gray-400" />
           </div>
@@ -309,7 +411,7 @@ export const NodesPage: React.FC = () => {
         <Card>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-500">Online</p>
+              <p className="text-sm text-gray-500">{t('common:status.online')}</p>
               <p className="text-2xl font-semibold text-green-600">{onlineCount}</p>
             </div>
             <div className="w-3 h-3 bg-green-500 rounded-full" />
@@ -318,7 +420,7 @@ export const NodesPage: React.FC = () => {
         <Card>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-500">Pending</p>
+              <p className="text-sm text-gray-500">{t('common:status.pending')}</p>
               <p className="text-2xl font-semibold text-orange-500">{pendingCount}</p>
             </div>
             <div className="w-3 h-3 bg-orange-500 rounded-full animate-pulse" />
@@ -327,7 +429,7 @@ export const NodesPage: React.FC = () => {
         <Card>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-500">Offline</p>
+              <p className="text-sm text-gray-500">{t('common:status.offline')}</p>
               <p className="text-2xl font-semibold text-gray-400">{offlineCount}</p>
             </div>
             <div className="w-3 h-3 bg-gray-400 rounded-full" />
@@ -335,30 +437,61 @@ export const NodesPage: React.FC = () => {
         </Card>
       </div>
 
+      {groupOptions.length > 0 && (
+        <div className="mb-4 flex items-center gap-2">
+          <label htmlFor="node-group-filter" className="text-sm text-gray-600 dark:text-gray-400">
+            {t('list.groupFilter')}
+            <HelpTip k="helpNodes:list.groupFilter" />
+          </label>
+          <select
+            data-help="helpNodes:list.groupFilter"
+            id="node-group-filter"
+            value={groupFilter}
+            onChange={(e) => setGroupFilter(e.target.value)}
+            className="px-3 py-1.5 text-sm border rounded-lg dark:bg-gray-700 dark:border-gray-600"
+          >
+            <option value="">{t('list.allGroups')}</option>
+            {groupOptions.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       {/* Nodes table */}
       <Card padding="none">
         <Table
-          columns={columns}
+          columns={visibleColumns}
           data={nodes || []}
           loading={isLoading}
           onRowClick={(node) => navigate(`/nodes/${node.id}`)}
-          emptyMessage="No nodes in this network. Create an enrollment token to add nodes."
+          emptyMessage={t('list.empty')}
         />
       </Card>
 
       {/* Delete confirmation modal */}
-      <Modal isOpen={showDeleteModal} onClose={() => setShowDeleteModal(false)} title="Delete Node">
+      <Modal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        title={t('list.delete.title')}
+      >
         <div className="space-y-4">
           <p className="text-gray-600 dark:text-gray-400">
-            Are you sure you want to remove <strong>{selectedNode?.name}</strong> from the network?
-            This action cannot be undone.
+            <Trans
+              t={t}
+              i18nKey="list.delete.body"
+              values={{ name: selectedNode?.name }}
+              components={{ strong: <strong /> }}
+            />
           </p>
           <div className="flex justify-end gap-3">
             <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button variant="danger" onClick={handleDelete} loading={deleteNode.isPending}>
-              Delete Node
+              {t('list.delete.confirm')}
             </Button>
           </div>
         </div>
@@ -420,15 +553,52 @@ export const NodesPage: React.FC = () => {
 
 // Node detail page
 export const NodeDetailPage: React.FC = () => {
+  const { t } = useTranslation('nodes')
+  const canEdit = useAllowed('devices', 'edit')
+  const canConfig = useAllowed('configs', 'view')
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const [copied, setCopied] = useState(false)
   const { data: node, isLoading, error } = useNode(id || '')
   const [showEditModal, setShowEditModal] = useState(false)
+  // The limit profile in force for this node (P9b), and the group it comes from.
+  const { data: limits } = useLimits()
+  const { data: groupData } = useGroups()
+  const nodeLimit = limits?.node_limits?.find((l) => l.node_id === id)
+  const limitProfile = limits?.profiles?.find((p) => p.id === nodeLimit?.profile_id)
+  const limitGroup = groupData?.groups?.find((g) => g?.id === nodeLimit?.group_id)
+  const quotaUsage = quotaFor(id || '', limits)
+  const resetQuota = useResetQuota()
 
   // Update node mutation
   const queryClient = useQueryClient()
   const updateNode = useUpdateNode()
+  // Config, QR code and Linux script (C3): the same modal the list opens,
+  // started on the tab the button names; null while it is closed.
+  const [configTab, setConfigTab] = useState<ConfigTab | null>(null)
+  const downloadConfig = useMutation({
+    meta: { errorTitle: 'nodes:detail.downloadFailed' },
+    mutationFn: async (target: { id: string; name: string }) => ({
+      name: target.name,
+      text: await api.getNodeConfig(target.id),
+    }),
+    onSuccess: ({ name, text }) => {
+      const element = document.createElement('a')
+      element.href = `data:text/plain;base64,${btoa(unescape(encodeURIComponent(text)))}`
+      element.download = `${name.replace(/\s+/g, '-').toLowerCase()}.conf`
+      document.body.appendChild(element)
+      element.click()
+      document.body.removeChild(element)
+    },
+  })
+  const rotateKey = useRotateNodeKey()
+  // "Restore connection": the hub re-adds the WireGuard peers its network
+  // lost (POST /networks/{id}/sync); expired and disabled devices stay out.
+  const syncPeers = useMutation({
+    meta: { errorTitle: 'nodes:detail.syncFailed', successTitle: 'nodes:detail.synced' },
+    mutationFn: (networkId: string) => api.syncPeers(networkId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['nodes'] }),
+  })
 
   const handleEditSubmit = (data: {
     name: string
@@ -469,16 +639,18 @@ export const NodeDetailPage: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
         <Server className="w-12 h-12 text-gray-300 mb-4" />
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Node not found</h3>
-        <p className="text-gray-500 mb-4">
-          The requested node could not be found or has been deleted.
-        </p>
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+          {t('detail.notFound.title')}
+        </h3>
+        <p className="text-gray-500 mb-4">{t('detail.notFound.body')}</p>
         <Button variant="secondary" onClick={() => navigate('/nodes')}>
-          Back to Nodes
+          {t('detail.notFound.back')}
         </Button>
       </div>
     )
   }
+
+  const actions = detailActions(node, canEdit, canConfig)
 
   const copyToClipboard = async (text: string) => {
     try {
@@ -520,66 +692,176 @@ export const NodeDetailPage: React.FC = () => {
           </div>
           <p className="mt-1 text-sm text-gray-500 font-mono">ID: {node.id}</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Button variant="secondary" onClick={() => navigate('/nodes')}>
-            Back
+            {t('common:actions.back')}
           </Button>
-          <Button onClick={() => setShowEditModal(true)} className="flex items-center gap-2">
-            <Pencil className="w-4 h-4" />
-            Edit Node
-          </Button>
+          {actions.includes('download') && (
+            <Button
+              variant="secondary"
+              loading={downloadConfig.isPending}
+              onClick={() => downloadConfig.mutate({ id: node.id, name: node.name })}
+              className="flex items-center gap-2"
+            >
+              <Download className="w-4 h-4" />
+              {t('detail.actions.download')}
+            </Button>
+          )}
+          {actions.includes('qr') && (
+            <Button
+              variant="secondary"
+              onClick={() => setConfigTab('general')}
+              className="flex items-center gap-2"
+            >
+              <QrCode className="w-4 h-4" />
+              {t('detail.actions.qr')}
+            </Button>
+          )}
+          {actions.includes('script') && (
+            <Button
+              variant="secondary"
+              onClick={() => setConfigTab('linux')}
+              className="flex items-center gap-2"
+            >
+              <Terminal className="w-4 h-4" />
+              {t('detail.actions.script')}
+            </Button>
+          )}
+          {actions.includes('rotate') && (
+            <Button
+              variant="secondary"
+              loading={rotateKey.isPending}
+              title={t('rotate.hint')}
+              onClick={() => {
+                if (confirm(t('rotate.confirm', { name: node.name }))) rotateKey.mutate(node.id)
+              }}
+              className="flex items-center gap-2"
+            >
+              <KeyRound className="w-4 h-4" />
+              {t('detail.actions.rotate')}
+            </Button>
+          )}
+          {canEdit && (
+            <Button onClick={() => setShowEditModal(true)} className="flex items-center gap-2">
+              <Pencil className="w-4 h-4" />
+              {t('detail.editNode')}
+            </Button>
+          )}
         </div>
       </div>
+
+      {/* The routes changed on the server: the device needs its config once more. */}
+      {node.config_outdated && (
+        <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-100">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div className="space-y-2">
+            <p className="font-semibold">{t('outdated.title')}</p>
+            <p>{node.has_config ? t('outdated.body') : t('outdated.noKey')}</p>
+            {actions.includes('download') && (
+              <Button
+                size="sm"
+                loading={downloadConfig.isPending}
+                onClick={() => downloadConfig.mutate({ id: node.id, name: node.name })}
+                className="flex items-center gap-2"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {t('detail.actions.download')}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Status & Expiration Card */}
         <Card>
           <div className="flex items-center gap-2 mb-4">
             <Clock className="w-5 h-5 text-primary-500" />
-            <h3 className="text-lg font-semibold">Status & Expiration</h3>
+            <h3 className="text-lg font-semibold">{t('detail.statusExpiration')}</h3>
           </div>
 
           <div className="space-y-4">
             <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-              <span className="text-gray-600 dark:text-gray-300">Connection Status</span>
+              <span className="text-gray-600 dark:text-gray-300">
+                {t('detail.connectionStatus')}
+              </span>
               <div className="flex items-center gap-2">
                 <div
                   className={`w-3 h-3 rounded-full ${node.status === 'online' ? 'bg-green-500 animate-pulse' : node.status === 'expired' ? 'bg-red-500' : 'bg-gray-400'}`}
                 ></div>
-                <span className="font-medium capitalize">{node.status}</span>
+                <span className="font-medium capitalize">
+                  {t(`common:status.${node.status}`, { defaultValue: node.status })}
+                </span>
               </div>
             </div>
 
-            <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg text-xs text-blue-700 dark:text-blue-300">
-              If node is not connecting, try: Edit → Disabled → Save, then Edit → Active → Save.
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg text-xs text-blue-700 dark:text-blue-300">
+              <span className="flex-1 min-w-[12rem]">
+                {actions.includes('sync')
+                  ? t('detail.reconnectHint')
+                  : t('detail.reconnectHintViewer')}
+              </span>
+              {actions.includes('sync') && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={syncPeers.isPending}
+                  onClick={() => syncPeers.mutate(node.network_id)}
+                  className="flex items-center gap-2"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  {t('detail.actions.sync')}
+                </Button>
+              )}
+              {syncPeers.data && (
+                <p className="w-full">
+                  {t('detail.syncResult', {
+                    added: syncPeers.data.added,
+                    skipped: syncPeers.data.skipped,
+                  })}
+                  {(syncPeers.data.errors ?? []).length > 0 && (
+                    <span className="block text-red-600 dark:text-red-400">
+                      {(syncPeers.data.errors ?? []).join('; ')}
+                    </span>
+                  )}
+                </p>
+              )}
             </div>
 
             <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-              <span className="text-gray-600 dark:text-gray-300">Expiration</span>
+              <span className="text-gray-600 dark:text-gray-300">{t('fields.expiration')}</span>
               <div className="text-right">
                 <div
                   className={`font-bold ${node.status === 'expired' ? 'text-red-500' : 'text-gray-900 dark:text-white'}`}
                 >
                   {node.expires_at && node.expires_at !== '0001-01-01T00:00:00Z'
-                    ? new Date(node.expires_at).toLocaleString('az-AZ')
-                    : 'Unlimited (Forever)'}
+                    ? formatDateTime(node.expires_at)
+                    : t('detail.unlimited')}
                 </div>
                 {node.expires_at &&
                   node.expires_at !== '0001-01-01T00:00:00Z' &&
                   node.status !== 'expired' && (
                     <span className="text-xs text-gray-500">
-                      Expires {formatDistanceToNow(new Date(node.expires_at), { addSuffix: true })}
+                      {t('detail.expiresIn', {
+                        time: formatDistanceToNow(new Date(node.expires_at), {
+                          addSuffix: true,
+                          locale: dateFnsLocale(),
+                        }),
+                      })}
                     </span>
                   )}
               </div>
             </div>
 
             <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-              <span className="text-gray-600 dark:text-gray-300">Last Seen</span>
+              <span className="text-gray-600 dark:text-gray-300">{t('fields.lastSeen')}</span>
               <span className="font-mono">
                 {node.last_seen && node.last_seen !== '0001-01-01T00:00:00Z'
-                  ? formatDistanceToNow(new Date(node.last_seen), { addSuffix: true })
-                  : 'Never'}
+                  ? formatDistanceToNow(new Date(node.last_seen), {
+                      addSuffix: true,
+                      locale: dateFnsLocale(),
+                    })
+                  : t('fields.never')}
               </span>
             </div>
           </div>
@@ -589,18 +871,22 @@ export const NodeDetailPage: React.FC = () => {
         <Card>
           <div className="flex items-center gap-2 mb-4">
             <Activity className="w-5 h-5 text-blue-500" />
-            <h3 className="text-lg font-semibold">Network Activity</h3>
+            <h3 className="text-lg font-semibold">{t('detail.networkActivity')}</h3>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-900/30 text-center">
-              <div className="text-sm text-blue-600 dark:text-blue-400 mb-1">Download (Rx)</div>
+              <div className="text-sm text-blue-600 dark:text-blue-400 mb-1">
+                {t('fields.downloadRx')}
+              </div>
               <div className="text-2xl font-bold text-gray-900 dark:text-white">
                 {formatBytes(node.transfer_rx)}
               </div>
             </div>
             <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-xl border border-green-100 dark:border-green-900/30 text-center">
-              <div className="text-sm text-green-600 dark:text-green-400 mb-1">Upload (Tx)</div>
+              <div className="text-sm text-green-600 dark:text-green-400 mb-1">
+                {t('fields.uploadTx')}
+              </div>
               <div className="text-2xl font-bold text-gray-900 dark:text-white">
                 {formatBytes(node.transfer_tx)}
               </div>
@@ -609,38 +895,98 @@ export const NodeDetailPage: React.FC = () => {
 
           <div className="mt-4 space-y-2">
             <div className="flex justify-between text-sm py-2 border-b dark:border-gray-700">
-              <span className="text-gray-500">Virtual IP</span>
+              <span className="text-gray-500">{t('fields.virtualIp')}</span>
               <code className="font-mono">{node.virtual_ip}</code>
             </div>
             <div className="flex justify-between text-sm py-2 border-b dark:border-gray-700">
-              <span className="text-gray-500">Public Endpoint</span>
-              <code className="font-mono">{node.public_ip || 'Unknown'}</code>
+              <span className="text-gray-500">{t('detail.publicEndpoint')}</span>
+              <code className="font-mono">{node.public_ip || t('common:status.unknown')}</code>
             </div>
+            <NodeTunnel node={node} />
+            <div className="flex justify-between gap-3 text-sm py-2 border-b dark:border-gray-700">
+              <span className="text-gray-500">{t('list.columns.labels')}</span>
+              <span className="flex flex-wrap justify-end gap-1">
+                {Object.keys(node.labels ?? {}).length === 0
+                  ? '—'
+                  : Object.entries(node.labels ?? {}).map(([key, value]) => (
+                      <Badge key={key} size="sm">
+                        {key}={value}
+                      </Badge>
+                    ))}
+              </span>
+            </div>
+            <div className="flex justify-between text-sm py-2 border-b dark:border-gray-700">
+              <span className="text-gray-500">{t('detail.limitProfile')}</span>
+              <span>
+                {limitProfile
+                  ? limitGroup
+                    ? t('detail.limitViaGroup', {
+                        profile: limitProfile.name,
+                        group: limitGroup.name,
+                      })
+                    : limitProfile.name
+                  : t('detail.noLimit')}
+                {limitProfile && limits && !limits.enforcing && (
+                  <span className="ml-1 text-amber-600">{t('detail.limitNotEnforced')}</span>
+                )}
+              </span>
+            </div>
+            {quotaUsage && (
+              <div className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="text-gray-500">{t('quota.title')}</span>
+                <div className="flex items-center gap-2">
+                  <QuotaBar usage={quotaUsage} enforcing={limits?.enforcing ?? true} />
+                  {canEdit && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      loading={resetQuota.isPending}
+                      onClick={() => {
+                        if (confirm(t('quota.resetConfirm'))) resetQuota.mutate(id || '')
+                      }}
+                    >
+                      {t('quota.reset')}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </Card>
+
+        {/* Traffic History Card (P8) */}
+        <div className="lg:col-span-2">
+          <TrafficHistoryCard nodeId={id || ''} />
+        </div>
 
         {/* System Info Card */}
         <Card className="lg:col-span-2">
           <div className="flex items-center gap-2 mb-4">
             <Laptop className="w-5 h-5 text-purple-500" />
-            <h3 className="text-lg font-semibold">Device & System</h3>
+            <h3 className="text-lg font-semibold">{t('detail.deviceSystem')}</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-              <dt className="text-sm text-gray-500">Operating System</dt>
-              <dd className="mt-1 font-medium">{node.node_info?.os || 'Unknown'}</dd>
+              <dt className="text-sm text-gray-500">{t('fields.operatingSystem')}</dt>
+              <dd className="mt-1 font-medium">
+                {node.node_info?.os || t('common:status.unknown')}
+              </dd>
             </div>
             <div>
-              <dt className="text-sm text-gray-500">Hostname</dt>
-              <dd className="mt-1 font-medium">{node.node_info?.hostname || 'Unknown'}</dd>
+              <dt className="text-sm text-gray-500">{t('fields.hostname')}</dt>
+              <dd className="mt-1 font-medium">
+                {node.node_info?.hostname || t('common:status.unknown')}
+              </dd>
             </div>
             <div>
-              <dt className="text-sm text-gray-500">Architecture</dt>
-              <dd className="mt-1 font-medium">{node.node_info?.arch || 'Unknown'}</dd>
+              <dt className="text-sm text-gray-500">{t('fields.architecture')}</dt>
+              <dd className="mt-1 font-medium">
+                {node.node_info?.arch || t('common:status.unknown')}
+              </dd>
             </div>
             <div className="col-span-full">
-              <dt className="text-sm text-gray-500">Public Key</dt>
+              <dt className="text-sm text-gray-500">{t('fields.publicKey')}</dt>
               <dd className="mt-1 flex items-center gap-2">
                 <code className="bg-gray-100 dark:bg-gray-700 px-3 py-2 rounded-lg text-sm flex-1 font-mono break-all">
                   {node.public_key}
@@ -649,7 +995,7 @@ export const NodeDetailPage: React.FC = () => {
                   type="button"
                   onClick={() => copyToClipboard(node.public_key)}
                   className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-                  title="Copy Public Key"
+                  title={t('detail.copyPublicKey')}
                 >
                   {copied ? (
                     <CheckCircle className="w-5 h-5 text-green-500" />
@@ -662,6 +1008,14 @@ export const NodeDetailPage: React.FC = () => {
           </div>
         </Card>
       </div>
+
+      <ServerConfigModal
+        isOpen={configTab !== null}
+        onClose={() => setConfigTab(null)}
+        nodeId={node.id}
+        nodeName={node.name}
+        initialTab={configTab ?? 'general'}
+      />
 
       <EditNodeModal
         isOpen={showEditModal}

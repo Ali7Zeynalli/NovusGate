@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_credentials",
+      "message": "invalid credentials"
+    }
+  },
+  "content_type": "application/json",
+  "status": 401
+}

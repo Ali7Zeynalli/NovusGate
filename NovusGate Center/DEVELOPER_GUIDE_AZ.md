@@ -18,12 +18,17 @@
 ### Fayl Strukturu
 ```
 NovusGate Center/
-├── server.js              # Əsas backend - API endpointləri və install skriptləri
+├── server.js              # Əsas backend - API endpointləri
+├── lib/                   # scripts.js scripts/*.sh-i doldurur; ssh, jobs, store, run, join, archive
+├── scripts/               # Serverdə işləyən bash (install, reinstall, update, uninstall, migrate,
+│                          #   preflight, helpers); @@NAME@@ yerlərini lib/scripts.js doldurur
+├── test/                  # node --test test/
 ├── log_service.js         # Docker log streaming xidməti
 ├── public/
 │   └── index.html         # Tək səhifəli frontend tətbiqi
 ├── data/
-│   └── servers.json       # Saxlanılan server məlumatları
+│   ├── servers.json       # Saxlanılan server məlumatları
+│   └── jobs/<server>/     # Hər işin tam çıxışı (maskasız: parollar var)
 ├── Dockerfile             # Konteyner tərifi
 ├── docker-compose.yml     # Orkestrasiya konfiqurasiyası
 ├── package.json           # Node.js asılılıqları

@@ -1,0 +1,24 @@
+{
+  "body": {
+    "config_outdated": true,
+    "created_at": "<time>",
+    "endpoints": null,
+    "has_config": true,
+    "id": "<uuid-1>",
+    "labels": {},
+    "last_seen": "<time>",
+    "name": "contract-node",
+    "network_id": "<uuid-2>",
+    "node_info": {
+      "arch": "",
+      "hostname": "",
+      "os": ""
+    },
+    "public_key": "<key>",
+    "status": "online",
+    "tunnel_override": "",
+    "virtual_ip": "10.66.0.3"
+  },
+  "content_type": "application/json",
+  "status": 200
+}

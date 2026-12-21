@@ -1,0 +1,32 @@
+{
+  "search": {
+    "what": "Aşağıdakı siyahını şəbəkə adına, ünvan aralığına (CIDR) və ya interfeys adına (wg0, wg1…) görə süzür.",
+    "who": "Çox şəbəkə arasında birini axtaran hər kəs.",
+    "effect": "Yalnız bu səhifədə görünəni dəyişir; serverdə heç nə saxlanmır və dəyişmir."
+  },
+  "name": {
+    "what": "Yeni VPN şəbəkəsinin adı. Şəbəkə seçicisində, topologiyada və firewall qaydalarında görünür.",
+    "who": "Cihaz qrupları üçün ayrı şəbəkələr saxlayan operatorlar (məsələn ofis, serverlər, işçilər).",
+    "effect": "Unikal olmalıdır. Sonradan dəyişdirilə bilmir: dəyişmək üçün şəbəkəni silib yenidən yaratmaq lazımdır."
+  },
+  "cidr": {
+    "what": "Şəbəkənin ünvan aralığı — ünvan hovuzunun (Tənzimləmələr) içində bir /24. Boş qalsa, server növbəti boşunu seçir. İlk ünvanı hub götürür; cihazlar üçüncüdən başlayır.",
+    "who": "Hər şəbəkə üçün lazımdır: cihazlarının hansı ünvanları işlədəcəyini müəyyən edir.",
+    "effect": "Başqa şəbəkə ilə üst-üstə düşə bilməz və sonradan dəyişdirilmir. Cihaz konfiqləri bütün hovuzu marşrutlayır, ona görə hovuzun içində yeni şəbəkə heç bir cihazda yeni konfiq tələb etmir. Serverdə yeni WireGuard interfeysi (wg1, wg2…) wg0-ın 51820 portundan sonrakı ilk boş UDP portu ilə yaranır; bu port internetdən əlçatan olmalıdır."
+  },
+  "clientDns": {
+    "what": "Bu şəbəkənin cihazlarının adları həll etdiyi DNS serverləri: vergüllə ayrılmış ən çox 3 IPv4 ünvanı. Cihaz konfiqləri DNS kimi hubun bu şəbəkədəki ünvanını (məsələn 10.10.0.1) göstərir; hub sorğuları buradakı serverlərə ötürür.",
+    "who": "Cihazları adları müəyyən serverdən (məsələn VPN üzərindən çatılan daxili DNS-dən) həll etməli olan şəbəkələr.",
+    "effect": "Boş olanda tam tunel cihazları 1.1.1.1-ə (hub vasitəsilə) gedir, split tunel cihazları öz DNS-lərini saxlayır. Serverləri dəyişmək cihaz konfiqini dəyişmir — hub dərhal yeni serverlərə ötürür. Yalnız boş ↔ dolu keçidi (split tuneldə DNS sətrinin yaranması və ya itməsi) konfiqi bir dəfə köhnəldir."
+  },
+  "tunnelMode": {
+    "what": "Bu şəbəkənin cihazları serverdən nəyi keçirir: VPN (split) yalnız VPN şəbəkələrinə gedən trafiki, tam tunel isə bütün internet trafikini keçirir, yəni server onların internetə çıxış yolu olur.",
+    "who": "Əksər şəbəkələr üçün split uyğundur. Tam tunel serverdən internetə çıxmalı olan cihazlar üçündür, məsələn ictimai Wi-Fi-da və ya serverin IP ünvanı ilə görünmək üçün.",
+    "effect": "Öz rejimi olmayan bütün cihazlara aiddir. Cihazlar yalnız konfiqurasiyası yenidən yükləndikdən sonra keçir. Tam tunel serverin trafikini artırır; admin tələb edir, Admin VPN-də isə nftables mühərriki."
+  },
+  "owner": {
+    "what": "Bu şəbəkənin sahibi olan istifadəçi. Şəbəkəni kim yaradırsa, sahibi o olur.",
+    "who": "Şəbəkəni rolu yalnız öz şəbəkələrini göstərən istifadəçiyə verən və ya geri alan adminlər.",
+    "effect": "Yeni sahib şəbəkəni (cihazları və konfiqləri ilə) dərhal görür və idarə edir; rolu yalnız öz şəbəkələrini göstərən əvvəlki sahib onu artıq görmür. Digər rollara təsiri yoxdur."
+  }
+}

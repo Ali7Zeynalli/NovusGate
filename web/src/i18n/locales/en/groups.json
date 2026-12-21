@@ -1,0 +1,21 @@
+{
+  "title": "Device groups",
+  "description": "Named sets of devices, from any network, that VPN rules can use as a source or destination.",
+  "add": "New group",
+  "addTitle": "New group",
+  "editTitle": "Edit group",
+  "name": "Name",
+  "descriptionLabel": "Description (optional)",
+  "loadError": "Failed to load the groups",
+  "empty": "No groups yet",
+  "emptyHint": "Create a group, add devices to it, then use it in a VPN rule.",
+  "noMembers": "No members",
+  "members": "Members",
+  "membersTitle": "Members of {{name}}",
+  "membersHint": "Saving re-applies the VPN rules that use this group.",
+  "selectNetwork": "Select a network…",
+  "noNodes": "This network has no devices.",
+  "selected_one": "{{count}} device selected",
+  "selected_other": "{{count}} devices selected",
+  "deleteConfirm": "Delete group {{name}}? A group used by a VPN rule cannot be deleted."
+}

@@ -1,0 +1,11 @@
+# Shell scripts run on Linux; CRLF breaks bash.
+*.sh text eol=lf
+# nft rulesets are compared byte for byte by golden tests.
+*.nft text eol=lf
+# gofmt checks in scripts/test-in-docker.sh fail on CRLF checkouts.
+*.go text eol=lf
+# Contract snapshots, OpenAPI and nft goldens are compared byte for byte;
+# a CRLF checkout on Windows would make every golden test fail.
+server/**/testdata/** text eol=lf
+# Generated from the OpenAPI document; tests/openapi.test.mjs compares it byte for byte.
+web/src/api/openapi.d.ts text eol=lf

@@ -1,5 +1,8 @@
 import { clsx } from 'clsx'
 import type React from 'react'
+import { useEffect, useId } from 'react'
+import { useTranslation } from 'react-i18next'
+import { HelpTip } from './HelpTip'
 
 // Button component
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -48,7 +51,12 @@ export const Button: React.FC<ButtonProps> = ({
       {...props}
     >
       {loading && (
-        <svg className="animate-spin -ml-1 mr-2 h-4 w-4\" fill="none" viewBox="0 0 24 24">
+        <svg
+          aria-hidden="true"
+          className="animate-spin -ml-1 mr-2 h-4 w-4"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
           <circle
             className="opacity-25"
             cx="12"
@@ -85,19 +93,23 @@ export const Card: React.FC<CardProps> = ({ children, className, padding = 'md',
     lg: 'p-6',
   }
 
-  return (
-    <div
-      className={clsx(
-        'bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700',
-        paddings[padding],
-        onClick && 'cursor-pointer',
-        className
-      )}
-      onClick={onClick}
-    >
-      {children}
-    </div>
+  const classes = clsx(
+    'bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700',
+    paddings[padding],
+    onClick && 'cursor-pointer',
+    className
   )
+
+  // A clickable card is a real button so it is keyboard reachable.
+  if (onClick) {
+    return (
+      <button type="button" className={clsx('block w-full text-left', classes)} onClick={onClick}>
+        {children}
+      </button>
+    )
+  }
+
+  return <div className={classes}>{children}</div>
 }
 
 // Badge component
@@ -141,6 +153,7 @@ interface StatusIndicatorProps {
 }
 
 export const StatusIndicator: React.FC<StatusIndicatorProps> = ({ status, showLabel = true }) => {
+  const { t } = useTranslation('common')
   const colors = {
     online: 'bg-green-500',
     healthy: 'bg-green-500',
@@ -152,13 +165,13 @@ export const StatusIndicator: React.FC<StatusIndicatorProps> = ({ status, showLa
   }
 
   const labels = {
-    online: 'Online',
-    healthy: 'Healthy',
-    offline: 'Offline',
-    pending: 'Pending',
-    unhealthy: 'Unhealthy',
-    expired: 'Expired',
-    unknown: 'Unknown',
+    online: t('status.online'),
+    healthy: t('status.healthy'),
+    offline: t('status.offline'),
+    pending: t('status.pending'),
+    unhealthy: t('status.unhealthy'),
+    expired: t('status.expired'),
+    unknown: t('status.unknown'),
   }
 
   return (
@@ -176,17 +189,37 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string
   error?: string
   helperText?: string
+  help?: string // HelpTip key "namespace:path" (tests/helpTips.test.mjs)
 }
 
-export const Input: React.FC<InputProps> = ({ label, error, helperText, className, ...props }) => {
+export const Input: React.FC<InputProps> = ({
+  label,
+  error,
+  helperText,
+  help,
+  className,
+  id,
+  ...props
+}) => {
+  const autoId = useId()
+  const inputId = id ?? autoId
   return (
     <div className="space-y-1">
-      {label && (
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-          {label}
-        </label>
+      {(label || help) && (
+        <div className="flex items-center">
+          {label && (
+            <label
+              htmlFor={inputId}
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              {label}
+            </label>
+          )}
+          {help && <HelpTip k={help} />}
+        </div>
       )}
       <input
+        id={inputId}
         className={clsx(
           'block w-full rounded-lg border px-3 py-2 text-sm',
           'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
@@ -207,17 +240,37 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string
   error?: string
   options: { value: string; label: string }[]
+  help?: string // HelpTip key "namespace:path"
 }
 
-export const Select: React.FC<SelectProps> = ({ label, error, options, className, ...props }) => {
+export const Select: React.FC<SelectProps> = ({
+  label,
+  error,
+  options,
+  help,
+  className,
+  id,
+  ...props
+}) => {
+  const autoId = useId()
+  const selectId = id ?? autoId
   return (
     <div className="space-y-1">
-      {label && (
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-          {label}
-        </label>
+      {(label || help) && (
+        <div className="flex items-center">
+          {label && (
+            <label
+              htmlFor={selectId}
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              {label}
+            </label>
+          )}
+          {help && <HelpTip k={help} />}
+        </div>
       )}
       <select
+        id={selectId}
         className={clsx(
           'block w-full rounded-lg border px-3 py-2 text-sm',
           'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
@@ -248,6 +301,17 @@ interface ModalProps {
 }
 
 export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 'md' }) => {
+  const { t } = useTranslation('common')
+  const titleId = useId()
+  // Escape closes the dialog, as the backdrop click does.
+  useEffect(() => {
+    if (!isOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOpen, onClose])
   if (!isOpen) return null
 
   const sizes = {
@@ -260,20 +324,39 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
       <div className="flex min-h-screen items-center justify-center p-4">
-        <div className="fixed inset-0 bg-black/50\" onClick={onClose} />
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          className="fixed inset-0 bg-black/50"
+          onClick={onClose}
+        />
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
           className={clsx(
             'relative w-full bg-white dark:bg-gray-800 rounded-xl shadow-xl',
             sizes[size]
           )}
         >
           <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h3>
+            <h3 id={titleId} className="text-lg font-semibold text-gray-900 dark:text-white">
+              {title}
+            </h3>
             <button
+              type="button"
               onClick={onClose}
+              aria-label={t('actions.close')}
               className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                aria-hidden="true"
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -310,13 +393,19 @@ export function Table<T extends { id: string }>({
   columns,
   data,
   onRowClick,
-  emptyMessage = 'No data available',
+  emptyMessage,
   loading = false,
 }: TableProps<T>) {
+  const { t } = useTranslation('common')
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <svg className="animate-spin h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24">
+        <svg
+          aria-hidden="true"
+          className="animate-spin h-8 w-8 text-blue-600"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
           <circle
             className="opacity-25"
             cx="12"
@@ -336,7 +425,11 @@ export function Table<T extends { id: string }>({
   }
 
   if (data.length === 0) {
-    return <div className="text-center py-12 text-gray-500 dark:text-gray-400">{emptyMessage}</div>
+    return (
+      <div className="text-center py-12 text-gray-500 dark:text-gray-400">
+        {emptyMessage ?? t('state.noData')}
+      </div>
+    )
   }
 
   return (
@@ -374,7 +467,9 @@ export function Table<T extends { id: string }>({
                     column.className
                   )}
                 >
-                  {column.render ? column.render(item) : String((item as any)[column.key] ?? '')}
+                  {column.render
+                    ? column.render(item)
+                    : String(Reflect.get(item, column.key) ?? '')}
                 </td>
               ))}
             </tr>
