@@ -1,0 +1,22 @@
+---
+name: real-systemd-test-stand
+description: "How to get a container with real systemd (timers, reload) and real sshd for testing Center scripts on this machine"
+metadata:
+  node_type: memory
+  type: reference
+  originSessionId: bcc9961e-b715-4fc5-be7f-1bd4410e52b1
+  modified: 2026-12-24T15:37:05.836Z
+---
+
+For scripts that need real systemd (systemd-run timers, `systemctl reload`, journald for fail2ban) a plain container is not enough. This works on this machine (WSL2 docker, cgroup v2), no Dockerfile needed:
+
+```
+docker run -d --rm --name <n> --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock \
+  -v <scratch>:/m:ro <debian:12|ubuntu:22.04|ubuntu:24.04> bash /m/init.sh
+```
+
+`init.sh` installs `systemd systemd-sysv openssh-server sudo python3 iproute2` with apt and ends with `exec /lib/systemd/systemd`, so systemd becomes PID 1. Wait until `systemctl is-active ssh` says active (about a minute). The Center runs in a `node:22` container on the default bridge and reaches the stand by its container IP.
+
+Used on 2026-12-24 for SSH access (`scripts/ssh-access.sh`): results in `docs/runbooks/ssh-access.md`.
+
+**How to apply:** `--rm` plus `docker stop` cleans up without a removal command (see [[bash-safety-check-heredoc-removals]]). Scenario scripts go into files, not into `docker exec ... bash -c '...$(...)'` (see [[wsl-docker-shim-dollar-expansion]]): the shim expands `$` on the WSL host, and a command that looked like it ran in the container reported the host instead. With `MSYS_NO_PATHCONV=1` exported, `python /c/...` no longer finds its script: export it only for the docker calls.

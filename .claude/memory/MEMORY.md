@@ -4,3 +4,5 @@
 - [Min host Ubuntu 22.04](min-host-ubuntu-2204.md) — no old servers; preflight requires Ubuntu 22.04+ / Debian 12+
 - [Help "?" on every input, page and tab](help-tip-every-input.md) — fields: what / who / effect; pages and tabs: purpose / does / rules / how; en+az
 - [Network tunnel mode + UX bar](network-tunnel-mode-and-ux-standard.md) — split/full chosen per network, nodes inherit; nft toggle in panel; professional, self-explaining UI
+- [Bash safety check and heredocs](bash-safety-check-heredoc-removals.md) — a heredoc with removal lines gets the whole command denied; use fresh --rm containers per scenario
+- [Real systemd test stand](real-systemd-test-stand.md) — privileged container with systemd as PID 1 + real sshd; how to start it and what trips it
