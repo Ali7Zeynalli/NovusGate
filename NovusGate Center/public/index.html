@@ -777,6 +777,28 @@
     .host-setup-row label { display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; }
     .host-setup-row input[type="checkbox"] { width: auto; margin: 0; flex-shrink: 0; }
     .host-setup-row .badge { white-space: nowrap; flex-shrink: 0; }
+    /* SSH access: the state of a line and its button, on the right */
+    .ssh-access-value { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .ssh-access-btn { padding: 4px 12px; font-size: 0.8rem; white-space: nowrap; flex-shrink: 0; margin-right: 0; }
+    /* .btn sets display, which would show a hidden button */
+    .ssh-access-btn[hidden] { display: none; }
+    .ssh-access-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ssh-access-key {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .ssh-access-key > span:first-child { min-width: 0; }
+    .ssh-access-key code { display: block; font-size: 0.72rem; color: var(--text-muted); word-break: break-all; }
+    .ssh-access-key .badge { margin-left: 6px; white-space: nowrap; }
+    @media (max-width: 600px) {
+      .host-setup-row:has(.ssh-access-value) { flex-direction: column; align-items: flex-start; }
+    }
     .help-tip-panel > span { display: block; }
     .help-tip-panel > span + span { margin-top: 6px; }
     .help-tip-panel b { color: var(--accent); font-weight: 600; }
@@ -1191,6 +1213,51 @@
     </div>
   </div>
 
+  <!-- SSH access: password login, the Center's own key, the keys of its account -->
+  <div class="modal" id="sshAccessModal">
+    <div class="modal-content" style="max-width: 760px;">
+      <h2 class="modal-title" style="margin-bottom: 12px;">🔐 SSH access <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What this is for:</b> Deciding how people get into this server over SSH: with passwords, which can be guessed, or only with keys.</span><span><b>What it does:</b> The check reads the SSH settings of the server and the keys of the account the Center logs in with, and asks the server from outside which login methods it offers. Nothing changes until you press a button.</span><span><b>Rules:</b> The Center never cuts its own way in. Password login can be turned off only after the Center logs in with a key; the change is kept only after a new login worked; otherwise the old settings come back by themselves. One job runs on a server at a time.</span><span><b>How to use it:</b> First switch the Center to a key. Then add the key of everyone else who has to get in. Then turn password login off.</span></span></h2>
+      <p class="vault-text">How people get into this server over SSH. The check changes nothing; a change is kept only after the Center logged in again.</p>
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
+        <div class="host-setup-row">
+          <span>How the Center logs in <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> What the Center shows this server to get in: the saved password, or a key. A password is sent to the server at every login; the secret half of a key never leaves the Center.</span><span><b>Who needs it:</b> Everyone who wants to turn password login off: the Center needs a key first, or it would lock itself out.</span><span><b>If you change it:</b> Switch to a key: the Center makes a key of its own, adds its public half to the keys below, logs in once more with nothing but that key and uses it from then on. The secret half is kept in the Center&#x27;s vault, encrypted like the passwords. The saved password stays in the vault and is not used anymore. If the server does not let the key in, the key is taken out again and nothing changes.</span></span></span>
+          <span class="ssh-access-value">
+            <span class="badge badge-info" id="sshAccessCenter">not checked</span>
+            <button type="button" class="btn btn-info ssh-access-btn" id="sshAccessCenterKey" onclick="runSshAccess('center-key')" hidden>Switch to a key</button>
+          </span>
+        </div>
+        <div class="host-setup-row">
+          <span>Password login <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> Whether this server lets someone in who types the password of an account. Passwords can be guessed, and bots try them on every server on the internet all day.</span><span><b>Who needs it:</b> Every server that is reachable from the internet is safer with it off. Leave it on only while someone has to log in from a computer that has no key.</span><span><b>If you change it:</b> Turn off writes one settings file (/etc/ssh/sshd_config.d/00-novusgate.conf) and makes the SSH service read it; open sessions stay. The Center then logs in again with its key and asks the server which login methods it still offers. Only when both work is the change kept; otherwise the old settings come back, within 5 minutes by themselves even when the Center is gone. From then on every account of this server needs a key: whoever logs in with a password today cannot get in anymore. The console at your provider still takes the password. Allow again removes that file.</span></span></span>
+          <span class="ssh-access-value">
+            <span class="badge badge-info" id="sshAccessPassword">not checked</span>
+            <button type="button" class="btn btn-primary ssh-access-btn" id="sshAccessPasswordOff" onclick="runSshAccess('password-off')" hidden>Turn off</button>
+            <button type="button" class="btn ssh-access-btn" id="sshAccessPasswordOn" onclick="runSshAccess('password-on')" hidden>Allow again</button>
+          </span>
+        </div>
+        <div class="host-setup-row">
+          <span>root login <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> Whether the root account itself may log in over SSH: with a password, with a key only, or not at all.</span><span><b>Who needs it:</b> This line only shows it, so you know what turning password login off means for root.</span><span><b>If you change it:</b> Nothing is changed here. With password login off, root gets in with a key only, like every other account.</span></span></span>
+          <span class="badge badge-info" id="sshAccessRoot">not checked</span>
+        </div>
+      </div>
+      <p class="vault-text" id="sshAccessNotes" style="font-size: 0.8rem; margin-bottom: 8px;"></p>
+      <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 6px;">Keys of <span id="sshAccessUser"></span> <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The public keys that may log in as this account (its authorized_keys file). Each line is one key: its name (the comment at the end of the key), its type and its fingerprint.</span><span><b>Who needs it:</b> Everyone who logs in to this server with a key. Give each person and each computer a key of their own: then one can be taken away without touching the others.</span><span><b>If you change it:</b> Remove takes a key out: whoever holds it cannot log in anymore, open sessions stay. The file as it was is kept beside it (authorized_keys.novusgate.bak). The Center&#x27;s own key cannot be removed here, and the last key cannot be removed while password login is off. A key marked limited has options in front of it that restrict what it may do.</span></span></div>
+      <div id="sshAccessKeys" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;"></div>
+      <div class="form-group" style="margin-bottom: 8px;">
+        <label for="sshAccessNewKey">Add a public key <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The public half of someone&#x27;s SSH key: one line that starts with the key type, like ssh-ed25519. On their computer it is the file that ends in .pub, for example ~/.ssh/id_ed25519.pub.</span><span><b>Who needs it:</b> When one more person or computer has to log in to this server as this account.</span><span><b>If you change it:</b> Add writes the line to the account&#x27;s key file; its holder can log in at once. Never paste a private key (the file without .pub): the Center refuses it.</span></span></label>
+        <div style="display: flex; gap: 8px; align-items: flex-start;">
+          <textarea id="sshAccessNewKey" rows="2" spellcheck="false" placeholder="ssh-ed25519 AAAA... name@computer" style="font-family: monospace; font-size: 0.8rem;" oninput="renderSshAccess()"></textarea>
+          <button type="button" class="btn btn-info ssh-access-btn" id="sshAccessAddKey" onclick="runSshAccess('add-key')" disabled>Add</button>
+        </div>
+      </div>
+      <p class="vault-text" id="sshAccessChecked" style="font-size: 0.8rem; margin-bottom: 8px;"></p>
+      <pre id="sshAccessLog" class="output-log" style="display: none; max-height: 140px; overflow-y: auto; white-space: pre-wrap;"></pre>
+      <div class="modal-actions" style="margin-top: 16px; padding-top: 12px;">
+        <button type="button" class="btn" onclick="closeModal('sshAccessModal')">Close</button>
+        <button type="button" class="btn btn-info" id="sshAccessCheck" onclick="runSshAccess('check')">Check again</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Change the master password -->
   <div class="modal" id="masterPasswordModal">
     <div class="modal-content">
@@ -1334,13 +1401,14 @@
         'prune_volumes': '💾',
         'join-vpn': '🔐',
         'firewall-engine': '🧱',
-        'host-setup': '🧩'
+        'host-setup': '🧩',
+        'ssh-access': '🔐'
       };
       return icons[action] || '📌';
     }
     
     // Helper function to get action name
-    function getActionName(action) {
+    function getActionName(action, entry) {
       const names = {
         'install': 'Installation',
         'reinstall': 'Reinstallation',
@@ -1356,8 +1424,18 @@
         'prune_volumes': 'Volume cleanup',
         'join-vpn': 'VPN joined',
         'firewall-engine': 'Firewall engine: nftables',
-        'host-setup': 'Server setup'
+        'host-setup': 'Server setup',
+        'ssh-access': 'SSH access'
       };
+      // An SSH access line says what was changed.
+      const sshChanges = {
+        'center-key': 'SSH access: Center uses a key',
+        'add-key': 'SSH access: key added',
+        'remove-key': 'SSH access: key removed',
+        'password-off': 'SSH access: passwords off',
+        'password-on': 'SSH access: passwords allowed'
+      };
+      if (action === 'ssh-access' && entry && sshChanges[entry.change]) return sshChanges[entry.change];
       return names[action] || action;
     }
     
@@ -1552,6 +1630,7 @@
         
         // The Server setup window starts from what the last check found.
         hostSetupState = status.hostSetup || null;
+        if (!sshAccessBusy) sshAccessState = status.sshAccess || null;
         renderServerDashboard(status);
         
         // Restore scroll and reset button
@@ -1685,6 +1764,14 @@
                     <button class="btn btn-info" style="padding: 2px 10px; font-size: 0.75rem;" onclick="openHostSetup()">Open…</button>
                   </span>
                 </div>` : ''}
+                <!-- SSH access: what the last check found -->
+                <div style="border-top: 1px solid var(--border); padding-top: 10px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                  <span style="color: var(--text-muted);">🔐 SSH access <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> How people get into this server over SSH: whether passwords are accepted, and whether the Center itself logs in with a password or a key. The value is what the last check found.</span><span><b>Who needs it:</b> Every server that is reachable from the internet: password login is what bots attack all day.</span><span><b>If you change it:</b> Open shows the settings and the keys and asks the server again. Nothing changes until you press a button there.</span></span></span>
+                  <span id="sshAccessValue" style="display: flex; align-items: center; gap: 8px;">
+                    <b>${sshAccessSummary(status.sshAccess)}</b>
+                    <button class="btn btn-info" style="padding: 2px 10px; font-size: 0.75rem;" onclick="openSshAccess()">Open…</button>
+                  </span>
+                </div>
                 <!-- SSH host key: remembered at the first connection -->
                 <div style="border-top: 1px solid var(--border); padding-top: 10px; font-size: 0.8rem;">
                   <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
@@ -1807,7 +1894,7 @@
                   <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px; border-bottom: 1px solid var(--border); font-size: 0.8rem;">
                     <div style="display: flex; align-items: center; gap: 6px;">
                       <span>${getActionIcon(h.action)}</span>
-                      <span>${getActionName(h.action)}</span>
+                      <span>${getActionName(h.action, h)}</span>
                     </div>
                     <span class="badge ${h.success ? 'badge-success' : 'badge-danger'}" style="font-size: 0.65rem; padding: 2px 6px;">${h.success ? '✓' : '✗'}</span>
                   </div>
@@ -2135,6 +2222,200 @@
     function renderHostSetupBusy() {
       for (const part of HOST_SETUP_PARTS) document.getElementById('hostSetup-' + part).disabled = true;
       updateHostSetupButton();
+    }
+
+    // ---- SSH access: password login, the Center's own key and the keys of
+    // the account it logs in with (scripts/ssh-access.sh).
+    // What the selected server reported last (the route's sshAccess).
+    let sshAccessState = null;
+    let sshAccessBusy = false;
+    const SSH_ACCESS_DONE = {
+      check: 'The check is done.',
+      'center-key': 'The Center logs in with its own key now.',
+      'add-key': 'The key is added.',
+      'remove-key': 'The key is removed.',
+      'password-off': 'Password login is off, and the Center got in again with its key.',
+      'password-on': 'Password login is allowed again.'
+    };
+
+    // sshAccessSummary is the short value in the Resources card.
+    function sshAccessSummary(state) {
+      if (!state) return 'not checked yet';
+      return `${state.password ? 'passwords allowed' : 'keys only'} · Center: ${state.centerAuth}`;
+    }
+
+    function sshAccessBadge(id, text, style) {
+      const badge = document.getElementById(id);
+      badge.textContent = text;
+      badge.className = 'badge ' + style;
+    }
+
+    // renderSshAccess shows the last known state; buttons appear only where
+    // a change is possible.
+    function renderSshAccess() {
+      const state = sshAccessState;
+      const show = (id, visible, enabled = true) => {
+        const button = document.getElementById(id);
+        button.hidden = !visible;
+        button.disabled = sshAccessBusy || !enabled;
+      };
+      if (!state) {
+        for (const id of ['sshAccessCenter', 'sshAccessPassword', 'sshAccessRoot']) sshAccessBadge(id, 'not checked', 'badge-info');
+      } else {
+        if (state.centerAuth === 'key') sshAccessBadge('sshAccessCenter', '✓ with a key', 'badge-success');
+        else sshAccessBadge('sshAccessCenter', 'with the password', 'badge-warning');
+        if (state.password) sshAccessBadge('sshAccessPassword', 'allowed', 'badge-warning');
+        else sshAccessBadge('sshAccessPassword', '✓ off', 'badge-success');
+        const rootOpen = state.root === 'yes' && state.password;
+        const rootText = state.root === 'no' ? '✓ not allowed' : rootOpen ? 'password or key' : state.root === 'unknown' ? 'unknown' : '✓ key only';
+        sshAccessBadge('sshAccessRoot', rootText, rootOpen ? 'badge-warning' : state.root === 'unknown' ? 'badge-info' : 'badge-success');
+      }
+      show('sshAccessCenterKey', !!state && state.centerAuth === 'password');
+      // Without a key of its own the Center would lock itself out.
+      show('sshAccessPasswordOff', !!state && state.password, !!state && state.centerAuth === 'key');
+      document.getElementById('sshAccessPasswordOff').title = state && state.centerAuth !== 'key' ? 'Switch the Center to a key first' : '';
+      show('sshAccessPasswordOn', !!state && !state.password && state.managed);
+
+      const notes = [];
+      if (state) {
+        if (state.pending) notes.push('A change waits for its confirmation; without one the old settings return by themselves.');
+        if (!state.password && !state.managed) notes.push('Password login was turned off by this server\'s own configuration, not by the Center; it stays as it is.');
+        if (state.kbd) notes.push('Keyboard-interactive login is on in this server\'s own settings: where it asks for the account password, a password still gets someone in.');
+        if (!state.pubkey) notes.push('Key login is off on this server (PubkeyAuthentication no).');
+        notes.push(state.methods ? 'From outside, the server offers these login methods: ' + (state.methods.join(', ') || 'none') + '.' : 'The server was not asked from outside which login methods it offers.');
+      }
+      document.getElementById('sshAccessNotes').textContent = notes.join(' ');
+
+      document.getElementById('sshAccessUser').textContent = selectedServer ? selectedServer.username : '';
+      const list = document.getElementById('sshAccessKeys');
+      list.textContent = '';
+      const keys = state ? state.keys : [];
+      if (keys.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'vault-text';
+        empty.style.cssText = 'font-size: 0.8rem; margin: 0;';
+        empty.textContent = state ? 'This account has no key on the server.' : 'Not checked yet.';
+        list.appendChild(empty);
+      }
+      // A key's comment is whatever someone wrote into the file: it is put
+      // on the page as text only.
+      for (const key of keys) {
+        const row = document.createElement('div');
+        row.className = 'ssh-access-key';
+        const text = document.createElement('span');
+        const name = document.createElement('b');
+        name.textContent = key.comment || '(no name)';
+        text.appendChild(name);
+        text.appendChild(document.createTextNode(` ${key.type} ${key.bits}`));
+        const mark = (label, style) => {
+          const badge = document.createElement('span');
+          badge.className = 'badge ' + style;
+          badge.textContent = label;
+          text.appendChild(badge);
+        };
+        if (key.center) mark('the Center', 'badge-success');
+        if (key.options) mark('limited', 'badge-info');
+        const fingerprint = document.createElement('code');
+        fingerprint.textContent = key.fingerprint;
+        text.appendChild(fingerprint);
+        row.appendChild(text);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn btn-danger ssh-access-btn';
+        remove.textContent = 'Remove';
+        remove.disabled = sshAccessBusy || key.center;
+        if (key.center) remove.title = 'The Center logs in with this key';
+        remove.onclick = () => runSshAccess('remove-key', key);
+        row.appendChild(remove);
+        list.appendChild(row);
+      }
+
+      const newKey = document.getElementById('sshAccessNewKey');
+      newKey.disabled = sshAccessBusy;
+      document.getElementById('sshAccessAddKey').disabled = sshAccessBusy || !newKey.value.trim();
+      document.getElementById('sshAccessCheck').disabled = sshAccessBusy;
+      document.getElementById('sshAccessChecked').textContent = state && state.checkedAt ? 'Last checked: ' + new Date(state.checkedAt).toLocaleString() : '';
+    }
+
+    // openSshAccess shows the last known state and asks the server again.
+    function openSshAccess() {
+      if (!selectedServer) return;
+      const log = document.getElementById('sshAccessLog');
+      log.style.display = 'none';
+      log.textContent = '';
+      document.getElementById('sshAccessNewKey').value = '';
+      renderSshAccess();
+      document.getElementById('sshAccessModal').classList.add('active');
+      runSshAccess('check');
+    }
+
+    // runSshAccess runs one action; the log shows every step as the server
+    // reports it, and the window then shows what the check after it found.
+    async function runSshAccess(action, key) {
+      if (sshAccessBusy || !selectedServer) return;
+      const body = { action };
+      if (action === 'add-key') body.publicKey = document.getElementById('sshAccessNewKey').value;
+      if (action === 'remove-key') {
+        if (!confirm(`Remove this key?\n\n${key.comment || '(no name)'}\n${key.fingerprint}\n\nWhoever holds it cannot log in to this server as ${selectedServer.username} anymore.`)) return;
+        body.fingerprint = key.fingerprint;
+      }
+      if (action === 'password-off' && !confirm('Turn password login off?\n\nEvery account of this server then needs a key: whoever logs in with a password today cannot get in anymore.\n\nThe Center logs in again to make sure its own key works. If it cannot, the old settings come back by themselves.')) return;
+      if (action === 'password-on' && !confirm('Allow password login again?\n\nWhoever knows or guesses the password of an account can log in to this server again.')) return;
+      const log = document.getElementById('sshAccessLog');
+      log.style.display = 'block';
+      log.textContent = '';
+      sshAccessBusy = true;
+      renderSshAccess();
+      let succeeded = false;
+      try {
+        const res = await fetch(`/api/servers/${selectedServer.id}/ssh-access`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          log.textContent = '[ERROR] ' + (err.error || `Request failed (${res.status})`);
+          return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split('\n\n');
+          buffer = events.pop();
+          for (const ev of events) {
+            if (!ev.startsWith('data: ')) continue;
+            const data = JSON.parse(ev.slice(6));
+            if (data.text) log.textContent += data.text;
+            if (data.error) log.textContent += '\n[ERROR] ' + data.error + '\n';
+            if (data.done) {
+              if (data.sshAccess) sshAccessState = data.sshAccess;
+              succeeded = !!data.success;
+              log.textContent += data.success ? '\n✅ ' + SSH_ACCESS_DONE[action] + '\n' : '\n❌ ' + (data.message || 'Failed') + '\n';
+            }
+            log.scrollTop = log.scrollHeight;
+          }
+        }
+      } catch (err) {
+        log.textContent += '\n[ERROR] ' + err.message + '\n';
+      } finally {
+        sshAccessBusy = false;
+        if (succeeded && action === 'add-key') document.getElementById('sshAccessNewKey').value = '';
+        renderSshAccess();
+        // With many keys the window scrolls: the result stays in sight.
+        log.scrollIntoView({ block: 'nearest' });
+      }
+      // The card behind the window shows the new state, and the history
+      // its new line.
+      if (action !== 'check' && selectedServer) {
+        await loadServers();
+        selectedServer = servers.find((s) => s.id === selectedServer.id) || selectedServer;
+      }
+      refreshStatus(true);
     }
 
     async function streamResponse(response, outputElement) {
@@ -3316,6 +3597,7 @@
       closeModal('autoLockModal');
       closeModal('firewallEngineModal');
       closeModal('hostSetupModal');
+      closeModal('sshAccessModal');
       closeModal('addServerModal');
       selectedServer = null;
       servers = [];

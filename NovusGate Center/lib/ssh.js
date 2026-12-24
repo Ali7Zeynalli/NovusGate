@@ -70,6 +70,52 @@ function connect(server, ClientClass = require('ssh2').Client) {
   });
 }
 
+// loginMethods asks a server which login methods it offers for the saved
+// account ("publickey", "password", "keyboard-interactive"...) without
+// trying to log in: the request names no method ("none") and the server
+// answers with its list. No password and no key is sent. OpenSSH logs such
+// a request as a disconnect before login, and fail2ban's sshd jail does not
+// count it as a failed login. The exception: a server that refuses the
+// account itself (AllowUsers and the like) logs that for every connection,
+// and the jail counts each one, so nothing is asked after a refused login
+// (both measured, docs/runbooks/ssh-access.md).
+// It resolves with null when the server gave no list (not reachable,
+// another host key).
+function loginMethods(server, ClientClass = require('ssh2').Client) {
+  return new Promise((resolve) => {
+    const conn = new ClientClass();
+    const config = sshConfig(server);
+    delete config.password;
+    delete config.privateKey;
+    delete config.passphrase;
+    config.readyTimeout = 15000;
+    let asked = false;
+    let methods = null;
+    let answered = false;
+    const answer = () => {
+      if (answered) return;
+      answered = true;
+      resolve(methods);
+    };
+    config.authHandler = (left, _partial, next) => {
+      if (!asked) {
+        asked = true;
+        return next('none');
+      }
+      methods = Array.isArray(left) ? left : null;
+      return next(false); // the list is all that was wanted
+    };
+    // A server that lets "none" in asks for no login at all.
+    conn.on('ready', () => {
+      methods = ['none'];
+      conn.end();
+    });
+    conn.on('error', answer);
+    conn.on('close', answer);
+    conn.connect(config);
+  });
+}
+
 // uploadText writes text to a remote file with the given mode over SFTP.
 function uploadText(conn, remotePath, text, mode) {
   return new Promise((resolve, reject) => {
@@ -84,4 +130,4 @@ function uploadText(conn, remotePath, text, mode) {
   });
 }
 
-module.exports = { sshConfig, sshError, setHostKeyStore, asRoot, ptyWindow, connect, uploadText };
+module.exports = { sshConfig, sshError, setHostKeyStore, asRoot, ptyWindow, connect, loginMethods, uploadText };

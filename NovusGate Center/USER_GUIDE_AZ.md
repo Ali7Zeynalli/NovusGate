@@ -194,6 +194,40 @@ Bilməli olduğunuz:
 - Konteynerdə (LXC, OpenVZ) saat host-a məxsusdur; vaxt sinxronu onda **not possible here** kimi göstərilir.
 - **Uninstall** üçünə də toxunmur.
 
+### 🔐 SSH access
+
+Serverə SSH ilə necə girilir: təxmin edilə bilən parollarla, yoxsa yalnız açarlarla. Serverin səhifəsində **SSH access** sətri son yoxlamanın nəticəsini (məsələn **passwords allowed · Center: password**) və **Open…** düyməsini göstərir.
+
+| | Nədir | Nə edə bilərsiniz |
+|---|---|---|
+| **How the Center logs in** | Center serverə saxlanılmış parolla, yoxsa açarla girir. | **Switch to a key**: Center özünə açar yaradır, onu hesabın açarlarına əlavə edir, yalnız həmin açarla bir dəfə də girir və bundan sonra onu işlədir. Gizli yarısı Center-in seyfində, parollar kimi şifrələnmiş saxlanılır. Server açarı qəbul etməsə, açar geri çıxarılır. |
+| **Password login** | Server hesabın parolunu yazanı içəri buraxırmı. | **Turn off** `/etc/ssh/sshd_config.d/00-novusgate.conf` faylını yazır; **Allow again** onu silir. |
+| **root login** | Parolla, yalnız açarla, yoxsa ümumiyyətlə yox. | Yalnız göstərilir. Parolla giriş bağlı olanda root yalnız açarla girir. |
+| **Keys of the account** | Center-in işlətdiyi hesab kimi girə bilən açıq açarlar (`authorized_keys`). | Açıq açar **Add** edilir (bir sətir, məsələn `ssh-ed25519 AAAA... ad`); **Remove** ilə çıxarılır. |
+
+İşləyən sıra:
+
+1. **Open…** ayarları və açarları oxuyur və serverdən kənardan hansı giriş üsullarını təklif etdiyini soruşur. Heç nə dəyişmir.
+2. **Switch to a key**.
+3. Girməli olan hər kəsin açarını əlavə edin.
+4. Parolla girişi **Turn off** edin.
+
+**Turn off** nə edir:
+
+- Server əvvəlcə taymer qurur: təsdiq gəlməsə, köhnə ayarları 5 dəqiqə ərzində özü geri qoyur — Center əlçatmaz olsa da.
+- Ayar faylı yazılır və SSH xidməti onu oxuyur. Açıq sessiyalar qalır.
+- Center açarı ilə **yenidən** girir və serverdən hələ hansı giriş üsullarını təklif etdiyini soruşur. Dəyişiklik yalnız bu giriş alınanda və parol artıq təklif olunmayanda saxlanılır. Əks halda köhnə ayarlar qayıdır.
+
+Bilməli olduğunuz:
+
+- Bundan sonra serverin **hər hesabına** açar lazımdır: bu gün parolla girən artıq girə bilməyəcək. Provayderinizin konsolu parolu yenə qəbul edir.
+- Center öz girdiyi açarı heç vaxt silmir; parolla giriş bağlı olanda hesabın son açarı da silinmir. **Remove**-dan sonra faylın əvvəlki halı yanında saxlanılır (`authorized_keys.novusgate.bak`).
+- Öz ayarlarınız üstündür. Öz konfiqurasiyanızın bağladığı parol girişinə toxunulmur. Sizin sətiriniz Center-in faylından əvvəl oxunursa, **Turn off** hər şeyi geri qoyur və həmin sətri göstərir.
+- SSH ayarları SSH xidmətinin son oxumasından sonra dəyişibsə (kimsə redaktə edib, yenidən yükləməyib), **Turn off** və **Allow again** imtina edir və faylları göstərir: yenidən yükləmə o dəyişiklikləri də qüvvəyə mindirərdi. Əvvəlcə SSH xidmətini özünüz yenidən yükləyin (`systemctl reload ssh`), hələ də girə bildiyinizə əmin olun, sonra təkrar cəhd edin.
+- Serverin rədd etdiyi giriş bir dəfə sınanır, təkrar-təkrar yox: təkrarlanan rədlər Center-in kompüterini serverin Fail2ban-ında ban etdirir.
+- Öz konfiqurasiyanızda açıq olan keyboard-interactive girişinə toxunulmur; pəncərə bunu deyir.
+- **Uninstall** SSH ayarlarına və açarlara toxunmur.
+
 ### 🗑️ Uninstall
 
 > **Bunu geri qaytarmaq olmur.** Məlumatlar lazım ola bilərsə, əvvəlcə ehtiyat nüsxə yükləyin.

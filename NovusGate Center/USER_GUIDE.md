@@ -192,6 +192,40 @@ What you should know:
 - In a container (LXC, OpenVZ) the clock belongs to the host; time sync is then shown as **not possible here**.
 - **Uninstall** leaves all three as they are.
 
+### 🔐 SSH access
+
+How people get into the server over SSH: with passwords, which can be guessed, or only with keys. The server's page shows **SSH access** with what the last check found (for example **passwords allowed · Center: password**) and **Open…**.
+
+| | What it is | What you can do |
+|---|---|---|
+| **How the Center logs in** | With the saved password, or with a key. | **Switch to a key**: the Center makes a key of its own, adds it to the account's keys, logs in once more with nothing but that key and uses it from then on. The secret half is kept in the Center's vault, encrypted like the passwords. If the server does not let the key in, it is taken out again. |
+| **Password login** | Whether the server lets someone in who types the password of an account. | **Turn off** writes `/etc/ssh/sshd_config.d/00-novusgate.conf`; **Allow again** removes it. |
+| **root login** | With a password, with a key only, or not at all. | Only shown. With password login off, root gets in with a key only. |
+| **Keys of the account** | The public keys that may log in as the account the Center uses (its `authorized_keys`). | **Add** a public key (one line, like `ssh-ed25519 AAAA... name`); **Remove** one. |
+
+The order that works:
+
+1. **Open…** reads the settings and the keys and asks the server from outside which login methods it offers. Nothing is changed.
+2. **Switch to a key**.
+3. Add the key of everyone else who has to get in.
+4. **Turn off** password login.
+
+What **Turn off** does:
+
+- The server arms a timer first: without a confirmation it puts the old settings back by itself within 5 minutes, also when the Center is gone.
+- The settings file is written and the SSH service reads it. Open sessions stay.
+- The Center logs in **again** with its key and asks the server which login methods it still offers. Only when that login works and passwords are no longer offered is the change kept. Otherwise the old settings come back.
+
+What you should know:
+
+- From then on **every account** of the server needs a key: whoever logs in with a password today cannot get in anymore. The console of your provider still takes the password.
+- The Center never removes the key it logs in with, and the last key of the account cannot be removed while password login is off. After **Remove** the file as it was is kept beside it (`authorized_keys.novusgate.bak`).
+- Your own settings win. Password login that your own configuration turned off is left as it is. If a line of yours is read before the Center's file, **Turn off** puts everything back and names the line.
+- If the SSH settings were changed after the SSH service last read them (someone edited them and did not reload), **Turn off** and **Allow again** refuse and name the files: a reload would apply those changes too. Reload the SSH service yourself first (`systemctl reload ssh`), make sure you can still log in, then try again.
+- A login the server refuses is tried once, not again and again: repeated refusals get the Center's computer banned by the server's Fail2ban.
+- Keyboard-interactive login, where your own configuration has it on, is left as it is; the window says so.
+- **Uninstall** does not touch the SSH settings or the keys.
+
 ### 🗑️ Uninstall
 
 > **This cannot be undone.** Download a backup first if you may need the data.

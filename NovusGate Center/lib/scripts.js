@@ -164,6 +164,21 @@ const FIREWALL_ENGINE_SCRIPT = template('firewall-engine.sh')({
   CONFIRM_SECONDS: FIREWALL_CONFIRM_SECONDS,
 });
 
+// SSH access: how sshd lets people in and the keys of the account the
+// Center logs in with (check, add-key, remove-key, password-off, confirm,
+// undo, password-on). After password-off the server puts the old settings
+// back by itself unless the Center confirms within
+// SSH_ACCESS_CONFIRM_SECONDS.
+const EXIT_SSH_NO_CHANGE = 10;
+const EXIT_SSH_NOTHING_TO_CONFIRM = 11;
+const SSH_ACCESS_CONFIRM_SECONDS = 300;
+const SSH_ACCESS_SCRIPT = template('ssh-access.sh')({
+  SHELL_HELPERS,
+  EXIT_NO_CHANGE: EXIT_SSH_NO_CHANGE,
+  EXIT_NOTHING_TO_CONFIRM: EXIT_SSH_NOTHING_TO_CONFIRM,
+  CONFIRM_SECONDS: SSH_ACCESS_CONFIRM_SECONDS,
+});
+
 module.exports = {
   render,
   shellQuote,
@@ -190,4 +205,8 @@ module.exports = {
   HOST_SETUP_COMPONENTS,
   EXIT_SETUP_MISSING,
   HOST_SETUP_SCRIPT,
+  SSH_ACCESS_SCRIPT,
+  EXIT_SSH_NO_CHANGE,
+  EXIT_SSH_NOTHING_TO_CONFIRM,
+  SSH_ACCESS_CONFIRM_SECONDS,
 };

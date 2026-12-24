@@ -112,3 +112,4 @@ rm -rf /etc/novusgate /var/lib/novusgate
 echo "[6/6] Done."
 echo "[DONE] NovusGate removed. The server is ready for a fresh install."
 echo "[INFO] Left as they are: automatic security updates, the time service and Docker's log limit (/etc/docker/daemon.json)."
+echo "[INFO] SSH access is left as it is too: the keys, and password login if the Center turned it off (/etc/ssh/sshd_config.d/00-novusgate.conf)."

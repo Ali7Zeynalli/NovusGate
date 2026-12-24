@@ -32,7 +32,8 @@ NovusGate Center/
 │   ├── selfcheck.js       # is the running copy older than its folder?
 │   ├── session.js         # login: the session of a browser that entered the master password
 │   ├── sse.js             # SSE helpers
-│   ├── ssh.js             # connection config, host key check, sudo for non-root users
+│   ├── ssh.js             # connection config, host key check, sudo for non-root users, asking a server for its login methods
+│   ├── sshaccess.js       # SSH access: reads the script's [KEY] and [STATE] lines, makes the Center's own key, checks requests
 │   ├── store.js           # data/servers.json; setup / locked / unlocked
 │   ├── validate.js        # install form, Docker and Fail2ban names
 │   └── vault.js           # master password: scrypt key, AES-256-GCM for SSH secrets
@@ -103,6 +104,7 @@ Every `/api` request and the terminal's WebSocket handshake must come from the C
 | POST | `/api/servers/:id/join-vpn` | run the panel's device install script (SSE) |
 | POST | `/api/servers/:id/firewall-engine` | `{ action: "check" \| "switch" }` (SSE): look whether the server can move from the iptables firewall engine to nftables, or move it. A switch is confirmed over a new SSH login; without it the server undoes it by itself |
 | POST | `/api/servers/:id/host-setup` | `{ action: "check" }` or `{ action: "apply", components: ["updates", "time", "docker-logs"] }` (SSE): automatic security updates, time sync and the Docker log limit. `check` changes nothing; `apply` sets up the named components where they are missing and verifies them. The state the script reports is kept as `hostSetup` of the server (the list and the status carry it) |
+| POST | `/api/servers/:id/ssh-access` | `{ action }` (SSE): `check`, `center-key`, `add-key` (`publicKey`), `remove-key` (`fingerprint`), `password-off`, `password-on`. `check` changes nothing. `center-key` makes a key for the Center, proves it with a login that has nothing but the key, then saves it sealed. `password-off` is kept only after a new login with the key and after the server stopped offering passwords; otherwise the old settings come back. A refused login is not repeated. Every action ends with a check; its result is kept as `sshAccess` of the server (the list and the status route return it) |
 | POST | `/api/servers/:id/command` | run one command |
 | GET | `/api/servers/:id/jobs` | job logs |
 | GET | `/api/servers/:id/jobs/:name` | one log; `?download=1` downloads it |
@@ -145,6 +147,7 @@ The bash lives in `scripts/*.sh` and is rendered by `lib/scripts.js`:
 | `firewall-engine.sh` | `check`, `switch`, `confirm`: the iptables engine to nftables. `switch` checks, writes a rollback script and arms a systemd timer for it, sets `FIREWALL_ENGINE=nft`, waits for the control plane's "handed over to nftables", verifies (table loaded, SSH port open, ruleset saved for boot, fail2ban has a ban action) and arms the timer again for the confirmation (300 s). `confirm` stops the timer. Any failure after arming runs the rollback at once |
 | `host-setup.sh` | functions: detect → set up → verify for automatic security updates (`unattended-upgrades`), time sync and the Docker log limit (`daemon.json`, validated by `dockerd --validate` with the options Docker runs with; a failed restart puts the old file back). Ends with one `[STATE] updates=… time=… docker-logs=…` line, read by `lib/hostsetup.js` |
 | `host-setup-run.sh` | `check` and `apply <list>` around those functions. The Center uploads it as a file: for **Server setup**, and for a fresh install, whose `install.sh` runs it. It is not a part of `install.sh` because that one is sent as a single SSH command and has to stay below 32 KiB |
+| `ssh-access.sh` | `check`, `add-key`, `remove-key`, `password-off`, `confirm`, `undo`, `password-on` for the account the Center logs in with. Reads what applies with `sshd -T -C user=<account>`; lists the keys line by line (`ssh-keygen -lf -`). `password-off` refuses where it could lock everyone out (no key, key login off, settings changed since the SSH service last read them), writes a rollback script and arms a systemd timer for it, writes `sshd_config.d/00-novusgate.conf`, checks with `sshd -t` and the effective value, reloads and waits until sshd listens again. Ends a check with `[KEY]` lines and one `[STATE]` line |
 | `uninstall.sh` | removes NovusGate |
 | `preflight.sh` | checks the host before anything changes |
 | `helpers.sh` | `compose`, `apt_get` and other shared functions |

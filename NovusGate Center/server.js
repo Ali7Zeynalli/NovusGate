@@ -19,17 +19,22 @@ const {
   FIREWALL_CONFIRM_SECONDS,
   HOST_SETUP_SCRIPT,
   EXIT_SETUP_MISSING,
+  SSH_ACCESS_SCRIPT,
+  EXIT_SSH_NO_CHANGE,
+  SSH_ACCESS_CONFIRM_SECONDS,
+  shellQuote,
 } = require('./lib/scripts');
 const { parseState: parseHostSetup, componentsProblem } = require('./lib/hostsetup');
+const sshAccess = require('./lib/sshaccess');
 const { endWithError } = require('./lib/sse');
-const { runScript, doneMessage } = require('./lib/run');
+const { runScript, streamCommand, doneMessage } = require('./lib/run');
 const { createJobLogs, teeSSE } = require('./lib/joblog');
 const { validateInstallConfig, validContainerName, validImageRef, validVolumeName } = require('./lib/validate');
 const { createStore } = require('./lib/store');
 const { createJobLock } = require('./lib/jobs');
 const { createProjectArchive } = require('./lib/archive');
 const { resolveProjectRoot } = require('./lib/projectRoot');
-const { connect: connectSSH, sshConfig, sshError, setHostKeyStore, ptyWindow, uploadText } = require('./lib/ssh');
+const { connect: connectSSH, sshConfig, sshError, setHostKeyStore, ptyWindow, loginMethods, uploadText } = require('./lib/ssh');
 const { validateJoinScript, normalizeScript, joinCommand } = require('./lib/join');
 const { centerStale } = require('./lib/selfcheck');
 const { createAttemptLimiter, MIN_LENGTH: MASTER_PASSWORD_MIN } = require('./lib/vault');
@@ -381,6 +386,7 @@ app.get('/api/servers', (req, res) => {
     installedAt: s.installedAt,
     hostKey: s.hostKey || null, // fingerprint of the remembered SSH host key
     hostSetup: s.hostSetup || null, // the last host setup check
+    sshAccess: s.sshAccess || null, // the last SSH access check
     history: s.history
   }));
   res.json(servers);
@@ -525,6 +531,8 @@ app.get('/api/servers/:id/status', async (req, res) => {
       firewallEngine,
       // What the last host setup check found (not asked again here).
       hostSetup: server.hostSetup || null,
+      // What the last SSH access check found (not asked again here).
+      sshAccess: server.sshAccess || null,
       lastCheck: server.lastCheck,
       // Read again: the first connection has just remembered it.
       hostKey: (loadServers().servers.find((s) => s.id === server.id) || {}).hostKey || null
@@ -1294,6 +1302,252 @@ app.post('/api/servers/:id/host-setup', async (req, res) => {
     if (conn) conn.end();
     if (!res.writableEnded) endWithError(res, err);
   }
+});
+
+// POST /api/servers/:id/ssh-access - how people get into the server over
+// SSH (scripts/ssh-access.sh). { action }:
+//   check         the settings and the keys of the account the Center logs
+//                 in with. Changes nothing.
+//   center-key    the Center makes a key of its own, puts it on the server,
+//                 logs in with it and uses it from then on.
+//   add-key       { publicKey }: one more key for that account.
+//   remove-key    { fingerprint }: takes a key out, never the Center's own.
+//   password-off  no password login anymore. The server arms a timer that
+//                 puts the old settings back; the Center confirms only over
+//                 a NEW login with its key, and only when the server stopped
+//                 offering passwords. Otherwise the old settings return.
+//   password-on   takes that setting away again.
+// Every action ends with a fresh check; what it finds is remembered for the
+// page (sshAccess).
+const OLD_SESSION_WAIT_MS = 20000; // how long the session from before a change may take to answer
+app.post('/api/servers/:id/ssh-access', async (req, res) => {
+  const server = loadServers().servers.find(s => s.id === req.params.id);
+  if (!server) {
+    return res.status(404).json({ error: 'Server not found' });
+  }
+  const problem = sshAccess.requestProblem(req.body);
+  if (problem) return res.status(400).json({ error: problem });
+  const action = req.body.action;
+  if (!sshAccess.validUser(server.username)) {
+    return res.status(400).json({ error: 'The login name of this server holds characters SSH access cannot work with' });
+  }
+  if (action === 'center-key' && server.privateKey) {
+    return res.status(400).json({ error: 'The Center logs in to this server with a key already' });
+  }
+  if (action === 'password-off' && !server.privateKey) {
+    return res.status(400).json({ error: 'The Center logs in to this server with a password: switch it to a key first, or it would lock itself out' });
+  }
+  if (action === 'remove-key' && req.body.fingerprint === sshAccess.keyFingerprint(server.privateKey, server.passphrase)) {
+    return res.status(400).json({ error: 'This is the key the Center itself logs in with; it cannot be removed here' });
+  }
+  const job = action === 'check' ? 'ssh-access-check' : 'ssh-access';
+  const release = startJob(res, server, job);
+  if (!release) return;
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+  teeSSE(res, jobLogs.start(server.id, job, server));
+  const sendLog = (text) => res.write(`data: ${JSON.stringify({ text: text + '\n' })}\n\n`);
+  const token = () => crypto.randomBytes(6).toString('hex');
+  const remotePath = `/tmp/novusgate-ssh-access-${token()}.sh`;
+  const user = shellQuote(server.username);
+  const run = (conn, args) => streamCommand(conn, `bash ${remotePath} ${args}`, res);
+  const unchanged = (code) => code === 0 || code === EXIT_SSH_NO_CHANGE;
+
+  // Every login of this job; all are closed at its end.
+  const logins = [];
+  const login = async (as) => {
+    const conn = await createSSHConnection(as);
+    logins.push(conn);
+    return conn;
+  };
+  // relogin is a NEW login; null when it did not get in. A server that
+  // does not answer is tried again (sshd is away for a moment while it
+  // reloads). A login the server refuses is not: the server's fail2ban
+  // counts every refusal, and three of them ban this computer.
+  const relogin = async (as) => {
+    for (let attempt = 1; attempt <= RELOGIN_ATTEMPTS; attempt++) {
+      try {
+        return await login(as);
+      } catch (err) {
+        if (err.level === 'client-authentication') {
+          sendLog(`[WARN] The server refused the login: ${err.message}`);
+          return null;
+        }
+        sendLog(`[WARN] Login ${attempt} of ${RELOGIN_ATTEMPTS} failed: ${err.message}`);
+        if (attempt < RELOGIN_ATTEMPTS) await new Promise((wait) => setTimeout(wait, RELOGIN_DELAY_MS));
+      }
+    }
+    return null;
+  };
+  // readState asks the server where it stands now: the script's report, and
+  // from outside the login methods the server offers. After a refused login
+  // the question from outside is left out (outside = false): where the
+  // server refuses the account itself, it counts that question as well.
+  const readState = async (conn, as, outside = true) => {
+    const report = sshAccess.parseReport((await run(conn, `check ${user}`)).output);
+    if (!report) return null;
+    const centerKey = sshAccess.keyFingerprint(as.privateKey, as.passphrase);
+    const methods = outside ? await loginMethods(as) : null;
+    if (methods) sendLog(`[INFO] Login methods this server offers the Center: ${methods.join(', ') || 'none'}`);
+    return {
+      ...report,
+      keys: report.keys.map((key) => ({ ...key, center: key.fingerprint === centerKey })),
+      methods,
+      centerAuth: as.privateKey ? 'key' : 'password',
+      centerKey,
+      checkedAt: new Date().toISOString(),
+    };
+  };
+  // putKey uploads one public key line and adds it to the account's keys.
+  const putKey = async (conn, line) => {
+    const keyPath = `/tmp/novusgate-ssh-key-${token()}.pub`;
+    await uploadText(conn, keyPath, line + '\n', 0o600);
+    const added = await streamCommand(conn, `bash ${remotePath} add-key ${user} ${keyPath}; status=$?; rm -f ${keyPath}; exit $status`, res);
+    return unchanged(added.code);
+  };
+
+  // steps does the work and returns { success, message, state }; conn is
+  // the login the result is read over (the last one that works).
+  let conn = null;
+  const steps = {
+    check: async () => {
+      const state = await readState(conn, server);
+      return { success: !!state, message: state ? '' : 'The check did not finish. See the log above.', state };
+    },
+
+    'add-key': async () => {
+      const key = sshAccess.publicKey(req.body.publicKey);
+      const added = await putKey(conn, key.line);
+      const state = await readState(conn, server);
+      const there = !!state && state.keys.some((k) => k.fingerprint === key.fingerprint);
+      return { success: added && there, message: added && there ? '' : 'The key was not added. See the log above.', state };
+    },
+
+    'remove-key': async () => {
+      const removed = unchanged((await run(conn, `remove-key ${user} ${shellQuote(req.body.fingerprint)}`)).code);
+      const state = await readState(conn, server);
+      const gone = !!state && !state.keys.some((k) => k.fingerprint === req.body.fingerprint);
+      return { success: removed && gone, message: removed && gone ? '' : 'The key was not removed. See the log above.', state };
+    },
+
+    'center-key': async () => {
+      const made = sshAccess.generateCenterKey();
+      sendLog(`[INFO] The Center made a key of its own: ${made.fingerprint}`);
+      if (!(await putKey(conn, made.publicKey))) {
+        return { success: false, message: 'The key could not be put on the server. The Center keeps logging in with the password.', state: await readState(conn, server) };
+      }
+      // The proof that the key works: a login that has nothing but the key.
+      const withKey = { ...server, password: undefined, privateKey: made.privateKey, passphrase: undefined };
+      sendLog('[INFO] Logging in again with the new key and no password...');
+      const again = await relogin(withKey);
+      const takeOut = () => run(again || conn, `remove-key ${user} ${shellQuote(made.fingerprint)}`);
+      if (!again) {
+        await takeOut();
+        return {
+          success: false,
+          message: 'The server did not let the new key in, so the key was taken out again. The Center keeps logging in with the password.',
+          state: await readState(conn, server),
+        };
+      }
+      try {
+        store.updateServer(server.id, (s) => {
+          s.privateKey = made.privateKey;
+          delete s.passphrase;
+        });
+      } catch (err) {
+        await takeOut();
+        return {
+          success: false,
+          message: `The key could not be saved in the Center (${err.message}), so it was taken out of the server again. The Center keeps logging in with the password.`,
+          state: await readState(conn, server),
+        };
+      }
+      conn = again;
+      sendLog('[OK] The Center now logs in to this server with its own key. The saved password stays in the vault and is not used anymore.');
+      const state = await readState(conn, withKey);
+      return { success: !!state, message: state ? '' : 'The key works, but the check after it did not finish. See the log above.', state };
+    },
+
+    'password-off': async () => {
+      const off = await run(conn, `password-off ${user}`);
+      if (off.code !== 0) {
+        const state = await readState(conn, server);
+        const already = off.code === EXIT_SSH_NO_CHANGE && !!state;
+        return { success: already, message: already ? '' : 'Password login stays on. See the log above.', state };
+      }
+      // An open session proves nothing: sshd keeps it through a reload.
+      sendLog('[INFO] Logging in again with the key to confirm...');
+      const before = conn;
+      const again = await relogin(server);
+      const minutes = Math.round(SSH_ACCESS_CONFIRM_SECONDS / 60);
+      if (!again) {
+        // The session from before the change is usually still open: the
+        // old settings come back at once. If it is gone, the timer does it.
+        try {
+          await Promise.race([
+            run(before, 'undo'),
+            new Promise((_, late) => setTimeout(() => late(new Error('no answer')), OLD_SESSION_WAIT_MS)),
+          ]);
+          // No further login is tried here: one more refusal could get
+          // this computer banned. "Check again" is the next login, and the
+          // person at the page decides about it.
+          return {
+            success: false,
+            message: 'The Center could not log in after the change, so the change was put back over the session that was still open. No other login was tried, so that refusals do not add up at the server\'s fail2ban: press Check again to see that the Center gets in.',
+            state: await readState(before, server, false),
+          };
+        } catch {
+          return { success: false, message: `The Center cannot log in after the change, so it was not confirmed. The server puts the old settings back by itself within ${minutes} minutes; nothing else is needed.`, state: null };
+        }
+      }
+      conn = again;
+      const methods = await loginMethods(server);
+      if (!methods || methods.includes('password')) {
+        sendLog(methods ? '[ERROR] The server still offers password login after the change.' : '[ERROR] The server did not say which login methods it offers.');
+        await run(conn, 'undo');
+        return { success: false, message: 'Password login could not be seen to be off, so the old settings were put back.', state: await readState(conn, server) };
+      }
+      sendLog(`[OK] From outside, the server now offers: ${methods.join(', ')}`);
+      const confirmed = await run(conn, 'confirm');
+      const state = await readState(conn, server);
+      const kept = confirmed.code === 0 && !!state && !state.password;
+      return { success: kept, message: kept ? '' : 'The change could not be confirmed. The server puts the old settings back by itself.', state };
+    },
+
+    'password-on': async () => {
+      const on = unchanged((await run(conn, `password-on ${user}`)).code);
+      const state = await readState(conn, server);
+      const allowed = on && !!state && state.password;
+      return { success: allowed, message: allowed ? '' : 'Password login was not turned on. See the log above.', state };
+    },
+  };
+
+  let result;
+  try {
+    sendLog(`[INFO] Connecting to ${server.host}...`);
+    conn = await login(server);
+    await uploadText(conn, remotePath, SSH_ACCESS_SCRIPT, 0o700);
+    result = await steps[action]();
+  } catch (err) {
+    result = { error: err };
+  }
+  // The script goes away over whichever login still works.
+  if (conn) await execSSH(conn, `rm -f ${remotePath}`).catch(() => {});
+  for (const open of logins) open.end();
+  release();
+  if (result.error) return endWithError(res, result.error);
+
+  const { success, message, state } = result;
+  const remember = (s) => {
+    if (state) s.sshAccess = state;
+  };
+  if (action === 'check') store.updateServer(server.id, remember);
+  else addHistory(server.id, { action: 'ssh-access', change: action, success }, remember);
+  res.write(`data: ${JSON.stringify({ done: true, success, message, sshAccess: state || null })}\n\n`);
+  res.end();
 });
 
 function uploadFile(conn, localPath, remotePath) {

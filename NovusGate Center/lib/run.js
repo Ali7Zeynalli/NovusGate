@@ -33,6 +33,29 @@ function runScript(conn, script, res, onClose, onError = () => {}) {
   });
 }
 
+// streamCommand runs one command over an open connection, streams its
+// output to res as runScript does and resolves with { code, output }. The
+// connection stays open: a job of several steps runs them over one login.
+function streamCommand(conn, command, res) {
+  return new Promise((resolve, reject) => {
+    conn.exec(command, (err, stream) => {
+      if (err) return reject(new Error(`Execution failed: ${err.message}`));
+      let output = '';
+      stream.on('data', (chunk) => {
+        const text = chunk.toString();
+        output += text;
+        send(res, { text });
+      });
+      stream.stderr.on('data', (chunk) => {
+        const text = chunk.toString();
+        output += text;
+        send(res, { text, stderr: true });
+      });
+      stream.on('close', (code) => resolve({ code, output }));
+    });
+  });
+}
+
 // doneMessage tells the operator why a run failed; '' when it succeeded.
 function doneMessage(code, { install }) {
   if (code === 0) return '';
@@ -48,4 +71,4 @@ function doneMessage(code, { install }) {
   return `The script stopped with exit code ${code}. See the log above.`;
 }
 
-module.exports = { runScript, doneMessage };
+module.exports = { runScript, streamCommand, doneMessage };

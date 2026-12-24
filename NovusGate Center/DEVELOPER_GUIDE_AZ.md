@@ -32,7 +32,8 @@ NovusGate Center/
 │   ├── scripts.js         # scripts/*.sh-i yükləyir və @@NAME@@ yerlərini doldurur
 │   ├── selfcheck.js       # işləyən nüsxə öz qovluğundan köhnədirmi?
 │   ├── sse.js             # SSE köməkçiləri
-│   ├── ssh.js             # qoşulma konfiqi, host açarı yoxlaması, root olmayan istifadəçi üçün sudo
+│   ├── ssh.js             # qoşulma konfiqi, host açarı yoxlaması, root olmayan istifadəçi üçün sudo, serverdən giriş üsullarını soruşma
+│   ├── sshaccess.js       # SSH access: skriptin [KEY] və [STATE] sətirlərini oxuyur, Center-in öz açarını yaradır, sorğuları yoxlayır
 │   ├── store.js           # data/servers.json; setup / locked / unlocked halları
 │   ├── validate.js        # quraşdırma forması, Docker və Fail2ban adları
 │   └── vault.js           # master parol: scrypt açar, SSH sirləri üçün AES-256-GCM
@@ -103,6 +104,7 @@ Bütün `/api` sorğuları və terminalın WebSocket handshake-i Center-in öz o
 | POST | `/api/servers/:id/join-vpn` | panelin cihaz quraşdırma skriptini icra etmə (SSE) |
 | POST | `/api/servers/:id/firewall-engine` | `{ action: "check" \| "switch" }` (SSE): serverin iptables firewall mühərrikindən nftables-ə keçə bilib-bilmədiyinə baxır və ya keçirir. Keçid yeni SSH girişi ilə təsdiqlənir; o olmasa server onu özü geri qaytarır |
 | POST | `/api/servers/:id/host-setup` | `{ action: "check" }` və ya `{ action: "apply", components: ["updates", "time", "docker-logs"] }` (SSE): avtomatik təhlükəsizlik yeniləmələri, vaxt sinxronu və Docker log limiti. `check` heç nə dəyişmir; `apply` adı çəkilən komponentləri çatışmayan yerdə qurur və yoxlayır. Skriptin bildirdiyi vəziyyət serverin `hostSetup` sahəsində saxlanılır (siyahı və status onu qaytarır) |
+| POST | `/api/servers/:id/ssh-access` | `{ action }` (SSE): `check`, `center-key`, `add-key` (`publicKey`), `remove-key` (`fingerprint`), `password-off`, `password-on`. `check` heç nə dəyişmir. `center-key` Center üçün açar yaradır, yalnız açarla edilən girişlə sübut edir, sonra şifrələnmiş saxlayır. `password-off` yalnız açarla yeni girişdən və server parol təklif etməyi dayandırdıqdan sonra saxlanılır; əks halda köhnə ayarlar qayıdır. Rədd edilən giriş təkrarlanmır. Hər əməliyyat yoxlama ilə bitir; nəticə serverin `sshAccess` sahəsində saxlanılır (siyahı və status marşrutu onu qaytarır) |
 | POST | `/api/servers/:id/command` | bir əmr icra etmə |
 | GET | `/api/servers/:id/jobs` | iş logları |
 | GET | `/api/servers/:id/jobs/:name` | bir log; `?download=1` onu yükləyir |
@@ -145,6 +147,7 @@ Bash `scripts/*.sh` fayllarındadır və `lib/scripts.js` tərəfindən doldurul
 | `firewall-engine.sh` | `check`, `switch`, `confirm`: iptables mühərrikindən nftables-ə. `switch` yoxlayır, geri qaytarma skriptini yazır və onun üçün systemd taymeri qurur, `FIREWALL_ENGINE=nft` yazır, control plane-in "handed over to nftables" sətrini gözləyir, yoxlayır (cədvəl yüklənib, SSH portu açıqdır, qaydalar boot üçün saxlanılıb, fail2ban-ın ban hərəkəti var) və təsdiq üçün taymeri yenidən qurur (300 s). `confirm` taymeri dayandırır. Taymerdən sonrakı hər xəta geri qaytarmanı dərhal işə salır |
 | `host-setup.sh` | funksiyalar: avtomatik təhlükəsizlik yeniləmələri (`unattended-upgrades`), vaxt sinxronu və Docker log limiti (`daemon.json`; Docker-in işlədiyi parametrlərlə birlikdə `dockerd --validate` ilə yoxlanılır; restart alınmasa köhnə fayl geri qoyulur) üçün aşkarla → qur → təsdiqlə. Bir `[STATE] updates=… time=… docker-logs=…` sətri ilə bitir, onu `lib/hostsetup.js` oxuyur |
 | `host-setup-run.sh` | həmin funksiyaların ətrafında `check` və `apply <siyahı>`. Center onu fayl kimi yükləyir: **Server setup** üçün və təmiz quraşdırma üçün (`install.sh` onu çağırır). `install.sh`-ın içində deyil, çünki o, tək SSH əmri kimi göndərilir və 32 KiB-dan kiçik qalmalıdır |
+| `ssh-access.sh` | Center-in girdiyi hesab üçün `check`, `add-key`, `remove-key`, `password-off`, `confirm`, `undo`, `password-on`. Qüvvədə olan dəyəri `sshd -T -C user=<hesab>` ilə oxuyur; açarları sətir-sətir sadalayır (`ssh-keygen -lf -`). `password-off` hamını çöldə qoya biləcəyi yerdə imtina edir (açar yoxdur, açarla giriş bağlıdır, ayarlar SSH xidmətinin son oxumasından sonra dəyişib), geri qaytarma skriptini yazır və onun üçün systemd taymeri qurur, `sshd_config.d/00-novusgate.conf` yazır, `sshd -t` və qüvvədə olan dəyərlə yoxlayır, yenidən yükləyir və sshd yenidən dinləyənə qədər gözləyir. Yoxlama `[KEY]` sətirləri və bir `[STATE]` sətri ilə bitir |
 | `uninstall.sh` | NovusGate-i silir |
 | `preflight.sh` | heç nə dəyişməzdən əvvəl host-u yoxlayır |
 | `helpers.sh` | `compose`, `apt_get` və başqa ortaq funksiyalar |

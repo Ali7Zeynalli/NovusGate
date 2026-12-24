@@ -1,29 +1,37 @@
 const crypto = require('node:crypto');
+const { newKeyPair } = require('../lib/sshaccess');
 
 // A small SSH server for tests (ssh2's own Server): it shows the host key it
 // is given, lets in whoever sends a password (or only the password given)
-// and answers every command with exit code 0.
+// and answers every command with exit code 0. With keys() it also lets in
+// the holders of those public keys, and methods() is the list of login
+// methods it offers to whoever was refused.
 // seen lists what a client sent after the key exchange, so a test can tell
-// whether a password ever left the Center.
+// whether a password ever left the Center. seen.order holds "login" for
+// every login that got in and each command, in the order they came.
 
 function newHostKey() {
   const { utils } = require('ssh2');
-  const pair = utils.generateKeyPairSync('ed25519');
+  // Not ssh2's generator directly: now and then it returns a pair nothing
+  // can read (lib/sshaccess.js, newKeyPair), and a test failed with it.
+  const pair = newKeyPair('');
   // The fingerprint as OpenSSH counts it: SHA-256 of the public key blob.
-  const blob = utils.parseKey(pair.public).getPublicSSH();
+  const blob = utils.parseKey(pair.publicKey).getPublicSSH();
   const digest = crypto.createHash('sha256').update(blob).digest('base64').replace(/=+$/, '');
-  return { private: pair.private, public: pair.public, fingerprint: `SHA256:${digest}` };
+  return { private: pair.privateKey, public: pair.publicKey, fingerprint: `SHA256:${digest}` };
 }
 
 // startSshd listens on 127.0.0.1 (port 0: any free port) with the host key.
 // password: when given, any other password is refused. exec(command) may
 // return { code, output } for a command (default: exit 0, no output).
 // Files written over SFTP are kept in seen.files. lockOut() refuses every
-// later login, as a firewall that closed SSH would.
-function startSshd(hostKey, port = 0, { password, exec } = {}) {
+// later login, as a firewall that closed SSH would; stopListening() takes no new connection; drop() ends the open
+// connections. keys() returns public key lines that may log in, methods()
+// the methods offered after a refusal (default: password).
+function startSshd(hostKey, port = 0, { password, exec, keys, methods } = {}) {
   const { Server, utils } = require('ssh2');
   const OK = utils.sftp.STATUS_CODE.OK;
-  const seen = { logins: [], commands: [], files: {} };
+  const seen = { logins: [], commands: [], files: {}, order: [] };
   let lockedOut = false;
   const clients = new Set();
   let closing = null;
@@ -33,15 +41,28 @@ function startSshd(hostKey, port = 0, { password, exec } = {}) {
     client.on('error', () => {});
     client.on('authentication', (ctx) => {
       seen.logins.push({ method: ctx.method, password: ctx.password });
+      const offered = methods ? methods() : ['password'];
+      if (lockedOut) return ctx.reject(offered);
+      if (ctx.method === 'publickey' && keys) {
+        const known = keys()
+          .map((line) => utils.parseKey(line))
+          .find((key) => key.type === ctx.key.algo && key.getPublicSSH().equals(ctx.key.data));
+        if (!known) return ctx.reject(offered);
+        // First the client asks whether the key would do, then it signs.
+        if (!ctx.signature || known.verify(ctx.blob, ctx.signature, ctx.hashAlgo) === true) return ctx.accept();
+        return ctx.reject(offered);
+      }
       // A client first asks with "none": make it send its password.
-      if (!lockedOut && ctx.method === 'password' && (password === undefined || ctx.password === password)) ctx.accept();
-      else ctx.reject(['password']);
+      if (ctx.method === 'password' && offered.includes('password') && (password === undefined || ctx.password === password)) return ctx.accept();
+      return ctx.reject(offered);
     });
     client.on('ready', () => {
+      seen.order.push('login');
       client.on('session', (acceptSession) => {
         const session = acceptSession();
         session.on('exec', (acceptExec, _reject, info) => {
           seen.commands.push(info.command);
+          seen.order.push(info.command);
           const answer = (exec && exec(info.command)) || {};
           const stream = acceptExec();
           if (answer.output) stream.write(answer.output);
@@ -81,10 +102,17 @@ function startSshd(hostKey, port = 0, { password, exec } = {}) {
         lockOut: () => {
           lockedOut = true;
         },
+        // stopListening refuses new connections and keeps the open ones.
+        stopListening: () => new Promise((done) => sshd.close(done)),
+        drop: () => {
+          for (const client of clients) client.end();
+        },
         // close ends open connections too; a second call waits for the first.
         close: () => {
           closing ??= new Promise((done) => {
-            sshd.close(done);
+            // Not listening anymore (stopListening): only the clients are left.
+            if (sshd.listening === false) done();
+            else sshd.close(done);
             for (const client of clients) client.end();
           });
           return closing;

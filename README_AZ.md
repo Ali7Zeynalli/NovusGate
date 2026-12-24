@@ -307,6 +307,9 @@ iptables-ə geri qayıdış serverdə edilir və Docker-i yenidən başladır: [
 ### Server quraşdırması
 Yeni quraşdırma serverin baxımsız işləməsi üçün lazım olan üç şeyi də qurur: **avtomatik təhlükəsizlik yeniləmələri**, **vaxt sinxronu** və **Docker logları üçün ölçü limiti** (hər konteynerə 10 MB × 3 fayl). Əvvəl quraşdırılmış server üçün: Center → serverin səhifəsi → **Server setup → Open…**. Yoxlama heç nə dəyişmir; **Set up** yalnız işarələdiyinizi qurur. Docker log limiti Docker-i bir dəfə yenidən başladır. Ətraflı: [`NovusGate Center/USER_GUIDE_AZ.md`](./NovusGate%20Center/USER_GUIDE_AZ.md).
 
+### SSH girişi
+Center → serverin səhifəsi → **SSH access → Open…** serverin parol qəbul edib-etmədiyini və Center-in hesabının hansı açarları olduğunu göstərir. **Switch to a key** Center-ə öz açarını verir; bundan sonra **Turn off** parolla girişi bağlayır. Dəyişiklik yalnız Center açarı ilə yenidən girə biləndə saxlanılır; əks halda server köhnə ayarları özü geri qoyur. Ətraflı: [`NovusGate Center/USER_GUIDE_AZ.md`](./NovusGate%20Center/USER_GUIDE_AZ.md).
+
 ### Yeniləmə
 Düzgün sıra:
 1. Yeniliyi kompüterinizə çəkin: `git checkout main && git pull`

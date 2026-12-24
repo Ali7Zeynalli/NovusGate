@@ -307,6 +307,9 @@ The way back to iptables is done on the server and restarts Docker: [`docs/runbo
 ### Server setup
 A new installation also sets up three things the server needs to run unattended: **automatic security updates**, **time sync** and a **size limit for Docker's logs** (10 MB × 3 files per container). For a server installed earlier: Center → the server's page → **Server setup → Open…**. The check changes nothing; **Set up** switches on only what you tick. The Docker log limit restarts Docker once. Details: [`NovusGate Center/USER_GUIDE.md`](./NovusGate%20Center/USER_GUIDE.md).
 
+### SSH access
+Center → the server's page → **SSH access → Open…** shows whether the server accepts passwords and which keys the Center's account has. **Switch to a key** gives the Center a key of its own; after that **Turn off** closes password login. The change is kept only when the Center can log in again with its key; otherwise the server puts the old settings back by itself. Details: [`NovusGate Center/USER_GUIDE.md`](./NovusGate%20Center/USER_GUIDE.md).
+
 ### Updating
 The right order:
 1. Get the new version onto your computer: `git checkout main && git pull`

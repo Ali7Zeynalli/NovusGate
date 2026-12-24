@@ -20,6 +20,7 @@ function generateAll(config) {
     migrate: scripts.DATABASE_MIGRATE_SCRIPT,
     firewallEngine: scripts.FIREWALL_ENGINE_SCRIPT,
     hostSetup: scripts.HOST_SETUP_SCRIPT,
+    sshAccess: scripts.SSH_ACCESS_SCRIPT,
   };
 }
 
