@@ -81,7 +81,7 @@ test('a switch is confirmed over a new SSH login', { skip }, async (t) => {
 // and tells the admin that the server undoes the switch by itself.
 test('a switch that cuts SSH is not confirmed', { skip }, async (t) => {
   const s = await server(t, (phase, sshd) => {
-    if (phase === 'switch') sshd.lockOut();
+    if (phase === 'switch') sshd.stopListening();
     return { code: 0, output: '[OK] The switch is made.\n' };
   });
   const res = await s.engine('switch');
@@ -93,6 +93,25 @@ test('a switch that cuts SSH is not confirmed', { skip }, async (t) => {
   assert.match(logOf(res.body), /Login 3 of 3 failed/);
   const history = (await s.center.call('GET', '/api/servers')).body[0].history;
   assert.strictEqual(history[0].success, false);
+});
+
+// The server answers but refuses the login. fail2ban counts each refusal, so
+// a second try would only bring the Center closer to a ban.
+test('a login refused after the switch is not repeated', { skip }, async (t) => {
+  const s = await server(t, (phase, sshd) => {
+    if (phase === 'switch') sshd.lockOut();
+    return { code: 0, output: '[OK] The switch is made.\n' };
+  });
+  const before = passwordLogins(s.sshd);
+  const res = await s.engine('switch');
+  const done = doneOf(res.body);
+  assert.strictEqual(done.success, false);
+  assert.match(done.message, /cannot log in after the switch, so it was not confirmed/);
+  assert.match(done.message, /returns to iptables by itself within 5 minutes/);
+  assert.strictEqual(passwordLogins(s.sshd) - before, 2, 'the switch itself, then one refused login');
+  assert.match(logOf(res.body), /The server refused the login/);
+  assert.doesNotMatch(logOf(res.body), /Login \d of 3 failed/);
+  assert.deepStrictEqual(phases(s.sshd), ['switch'], 'confirm must not run');
 });
 
 test('a failed switch is not confirmed either', { skip }, async (t) => {

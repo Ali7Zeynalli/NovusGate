@@ -1159,14 +1159,35 @@ app.post('/api/servers/:id/join-vpn', async (req, res) => {
   }
 });
 
+const RELOGIN_ATTEMPTS = 3;
+const RELOGIN_DELAY_MS = 4000;
+// loginAgain makes a NEW login after a change on the server; null when it
+// did not get in. A server that does not answer is tried again (sshd or the
+// firewall may be away for a moment). A login the server refuses is not: the
+// server's fail2ban counts every refusal, and three of them ban this
+// computer.
+async function loginAgain(login, sendLog) {
+  for (let attempt = 1; attempt <= RELOGIN_ATTEMPTS; attempt++) {
+    try {
+      return await login();
+    } catch (err) {
+      if (err.level === 'client-authentication') {
+        sendLog(`[WARN] The server refused the login: ${err.message}`);
+        return null;
+      }
+      sendLog(`[WARN] Login ${attempt} of ${RELOGIN_ATTEMPTS} failed: ${err.message}`);
+      if (attempt < RELOGIN_ATTEMPTS) await new Promise((wait) => setTimeout(wait, RELOGIN_DELAY_MS));
+    }
+  }
+  return null;
+}
+
 // POST /api/servers/:id/firewall-engine - { action: "check" | "switch" }.
 // check looks whether the server can move from the iptables firewall engine
 // to nftables and changes nothing. switch does it (scripts/firewall-engine.sh):
 // the server arms a timer that puts iptables back by itself, switches, and
 // the Center confirms only over a NEW SSH login. A firewall that cut SSH is
 // never confirmed, so the timer undoes it.
-const RELOGIN_ATTEMPTS = 3;
-const RELOGIN_DELAY_MS = 4000;
 app.post('/api/servers/:id/firewall-engine', async (req, res) => {
   const server = loadServers().servers.find(s => s.id === req.params.id);
   if (!server) {
@@ -1216,15 +1237,7 @@ app.post('/api/servers/:id/firewall-engine', async (req, res) => {
 
     // The proof that the new firewall did not cut SSH: a new login.
     sendLog('[INFO] Logging in again over SSH to confirm the switch...');
-    let again = null;
-    for (let attempt = 1; attempt <= RELOGIN_ATTEMPTS && !again; attempt++) {
-      try {
-        again = await createSSHConnection(server);
-      } catch (err) {
-        sendLog(`[WARN] Login ${attempt} of ${RELOGIN_ATTEMPTS} failed: ${err.message}`);
-        if (attempt < RELOGIN_ATTEMPTS) await new Promise((wait) => setTimeout(wait, RELOGIN_DELAY_MS));
-      }
-    }
+    const again = await loginAgain(() => createSSHConnection(server), sendLog);
     if (!again) {
       const minutes = Math.round(FIREWALL_CONFIRM_SECONDS / 60);
       return finish(false, `The Center cannot log in after the switch, so it was not confirmed. The server returns to iptables by itself within ${minutes} minutes; nothing else is needed.`);
@@ -1363,25 +1376,7 @@ app.post('/api/servers/:id/ssh-access', async (req, res) => {
     logins.push(conn);
     return conn;
   };
-  // relogin is a NEW login; null when it did not get in. A server that
-  // does not answer is tried again (sshd is away for a moment while it
-  // reloads). A login the server refuses is not: the server's fail2ban
-  // counts every refusal, and three of them ban this computer.
-  const relogin = async (as) => {
-    for (let attempt = 1; attempt <= RELOGIN_ATTEMPTS; attempt++) {
-      try {
-        return await login(as);
-      } catch (err) {
-        if (err.level === 'client-authentication') {
-          sendLog(`[WARN] The server refused the login: ${err.message}`);
-          return null;
-        }
-        sendLog(`[WARN] Login ${attempt} of ${RELOGIN_ATTEMPTS} failed: ${err.message}`);
-        if (attempt < RELOGIN_ATTEMPTS) await new Promise((wait) => setTimeout(wait, RELOGIN_DELAY_MS));
-      }
-    }
-    return null;
-  };
+  const relogin = (as) => loginAgain(() => login(as), sendLog);
   // readState asks the server where it stands now: the script's report, and
   // from outside the login methods the server offers. After a refused login
   // the question from outside is left out (outside = false): where the

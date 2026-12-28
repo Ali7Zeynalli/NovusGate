@@ -16,7 +16,8 @@
 - **Yoxlanılıb:** Center 323/323 (60 yeni: 33 skript, 25 kitabxana və marşrut, 2 ümumi skript testi); 29 qəsdən pozma — hər biri ən azı bir testi yıxır; skript birbaşa serverdə 15 ssenari (taymer, üstələyən sətir, bulud faylı, sudo istifadəçisi, son açar, pozuq konfiqurasiya, CRLF, oxunmamış dəyişiklik); Center ilə tam yol üç sistemdə + uğursuzluq halları (rədd edilən açar, `Match Address`, siyasətlə rədd); brauzerdə real Center + real sshd (sətir, pəncərə, "?", bütün əməliyyatlar, adında HTML olan açar, tarixçə, 390 px, kilid).
 - **Yoxlanılmayıb:** real server/VM; RHEL ailəsi; `AuthorizedKeysCommand`/LDAP; taymerin real 5 dəqiqəsi; Ubuntu 24.04-ün yalnız soketlə oyanan standart halı. Go və web testləri yenidən işlədilməyib (həmin qovluqlarda dəyişiklik yoxdur).
 - **Fərziyyələr:** saxlanılmış parol seyfdə qalır (işlədilmir); `KbdInteractiveAuthentication`, port, `PermitRootLogin`, `AllowUsers` dəyişdirilmir; açarlar yalnız Center-in girdiyi hesab üçün idarə olunur; Uninstall SSH ayarlarına toxunmur.
-- **Açıq:** `firewall-engine` marşrutu rədd edilən yeni girişi hələ 3 dəfə təkrarlayır (eyni fail2ban riski; bu tapşırığın əhatəsindən kənar — istifadəçi qərarı); Center-də saxlanılmış parolu silmək düyməsi yoxdur.
+- **Bağlandı (2026-12-28):** `firewall-engine` marşrutu da rədd edilən yeni girişi təkrarlamır — hər iki marşrut `server.js` `loginAgain` işlədir.
+- **Açıq:** Center-də saxlanılmış parolu silmək düyməsi yoxdur.
 - **Sonrakı addım:** təhlükəsizlik icmalı səhifəsi və server bildirişləri.
 
 ### 2026-12-24: host quraşdırması — avtomatik yeniləmə, vaxt, Docker log limiti (3-cü addım)
