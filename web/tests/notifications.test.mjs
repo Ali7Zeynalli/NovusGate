@@ -32,6 +32,7 @@ const base = {
   cpu_high: false,
   reboot_required: true,
   security_updates: true,
+  wireguard_down: true,
   disk_threshold: '85',
   memory_threshold: '90',
   cpu_threshold: ' 95 ',

@@ -2405,6 +2405,7 @@ export interface components {
             webhook_format: string;
             webhook_host: string;
             webhook_secret_set: boolean;
+            wireguard_down: boolean;
         };
         NotificationSettingsRequest: {
             bot_token?: string;
@@ -2437,6 +2438,7 @@ export interface components {
             webhook_format?: string;
             webhook_secret?: string;
             webhook_url?: string;
+            wireguard_down?: boolean;
         };
         NotificationTestRequest: {
             channel?: string;

@@ -3,10 +3,12 @@ package rest
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/novusgate/novusgate/internal/controlplane/notify"
 	"github.com/novusgate/novusgate/internal/shared/models"
 	"github.com/novusgate/novusgate/internal/wireguard"
 )
@@ -58,6 +60,26 @@ func TestNetworkShowsInterfaceStatus(t *testing.T) {
 	body = callAs(t, s, "GET", "/api/v1/networks", "", true).Body.String()
 	if !strings.Contains(body, `"interface_up":true`) {
 		t.Fatalf("list = %s", body)
+	}
+}
+
+// What the notifications know about WireGuard: every interface, and why one
+// does not run.
+func TestHubsForNotifications(t *testing.T) {
+	s, st, _ := newContractServer(t)
+	seed := seedContract(t, st)
+	up := map[string]bool{}
+	fakeInterfaces(t, up, nil)
+	s.setInterfaceError(seed.network.ID, "no route")
+	for _, want := range []notify.Hub{
+		{NetworkID: seed.network.ID, Network: seed.network.Name, Interface: "wg66", Reason: "no route"},
+		{NetworkID: seed.network.ID, Network: seed.network.Name, Interface: "wg66", Up: true}, // an old reason is not told
+	} {
+		up["wg66"] = want.Up
+		hubs, err := s.Hubs(context.Background())
+		if err != nil || !slices.Contains(hubs, want) {
+			t.Fatalf("hubs = %+v %v, want %+v", hubs, err, want)
+		}
 	}
 }
 

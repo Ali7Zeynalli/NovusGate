@@ -73,7 +73,7 @@
         "enabled": "Send to the webhook"
       },
       "heartbeat": {
-        "title": "If the whole server goes down",
+        "title": "If the server or the VPN goes down",
         "description": "A server that is down cannot send anything. An outside service watches it and tells you.",
         "enabled": "Send a sign of life every minute"
       }
@@ -85,7 +85,7 @@
       "failed_heartbeat": "No signal"
     },
     "lastError": "Last message not delivered ({{time}}): {{error}}",
-    "lastError_heartbeat": "Last sign of life not accepted ({{time}}): {{error}}",
+    "lastError_heartbeat": "No sign of life ({{time}}): {{error}}",
     "lastSent": "Last message delivered: {{time}}",
     "lastSent_heartbeat": "Last sign of life: {{time}}",
     "saveFirst": "Save your changes first: the test uses the saved settings.",
@@ -133,6 +133,7 @@
       "fail2ban_ban": "Fail2Ban bans an address",
       "firewall_change": "The firewall is changed",
       "quota_exceeded": "A device uses 80% or all of its traffic quota",
+      "wireguard_down": "WireGuard of a network stops",
       "disk_full": "A disk is filled to",
       "memory_high": "Memory use stays at",
       "cpu_high": "CPU use stays at",

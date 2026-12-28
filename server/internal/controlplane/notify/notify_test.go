@@ -284,8 +284,8 @@ func TestFailedEventMayBeSentAgain(t *testing.T) {
 
 func TestEveryKindHasASwitch(t *testing.T) {
 	on := models.NotificationSettings{NodeOffline: true, NodeExpired: true, Fail2BanBan: true, FirewallChange: true, QuotaExceeded: true,
-		DiskFull: true, MemoryHigh: true, CPUHigh: true, RebootRequired: true, SecurityUpdates: true}
-	for _, k := range []Kind{NodeOffline, NodeExpired, Fail2BanBan, FirewallChange, QuotaExceeded, DiskFull, MemoryHigh, CPUHigh, RebootRequired, SecurityUpdates} {
+		DiskFull: true, MemoryHigh: true, CPUHigh: true, RebootRequired: true, SecurityUpdates: true, WireGuardDown: true}
+	for _, k := range []Kind{NodeOffline, NodeExpired, Fail2BanBan, FirewallChange, QuotaExceeded, DiskFull, MemoryHigh, CPUHigh, RebootRequired, SecurityUpdates, WireGuardDown} {
 		if !wanted(on, k) || wanted(models.NotificationSettings{}, k) {
 			t.Errorf("%s does not follow its switch", k)
 		}

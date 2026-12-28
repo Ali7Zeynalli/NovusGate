@@ -62,6 +62,7 @@ type NotificationSettingsRequest struct {
 	CPUHigh         bool `json:"cpu_high"`
 	RebootRequired  bool `json:"reboot_required"`
 	SecurityUpdates bool `json:"security_updates"`
+	WireGuardDown   bool `json:"wireguard_down"`
 
 	DiskThreshold   int `json:"disk_threshold"` // percent, 50-99; 0: the default
 	MemoryThreshold int `json:"memory_threshold"`
@@ -273,7 +274,7 @@ func (s *Server) handleUpdateNotificationSettings(w http.ResponseWriter, r *http
 		NodeOffline:      req.NodeOffline, NodeExpired: req.NodeExpired, Fail2BanBan: req.Fail2BanBan,
 		FirewallChange: req.FirewallChange, QuotaExceeded: req.QuotaExceeded,
 		DiskFull: req.DiskFull, MemoryHigh: req.MemoryHigh, CPUHigh: req.CPUHigh,
-		RebootRequired: req.RebootRequired, SecurityUpdates: req.SecurityUpdates,
+		RebootRequired: req.RebootRequired, SecurityUpdates: req.SecurityUpdates, WireGuardDown: req.WireGuardDown,
 		DiskThreshold: req.DiskThreshold, MemoryThreshold: req.MemoryThreshold, CPUThreshold: req.CPUThreshold,
 	}
 	store.DescribeNotificationSecrets(&in, secrets)

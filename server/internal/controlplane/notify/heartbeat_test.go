@@ -98,3 +98,37 @@ func TestBeatFollowsItsSwitchAndTheDatabase(t *testing.T) {
 		t.Fatalf("a message went to the monitor: %v %v", got, monitor.messages())
 	}
 }
+
+// A VPN server whose WireGuard does not run at all counts as down; one broken
+// network among others does not blind the monitor.
+func TestBeatStopsWithWireGuard(t *testing.T) {
+	ctx := context.Background()
+	n, _, _ := newNotifier(models.NotificationSettings{HeartbeatEnabled: true})
+	monitor := &fakeSender{}
+	n.Channels[ChannelHeartbeat] = monitor
+	n.Settings = func(context.Context) (models.NotificationSettings, models.NotificationSecrets, error) {
+		return models.NotificationSettings{HeartbeatEnabled: true}, models.NotificationSecrets{HeartbeatURL: "https://hc.example.com/x"}, nil
+	}
+	var hubs []Hub
+	var dbErr error
+	n.Hubs = func(context.Context) ([]Hub, error) { return hubs, dbErr }
+	for i, c := range []struct {
+		hubs  []Hub
+		err   error
+		beats int
+		says  string
+	}{
+		{nil, nil, 1, ""}, // no network yet
+		{[]Hub{{Up: true}, {Up: false}}, nil, 2, ""},
+		{[]Hub{{Up: false}, {Up: false}}, nil, 2, "WireGuard does not run"},
+		{[]Hub{{Up: true}}, errors.New("db down"), 2, "networks not read"},
+		{[]Hub{{Up: false}, {Up: true}}, nil, 3, ""},
+	} {
+		hubs, dbErr = c.hubs, c.err
+		n.Beat(ctx)
+		st := n.Status()[3]
+		if len(monitor.messages()) != c.beats || !strings.Contains(st.LastError, c.says) || (c.says == "") != (st.LastErrorAt == nil) {
+			t.Fatalf("%d: %d beats, status %+v", i, len(monitor.messages()), st)
+		}
+	}
+}

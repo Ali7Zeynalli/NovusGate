@@ -107,7 +107,7 @@
     "heartbeat": {
       "what": "The switch for the sign of life: a short request to an outside service, once a minute.",
       "who": "Everyone who must know when the VPN server is down. All other notifications come from the server itself, so they stop together with it.",
-      "effect": "When the requests stop, the outside service tells you. That happens when the server is off, has no internet, or its control plane or database does not work. An update or a reboot takes a few minutes too, so give the service a waiting time of about 5 minutes. Before you switch this off, pause the check there, or it reports the server as down."
+      "effect": "When the requests stop, the outside service tells you. That happens when the server is off, has no internet, its control plane or database does not work, or WireGuard does not run for any network. If only one of several networks is down the signal goes on; the event \"WireGuard of a network stops\" reports that. An update or a reboot takes a few minutes too, so give the service a waiting time of about 5 minutes. Before you switch this off, pause the check there, or it reports the server as down."
     },
     "heartbeatUrl": {
       "what": "The address the outside service gives you, for example https://hc-ping.com/… or, from Uptime Kuma, https://…/api/push/…",
@@ -121,8 +121,8 @@
     },
     "serverEvents": {
       "what": "Problems of the VPN server itself. It is checked every minute, updates every hour.",
-      "who": "Whoever looks after the server: a full disk stops the database and the VPN panel.",
-      "effect": "Each problem is sent once, and again after a day (updates and reboot: after a week) if it is still there. For disk, memory and CPU a second message says when it is fine again. Memory must stay high for 5 minutes, CPU for 10. Updates and reboot are known on Debian and Ubuntu only. If the whole server is down it cannot send anything: set up the outside check below for that."
+      "who": "Whoever looks after the server: without WireGuard no device is connected, and a full disk stops the database and the VPN panel.",
+      "effect": "Each problem is sent once, and again after a day (updates and reboot: after a week) if it is still there. For WireGuard, disk, memory and CPU a second message says when it is fine again. A WireGuard that stops is started again by itself within half a minute; the message comes when that does not work. Memory must stay high for 5 minutes, CPU for 10. Updates and reboot are known on Debian and Ubuntu only. If the whole server is down it cannot send anything: set up the outside check below for that."
     },
     "threshold": {
       "what": "The use, in percent, from which it is a problem: 50 to 99.",

@@ -240,6 +240,7 @@ type NotificationSettings struct {
 	CPUHigh         bool `json:"cpu_high"`         // CPU use stays at CPUThreshold
 	RebootRequired  bool `json:"reboot_required"`  // an installed update waits for a reboot
 	SecurityUpdates bool `json:"security_updates"` // security updates are not being installed
+	WireGuardDown   bool `json:"wireguard_down"`   // the interface of a network does not run
 
 	DiskThreshold   int `json:"disk_threshold"` // percent, 50-99
 	MemoryThreshold int `json:"memory_threshold"`

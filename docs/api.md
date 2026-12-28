@@ -263,7 +263,7 @@ Hamısı yalnız admin üçündür.
 - **Sirlər (yalnız PUT):** `bot_token` — boş və ya yoxdursa, köhnəsi qalır. `smtp_password`, `webhook_url`, `webhook_secret`, `heartbeat_url` — sahə yoxdursa köhnəsi qalır, boş mətn silir. İstifadəçi adı boşdursa, SMTP parolu silinir.
 - **400 kodları:** `invalid_chat_id`, `invalid_bot_token`, `invalid_smtp_server`, `smtp_username_required`, `smtp_login_unencrypted` (`none` ilə giriş), `smtp_password_required` (server dəyişib, saxlanılmış parol ora göndərilmir), `invalid_email_address`, `invalid_webhook_url`, `invalid_webhook_secret`, `invalid_webhook_format`, `invalid_heartbeat_url`, `invalid_threshold`, `notifications_incomplete` (açıq kanal tam deyil).
 - **Webhook sorğusu:** `POST`, `json` formatında `{"event","text","server","time"}` (`event` hadisənin adıdır, testdə `test`), `slack` — `{"text"}`, `discord` — `{"content"}`. Sirr varsa: `X-NovusGate-Timestamp` və `X-NovusGate-Signature: sha256=<hex HMAC-SHA256(sirr, "<timestamp>.<body>")>`. 2xx uğurdur, yönləndirmə xətadır. Problem və onun düzəlməsi eyni `event` ilə gəlir, `text` `⚠️` və ya `✅` ilə başlayır.
-- **Kənar izləmə (`heartbeat`, 2026-12-28):** açıqdırsa, control plane dəqiqədə bir dəfə `heartbeat_url`-ə boş `GET` göndərir (Healthchecks.io, Uptime Kuma "Push"). 2xx uğurdur. Hadisə mesajları ora getmir; ayarlar hər dəfə bazadan oxunur, ona görə baza işləməyəndə də siqnal kəsilir.
+- **Kənar izləmə (`heartbeat`, 2026-12-28):** açıqdırsa, control plane dəqiqədə bir dəfə `heartbeat_url`-ə boş `GET` göndərir (Healthchecks.io, Uptime Kuma "Push"). 2xx uğurdur. Hadisə mesajları ora getmir; ayarlar hər dəfə bazadan oxunur, ona görə baza işləməyəndə də siqnal kəsilir. Heç bir şəbəkənin WireGuard interfeysi işləmirsə, siqnal göndərilmir və `last_error` səbəbi deyir.
 - `chat_id`: rəqəmli chat/qrup ID-si (`-100…`) və ya `@kanal`. `bot_token`: `<bot id>:<sirr>` formatında, BotFather-in verdiyi kimi.
 - Hadisələr:
   - `node_offline`: 5 dəqiqə handshake olmayanda göndərilir, node qayıdanda da bildiriş gəlir.
@@ -271,7 +271,7 @@ Hamısı yalnız admin üçündür.
   - `fail2ban_ban`: `/var/log/novusgate/fail2ban.log`-da yeni `Ban` sətri görünəndə göndərilir.
   - `firewall_change`: `/api/v1/firewall/*` altında GET olmayan uğurlu (2xx) sorğudan sonra göndərilir.
   - `quota_exceeded`: kvotanın 80%-i və ya hamısı işlənəndə.
-  - `disk_full`, `memory_high`, `cpu_high`, `reboot_required`, `security_updates`: serverin özü; şərtlər və təkrar qaydası `docs/runbooks/notifications.md`-də.
+  - `wireguard_down` (şəbəkənin interfeysi işləmir; 2026-12-28), `disk_full`, `memory_high`, `cpu_high`, `reboot_required`, `security_updates`: serverin özü; şərtlər və təkrar qaydası `docs/runbooks/notifications.md`-də.
 - Eyni hadisə (eyni node, jail+IP) 30 dəqiqə ərzində bir dəfə göndərilir. Firewall dəyişikliklərinin hər biri ayrıca göndərilir.
 
 ## `GET /api/v1/firewall/policy-matrix` (2026-10-15)

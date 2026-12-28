@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -23,17 +24,29 @@ const (
 	updatesEvery  = time.Hour
 	// Automatic updates install within a day; only what stays is news.
 	updatesGrace = 48 * time.Hour
+	// The control plane looks every 30 seconds and starts an interface that
+	// is missing; one that is back by the next check is not news.
+	hubSamples = 2
 	// The first check waits: a control plane that restarts again and again
 	// must not report the same full disk each time.
 	healthDelay = 2 * time.Minute
 )
 
-// HealthWatcher reports a disk that fills up, memory and CPU use that stays
-// high, a reboot that waits and security updates that are not installed.
-// Each is reported once, again after a while if it lasts, and disk, memory
-// and CPU also when they are fine again.
+// Hub is the WireGuard interface of a network on this server.
+type Hub struct {
+	NetworkID, Network, Interface string
+	Up                            bool
+	Reason                        string // why it did not come up, "" when not known
+}
+
+// HealthWatcher reports a WireGuard interface that does not run, a disk that
+// fills up, memory and CPU use that stays high, a reboot that waits and
+// security updates that are not installed. Each is reported once, again
+// after a while if it lasts, and WireGuard, disk, memory and CPU also when
+// they are fine again.
 type HealthWatcher struct {
 	Notifier *Notifier
+	Hubs     func(ctx context.Context) ([]Hub, error)
 	Disks    func() ([]hostadmin.Disk, error)
 	Memory   func() (int, error)                    // percent in use
 	CPU      func() (busy, total uint64, err error) // counters since boot
@@ -93,6 +106,11 @@ func (w *HealthWatcher) RunOnce(ctx context.Context) {
 	if len(w.Notifier.channels(t)) == 0 {
 		return
 	}
+	if t.WireGuardDown {
+		w.checkHubs(ctx)
+	} else {
+		w.forget(WireGuardDown)
+	}
 	if t.DiskFull {
 		w.checkDisks(ctx, t.DiskThreshold)
 	} else {
@@ -124,6 +142,42 @@ func (w *HealthWatcher) RunOnce(ctx context.Context) {
 	}
 }
 
+func (w *HealthWatcher) checkHubs(ctx context.Context) {
+	hubs, err := w.Hubs(ctx)
+	if !w.readable("WireGuard", err) {
+		return
+	}
+	names := map[string]bool{}
+	for _, h := range hubs {
+		names[h.NetworkID] = true
+		problem := fmt.Sprintf("WireGuard of network %s (%s) does not run, its devices have no VPN", h.Network, h.Interface)
+		if h.Reason != "" {
+			problem += ": " + brief(h.Reason)
+		}
+		w.problem(ctx, WireGuardDown, h.NetworkID, !h.Up, h.Up, hubSamples, problem,
+			fmt.Sprintf("WireGuard of network %s (%s) runs again", h.Network, h.Interface))
+	}
+	w.keepOnly(WireGuardDown, names) // a deleted network
+}
+
+var (
+	// What systemctl says about every failure; the journal after it says why.
+	systemctlHint = regexp.MustCompile(`Job for \S+ failed because .*? for details\. ?`)
+	// wg repeats a key it does not accept.
+	keyLike = regexp.MustCompile(`[A-Za-z0-9+/]{40,}=*`)
+)
+
+// brief is the start of a reason on one line, fit to leave the server:
+// systemd's may be a whole journal.
+func brief(reason string) string {
+	reason = systemctlHint.ReplaceAllString(strings.Join(strings.Fields(reason), " "), "")
+	r := []rune(keyLike.ReplaceAllString(reason, "[key]"))
+	if len(r) > 300 {
+		return string(r[:300]) + "..."
+	}
+	return string(r)
+}
+
 func (w *HealthWatcher) checkDisks(ctx context.Context, limit int) {
 	disks, err := w.Disks()
 	if !w.readable("disks", err) {
@@ -131,7 +185,7 @@ func (w *HealthWatcher) checkDisks(ctx context.Context, limit int) {
 	}
 	mounted := map[string]bool{}
 	for _, d := range disks {
-		mounted[string(DiskFull)+"|"+d.Mount] = true
+		mounted[d.Mount] = true
 		problem := fmt.Sprintf("disk %s is %d%% full, %s free", d.Mount, d.Percent, size(d.Free))
 		used := d.Percent
 		if d.InodePercent > used {
@@ -140,8 +194,13 @@ func (w *HealthWatcher) checkDisks(ctx context.Context, limit int) {
 		}
 		w.level(ctx, DiskFull, d.Mount, used, limit, 1, problem, fmt.Sprintf("disk %s is back to %d%%", d.Mount, used))
 	}
-	for key := range w.conditions { // a disk that is no longer mounted
-		if strings.HasPrefix(key, string(DiskFull)+"|") && !mounted[key] {
+	w.keepOnly(DiskFull, mounted)
+}
+
+// keepOnly drops what is known about things that no longer exist.
+func (w *HealthWatcher) keepOnly(kind Kind, names map[string]bool) {
+	for key := range w.conditions {
+		if name, ok := strings.CutPrefix(key, string(kind)+"|"); ok && !names[name] {
 			delete(w.conditions, key)
 		}
 	}
@@ -186,11 +245,17 @@ func (w *HealthWatcher) checkUpdates(ctx context.Context) {
 		"%d security updates have not been installed for 2 days (Server > System)", w.updates.Security))
 }
 
-// level handles a percentage: over the limit for some checks in a row is a
-// problem, clearly under it ends the problem.
+// level handles a percentage: it is bad from the limit on and good again
+// clearly under it.
 func (w *HealthWatcher) level(ctx context.Context, kind Kind, name string, used, limit, samples int, problem, fine string) {
+	w.problem(ctx, kind, name, used >= limit, used <= limit-clearBelow, samples, problem, fine)
+}
+
+// problem reports what is bad for some checks in a row, and when it is good
+// again.
+func (w *HealthWatcher) problem(ctx context.Context, kind Kind, name string, bad, good bool, samples int, problem, fine string) {
 	c := w.condition(string(kind) + "|" + name)
-	if used >= limit {
+	if bad {
 		c.samples++
 		if c.samples >= samples {
 			w.tell(ctx, c, kind, name, problem, remindLoad)
@@ -198,7 +263,7 @@ func (w *HealthWatcher) level(ctx context.Context, kind Kind, name string, used,
 		return
 	}
 	c.samples = 0
-	if c.told && used <= limit-clearBelow {
+	if c.told && good {
 		switch w.deliver(ctx, kind, name+"|ok", "✅", fine) {
 		case Sent, Off:
 			c.told = false

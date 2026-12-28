@@ -20,17 +20,19 @@ Panel: **Settings → System → Notifications**. Kod: `server/internal/controlp
 
 | Hadisə | Şərt | Təkrar | "Düzəldi" mesajı |
 |---|---|---|---|
+| WireGuard (şəbəkənin interfeysi yoxdur və ya bağlıdır) | 2 ardıcıl yoxlama (1–2 dəqiqə) | 24 saat | var |
 | Disk (yer və ya inode) | hədd (85%) | 24 saat | həddən 5% aşağı düşəndə |
 | Yaddaş | 5 dəqiqə ardıcıl hədd (90%) | 24 saat | var |
 | CPU | 10 dəqiqə ardıcıl hədd (90%) | 24 saat | var |
 | Yenidən başlatma | `/var/run/reboot-required` və ya daha yeni nüvə | 7 gün | yox |
 | Təhlükəsizlik yeniləmələri | 48 saat ərzində sıfıra düşməyib (avtomatik yeniləmə bir gün ərzində quraşdırır) | 7 gün | yox |
 
+- WireGuard dayananda control plane onu 30 saniyə ərzində özü başladır, alınmasa 1, 2, 4 … 10 dəqiqədən bir təkrar edir. Özü düzələn qısa dayanma bildirilmir. Mesajda səbəb var (systemd jurnalından, ən çoxu 300 simvol; açara oxşar mətn `[key]` ilə əvəz olunur).
 - Vəziyyət yaddaşda saxlanılır: control plane yenidən başlasa, davam edən problem bir dəfə də bildirilir və 48 saatlıq sayğac sıfırdan başlayır. İlk yoxlama başlanğıcdan 2 dəqiqə sonradır.
 - Heç bir kanal mesajı götürmədisə, hər dəqiqə yenidən cəhd edilir. Bir kanal götürübsə, qalanları üçün təkrar yoxdur (xəta paneldə görünür).
 - Server tam sönəndə bunların heç biri gəlmir: bunun üçün aşağıdakı kənar izləmə var.
 
-## Kənar izləmə: server tam sönəndə
+## Kənar izləmə: server və ya VPN tam dayananda
 
 Panel hər dəqiqə kənar xidmətə "işləyirəm" siqnalı göndərir. Siqnal kəsiləndə xəbəri **həmin xidmət** göndərir. Kod: `notify/heartbeat.go`.
 
@@ -40,11 +42,13 @@ Panel hər dəqiqə kənar xidmətə "işləyirəm" siqnalı göndərir. Siqnal 
 | Paneldə yazılan ünvan | Ping URL (`https://hc-ping.com/…`) | Push URL (`https://…/api/push/…?status=up&msg=OK&ping=`) |
 | Xəbərin yolu | Integrations: email, Telegram və s. | Notifications |
 
-1. Ünvanı **If the whole server goes down** bölməsinə yazın, açarı qoşun, **Save**, sonra **Send a sign of life now**. Xidmətdə yoxlama "up" olmalıdır.
+1. Ünvanı **If the server or the VPN goes down** bölməsinə yazın, açarı qoşun, **Save**, sonra **Send a sign of life now**. Xidmətdə yoxlama "up" olmalıdır.
 2. Real sınaq: serverdə `docker compose stop control-plane`. Təxminən 6 dəqiqəyə xəbər gəlməlidir. Sonra `docker compose start control-plane`.
 
 - İzləyən xidmət **başqa** serverdə olmalıdır.
-- Siqnal bu hallarda kəsilir: server sönüb, internet yoxdur, control plane və ya baza işləmir. WireGuard-ın və ya veb panelin öz nasazlığını tutmur.
+- Siqnal bu hallarda kəsilir: server sönüb, internet yoxdur, control plane və ya baza işləmir, **heç bir** şəbəkənin WireGuard-ı işləmir (paneldə səbəb yazılır).
+- Bir neçə şəbəkədən yalnız biri dayanıbsa, siqnal kəsilmir: yoxsa xidmət serveri onsuz da "sönmüş" sayar və server sonra həqiqətən sönəndə xəbər verməzdi. Bu hal üçün `wireguard_down` mesajı var, ona görə ən azı bir kanal da qurun.
+- Veb panelin (nginx) öz nasazlığı tutulmur; interfeys işləyir, amma UDP portu kənardan bağlıdırsa, bu da görünmür.
 - Gözləmə vaxtı yeniləmə və reboot üçündür: qısa olsa, hər yeniləmədə yalançı xəbər gəlir.
 - Açarı bağlamazdan əvvəl xidmətdəki yoxlamanı dayandırın.
 - `outside monitor does not know this address (404)` — ünvan səhvdir, ya da Kuma-da monitor dayandırılıb.
@@ -67,5 +71,13 @@ Panel hər dəqiqə kənar xidmətə "işləyirəm" siqnalı göndərir. Siqnal 
 - Serverin şəbəkəsi kəsilib → Kuma "Down".
 - Paneldə: ünvansız qoşmaq və `https://127.0.0.1` rədd edilir, səhv ünvan 404 göstərir; az/en, tünd rejim, 390 px. Log-da ünvan yoxdur.
 - Miqrasiya 029: rollback və yenidən tətbiq. 14 qəsdən pozmanın hamısı tutulur.
+
+**WireGuard dayananda (2026-12-28)**, Ubuntu 24.04 konteynerində real systemd, real `wg-quick@wg0` və `wg1` ilə:
+
+- `systemctl stop wg-quick@wg0` → 45 saniyə ərzində özü qalxıb, mesaj yoxdur.
+- `wg0.conf` xarab edilib → 78 saniyəyə səbəblə mesaj; `wg1` işlədiyi üçün siqnal davam edib.
+- `wg1.conf` də xarab edilib → onun mesajı, siqnal kəsilib, Healthchecks "down" deyib.
+- İkisi də düzəldilib → iki "runs again" mesajı və Healthchecks "up".
+- Miqrasiya 030: rollback və yenidən tətbiq.
 
 **Yoxlanılmayıb:** `hc-ping.com` (Healthchecks.io-nun öz serveri); real VPS; real poçt provayderi (Gmail, Microsoft 365), Slack, Discord və Telegram; bir neçə gün işləmə.

@@ -43,8 +43,35 @@ func (h *Heartbeat) Send(ctx context.Context, to Target, _ Message) error {
 	return nil
 }
 
-// Beat gives one sign of life if it is switched on. The settings come from
-// the database, so a control plane that has lost it stays silent too.
+// errNoWireGuard: a VPN server without WireGuard counts as down.
+var errNoWireGuard = errors.New("not sent on purpose: WireGuard does not run for any network")
+
+// vpnRuns reports whether the server still does its work: at least one
+// network has its interface. One broken network among others does not stop
+// the sign of life, or the monitor could no longer tell when the server goes
+// down as well; it has a message of its own (WireGuardDown).
+func (n *Notifier) vpnRuns(ctx context.Context) error {
+	if n.Hubs == nil {
+		return nil
+	}
+	hubs, err := n.Hubs(ctx)
+	if err != nil {
+		return fmt.Errorf("networks not read: %w", err)
+	}
+	for _, h := range hubs {
+		if h.Up {
+			return nil
+		}
+	}
+	if len(hubs) > 0 {
+		return errNoWireGuard
+	}
+	return nil
+}
+
+// Beat gives one sign of life if it is switched on and the VPN runs. The
+// settings come from the database, so a control plane that has lost it stays
+// silent too.
 func (n *Notifier) Beat(ctx context.Context) {
 	n.init()
 	t, err := n.target(ctx)
@@ -58,7 +85,11 @@ func (n *Notifier) Beat(ctx context.Context) {
 	n.mu.Lock()
 	failing := n.status[ChannelHeartbeat].LastErrorAt != nil
 	n.mu.Unlock()
-	err = n.send(ctx, ChannelHeartbeat, t, Message{Host: n.Host, Time: n.Now()})
+	if err = n.vpnRuns(ctx); err != nil {
+		n.record(ChannelHeartbeat, err)
+	} else {
+		err = n.send(ctx, ChannelHeartbeat, t, Message{Host: n.Host, Time: n.Now()})
+	}
 	switch { // one line when it starts to fail, not one per minute
 	case err != nil && !failing:
 		slog.Warn("sign of life not sent", "error", err)

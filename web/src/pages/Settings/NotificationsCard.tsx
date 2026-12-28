@@ -30,6 +30,7 @@ const DEVICE_EVENTS: (keyof NotificationEvents)[] = [
 ]
 
 const SERVER_EVENTS: { event: keyof NotificationEvents; threshold?: NotificationThreshold }[] = [
+  { event: 'wireguard_down' },
   { event: 'disk_full', threshold: 'disk_threshold' },
   { event: 'memory_high', threshold: 'memory_threshold' },
   { event: 'cpu_high', threshold: 'cpu_threshold' },

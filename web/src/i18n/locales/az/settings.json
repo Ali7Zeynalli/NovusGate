@@ -73,7 +73,7 @@
         "enabled": "Webhook-a göndər"
       },
       "heartbeat": {
-        "title": "Server tam sönəndə",
+        "title": "Server və ya VPN tam dayananda",
         "description": "Sönmüş server heç nə göndərə bilmir. Onu kənar xidmət izləyir və sizə xəbər verir.",
         "enabled": "Hər dəqiqə \"işləyirəm\" siqnalı göndər"
       }
@@ -85,7 +85,7 @@
       "failed_heartbeat": "Siqnal getmir"
     },
     "lastError": "Son mesaj çatmadı ({{time}}): {{error}}",
-    "lastError_heartbeat": "Son siqnal qəbul edilmədi ({{time}}): {{error}}",
+    "lastError_heartbeat": "Siqnal getmədi ({{time}}): {{error}}",
     "lastSent": "Son mesaj çatdı: {{time}}",
     "lastSent_heartbeat": "Son siqnal: {{time}}",
     "saveFirst": "Əvvəlcə dəyişiklikləri yadda saxlayın: test saxlanılmış ayarlarla gedir.",
@@ -133,6 +133,7 @@
       "fail2ban_ban": "Fail2Ban ünvanı bloklayır",
       "firewall_change": "Firewall dəyişdirilir",
       "quota_exceeded": "Cihaz trafik kvotasının 80%-ni və ya hamısını istifadə edir",
+      "wireguard_down": "Şəbəkənin WireGuard-ı dayanır",
       "disk_full": "Disk bu həddə dolur:",
       "memory_high": "Yaddaş istifadəsi bu həddə qalır:",
       "cpu_high": "CPU istifadəsi bu həddə qalır:",

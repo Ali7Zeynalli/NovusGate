@@ -95,7 +95,7 @@ func TestNotificationChannelsRoundTrip(t *testing.T) {
 	s.db.ExecContext(ctx, "DELETE FROM notification_settings")
 	got, _, err := s.NotificationSettings(ctx)
 	if err != nil || got.EmailEnabled || got.WebhookEnabled || got.SMTPPort != 587 || got.SMTPSecurity != "starttls" ||
-		got.DiskThreshold != 85 || !got.DiskFull || !got.SecurityUpdates || got.EmailTo == nil {
+		got.DiskThreshold != 85 || !got.DiskFull || !got.SecurityUpdates || !got.WireGuardDown || got.EmailTo == nil {
 		t.Fatalf("defaults = %+v %v", got, err)
 	}
 	password, hook, secret, beat := "p4ss", "https://hooks.example.com:8443/services/SECRET", "sign", "https://hc.example.com/ping/SECRET"
@@ -105,6 +105,7 @@ func TestNotificationChannelsRoundTrip(t *testing.T) {
 	in.WebhookEnabled, in.WebhookFormat = true, "slack"
 	in.HeartbeatEnabled = true
 	in.DiskFull, in.MemoryHigh, in.CPUHigh, in.RebootRequired, in.SecurityUpdates = false, false, false, false, false
+	in.WireGuardDown = false
 	in.DiskThreshold, in.MemoryThreshold, in.CPUThreshold = 70, 71, 72
 	if err := s.SaveNotificationSettings(ctx, in, NotificationSecretChange{SMTPPassword: &password, WebhookURL: &hook, WebhookSecret: &secret, HeartbeatURL: &beat}); err != nil {
 		t.Fatal(err)
@@ -124,11 +125,15 @@ func TestNotificationChannelsRoundTrip(t *testing.T) {
 		t.Fatalf("stored in the clear: %s", stored)
 	}
 
-	// nil keeps a secret, an empty string removes it.
+	// Saving again changes the row. nil keeps a secret, an empty string removes it.
+	in.WireGuardDown, in.HeartbeatEnabled = true, false
 	if err := s.SaveNotificationSettings(ctx, in, NotificationSecretChange{WebhookSecret: new(string)}); err != nil {
 		t.Fatal(err)
 	}
-	if _, secrets, _ = s.NotificationSettings(ctx); secrets.WebhookSecret != "" || secrets.WebhookURL != hook || secrets.SMTPPassword != password || secrets.HeartbeatURL != beat {
+	if got, secrets, _ = s.NotificationSettings(ctx); !got.WireGuardDown || got.HeartbeatEnabled {
+		t.Fatalf("saved again = %+v", got)
+	}
+	if secrets.WebhookSecret != "" || secrets.WebhookURL != hook || secrets.SMTPPassword != password || secrets.HeartbeatURL != beat {
 		t.Fatalf("after removing one = %+v", secrets)
 	}
 }

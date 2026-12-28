@@ -17,6 +17,8 @@ type healthStand struct {
 	t        *testing.T
 	settings models.NotificationSettings
 	now      time.Time
+	hubs     []Hub
+	hubErr   error
 	disks    []hostadmin.Disk
 	diskErr  error
 	memory   int
@@ -32,9 +34,10 @@ type healthStand struct {
 
 func newHealthStand(t *testing.T) *healthStand {
 	h := &healthStand{t: t, now: time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC), sent: &fakeSender{}, memory: 40, cpu: 5, total: 1000,
+		hubs:  []Hub{{NetworkID: "a", Network: "Office", Interface: "wg1", Up: true}, {NetworkID: "b", Network: "Home", Interface: "wg2", Up: true}},
 		disks: []hostadmin.Disk{{Mount: "/", Free: 50 << 30, Percent: 40}}, updates: hostadmin.Updates{Known: true},
 		settings: models.NotificationSettings{Enabled: true, ChatID: "42", DiskFull: true, MemoryHigh: true, CPUHigh: true,
-			RebootRequired: true, SecurityUpdates: true, DiskThreshold: 85, MemoryThreshold: 90, CPUThreshold: 90}}
+			RebootRequired: true, SecurityUpdates: true, WireGuardDown: true, DiskThreshold: 85, MemoryThreshold: 90, CPUThreshold: 90}}
 	n := &Notifier{
 		Settings: func(context.Context) (models.NotificationSettings, models.NotificationSecrets, error) {
 			return h.settings, models.NotificationSecrets{BotToken: "T"}, nil
@@ -43,6 +46,7 @@ func newHealthStand(t *testing.T) *healthStand {
 		Now: func() time.Time { return h.now }, Repeat: 30 * time.Minute,
 	}
 	h.w = &HealthWatcher{Notifier: n, Now: n.Now,
+		Hubs:   func(context.Context) ([]Hub, error) { return h.hubs, h.hubErr },
 		Disks:  func() ([]hostadmin.Disk, error) { return h.disks, h.diskErr },
 		Memory: func() (int, error) { return h.memory, nil },
 		CPU: func() (uint64, uint64, error) {
@@ -84,6 +88,46 @@ func TestHealthyServerIsSilent(t *testing.T) {
 	h.expect()
 }
 
+func TestWireGuardThatDoesNotRunIsReported(t *testing.T) {
+	h := newHealthStand(t)
+	h.hubs[0].Up = false
+	h.minutes(1)
+	h.hubs[0].Up = true
+	h.minutes(1)
+	h.expect() // the control plane started it again in time
+
+	h.hubs[0].Up, h.hubs[0].Reason = false, "systemctl start wg-quick@wg1 failed:\n  no route"
+	h.minutes(2)
+	h.expect("⚠️ NovusGate: server vpn1: WireGuard of network Office (wg1) does not run, its devices have no VPN: systemctl start wg-quick@wg1 failed: no route")
+	h.minutes(60)
+	h.expect()
+	h.hubErr = errors.New("db down") // not known is not "fine again"
+	h.minutes(5)
+	h.expect()
+	h.hubErr = nil
+	h.hubs[0].Up = true
+	h.minutes(3)
+	h.expect("✅ NovusGate: server vpn1: WireGuard of network Office (wg1) runs again")
+
+	h.hubs[1].Up, h.hubs[1].Reason = false, strings.Repeat("ə", 5000)
+	h.minutes(2)
+	h.expect("network Home (wg2) does not run")
+	if all := h.sent.messages(); len(all[len(all)-1]) > 1000 {
+		t.Fatalf("a whole journal was sent: %d bytes", len(all[len(all)-1]))
+	}
+	h.hubs = h.hubs[:1] // the network was deleted
+	h.minutes(3)
+	h.expect()
+	if len(h.w.conditions) == 0 || h.w.conditions["wireguard_down|b"] != nil {
+		t.Fatalf("deleted network remembered: %v", h.w.conditions)
+	}
+
+	h.settings.WireGuardDown = false
+	h.hubs[0].Up = false
+	h.minutes(5)
+	h.expect()
+}
+
 func TestDiskIsReportedOnceAndWhenItIsFine(t *testing.T) {
 	h := newHealthStand(t)
 	h.disks = []hostadmin.Disk{{Mount: "/", Free: 3 << 30, Percent: 91}, {Mount: "/data", Free: 200 << 20, Percent: 86}}
@@ -102,6 +146,31 @@ func TestDiskIsReportedOnceAndWhenItIsFine(t *testing.T) {
 	h.expect("disk / is 95% full") // full again, long after the first message
 	h.minutes(24 * 60)             // both last: one reminder each
 	h.expect("disk /data is 86% full", "disk / is 95% full")
+}
+
+// The reason as systemd gives it: the cause is told, a key is not.
+func TestBriefReason(t *testing.T) {
+	got := brief("systemctl start wg-quick@wg1 failed: Job for wg-quick@wg1.service failed because the control process exited with error code.\n" +
+		"See \"systemctl status wg-quick@wg1.service\" and \"journalctl -xeu wg-quick@wg1.service\" for details. " +
+		"Key is not the correct length or format: `" + strings.Repeat("aB3+", 11) + "='\nConfiguration parsing error")
+	want := "systemctl start wg-quick@wg1 failed: Key is not the correct length or format: `[key]' Configuration parsing error"
+	if got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+}
+
+// A disk that was taken out and comes back full is a new problem.
+func TestUnmountedDiskIsForgotten(t *testing.T) {
+	h := newHealthStand(t)
+	full := []hostadmin.Disk{{Mount: "/data", Free: 1 << 30, Percent: 95}}
+	h.disks = full
+	h.minutes(1)
+	h.expect("disk /data is 95% full")
+	h.disks = nil
+	h.minutes(60)
+	h.disks = full
+	h.minutes(1)
+	h.expect("disk /data is 95% full")
 }
 
 // A value that jumps around the limit is not a message each time.

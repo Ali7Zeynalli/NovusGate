@@ -2297,6 +2297,9 @@
           },
           "webhook_secret_set": {
             "type": "boolean"
+          },
+          "wireguard_down": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2329,7 +2332,8 @@
           "webhook_enabled",
           "webhook_format",
           "webhook_host",
-          "webhook_secret_set"
+          "webhook_secret_set",
+          "wireguard_down"
         ],
         "type": "object"
       },
@@ -2427,6 +2431,9 @@
           },
           "webhook_url": {
             "type": "string"
+          },
+          "wireguard_down": {
+            "type": "boolean"
           }
         },
         "type": "object"

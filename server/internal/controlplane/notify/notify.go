@@ -29,6 +29,8 @@ const (
 	CPUHigh         Kind = "cpu_high"
 	RebootRequired  Kind = "reboot_required"
 	SecurityUpdates Kind = "security_updates"
+	// WireGuardDown: the VPN interface of a network does not run.
+	WireGuardDown Kind = "wireguard_down"
 	// Test is the message behind "Send test message".
 	Test Kind = "test"
 )
@@ -130,6 +132,7 @@ type Notifier struct {
 	Host     string
 	Now      func() time.Time
 	Repeat   time.Duration
+	Hubs     func(ctx context.Context) ([]Hub, error) // nil: the sign of life does not depend on WireGuard
 
 	once   sync.Once
 	queue  chan Event
@@ -253,6 +256,12 @@ func (n *Notifier) send(ctx context.Context, channel string, t Target, m Message
 	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
 	err := n.Channels[channel].Send(ctx, t, m)
+	n.record(channel, err)
+	return err
+}
+
+// record remembers how the last delivery through a channel went.
+func (n *Notifier) record(channel string, err error) {
 	at := n.Now()
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -263,7 +272,6 @@ func (n *Notifier) send(ctx context.Context, channel string, t Target, m Message
 		st.LastSentAt, st.LastErrorAt, st.LastError = &at, nil, ""
 	}
 	n.status[channel] = st
-	return err
 }
 
 // SendTest sends a test message through one channel, on or off; it needs a
@@ -313,6 +321,8 @@ func wanted(s models.NotificationSettings, k Kind) bool {
 		return s.RebootRequired
 	case SecurityUpdates:
 		return s.SecurityUpdates
+	case WireGuardDown:
+		return s.WireGuardDown
 	}
 	return false
 }

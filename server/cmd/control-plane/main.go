@@ -220,7 +220,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 			notify.ChannelWebhook:   &notify.Webhook{},
 			notify.ChannelHeartbeat: &notify.Heartbeat{},
 		},
-		Host: hostName, Now: time.Now, Repeat: 30 * time.Minute,
+		Host: hostName, Now: time.Now, Repeat: 30 * time.Minute, Hubs: apiServer.Hubs,
 	}
 	apiServer.SetNotifier(notifier)
 	go notifier.Run(recCtx)
@@ -238,6 +238,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	host := nft.NsenterRunner{}
 	go (&notify.HealthWatcher{
 		Notifier: notifier,
+		Hubs:     apiServer.Hubs,
 		Disks:    func() ([]hostadmin.Disk, error) { return hostadmin.Disks(host) },
 		Memory:   notify.MemoryUse,
 		CPU:      notify.CPUCounters,
