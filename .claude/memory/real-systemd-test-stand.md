@@ -19,4 +19,6 @@ docker run -d --rm --name <n> --privileged --cgroupns=private --tmpfs /run --tmp
 
 Used on 2026-12-24 for SSH access (`scripts/ssh-access.sh`): results in `docs/runbooks/ssh-access.md`.
 
+Real `wg-quick@wgN` works there too (2026-12-28, Ubuntu 24.04): add `wireguard-tools iptables` in `init.sh`, share a volume on `/etc/wireguard` with the control plane container (`--network container:<n> --pid container:<n> --privileged`). A line `Broken = yes` in `wgN.conf` makes an interface that cannot come back.
+
 **How to apply:** `--rm` plus `docker stop` cleans up without a removal command (see [[bash-safety-check-heredoc-removals]]). Scenario scripts go into files, not into `docker exec ... bash -c '...$(...)'` (see [[wsl-docker-shim-dollar-expansion]]): the shim expands `$` on the WSL host, and a command that looked like it ran in the container reported the host instead. With `MSYS_NO_PATHCONV=1` exported, `python /c/...` no longer finds its script: export it only for the docker calls.
