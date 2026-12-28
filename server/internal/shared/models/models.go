@@ -225,6 +225,11 @@ type NotificationSettings struct {
 	WebhookSecretSet bool   `json:"webhook_secret_set"`
 	WebhookFormat    string `json:"webhook_format"` // json, slack or discord
 
+	// Heartbeat: a sign of life every minute to an outside monitor, which
+	// reports when it stops. Its address is a secret like the webhook's.
+	HeartbeatEnabled bool   `json:"heartbeat_enabled"`
+	HeartbeatHost    string `json:"heartbeat_host"` // empty: no address stored
+
 	NodeOffline     bool `json:"node_offline"`     // a node goes offline or comes back
 	NodeExpired     bool `json:"node_expired"`     // a node's access expired
 	Fail2BanBan     bool `json:"fail2ban_ban"`     // Fail2Ban banned an address
@@ -248,6 +253,7 @@ type NotificationSecrets struct {
 	SMTPPassword  string `json:"-"`
 	WebhookURL    string `json:"-"`
 	WebhookSecret string `json:"-"`
+	HeartbeatURL  string `json:"-"`
 }
 
 // FirewallService opens a host port through the nftables engine.

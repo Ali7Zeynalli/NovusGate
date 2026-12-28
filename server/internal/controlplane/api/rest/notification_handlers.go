@@ -28,8 +28,8 @@ func (s *Server) SetNotifier(n *notify.Notifier) {
 
 // NotificationSettingsRequest replaces the notification settings. Secrets:
 // an empty or missing bot_token keeps the stored token; for smtp_password,
-// webhook_url and webhook_secret a missing value keeps the stored one and
-// an empty one removes it.
+// webhook_url, webhook_secret and heartbeat_url a missing value keeps the
+// stored one and an empty one removes it.
 type NotificationSettingsRequest struct {
 	Enabled  bool   `json:"enabled"` // Telegram
 	ChatID   string `json:"chat_id"`
@@ -49,6 +49,9 @@ type NotificationSettingsRequest struct {
 	WebhookSecret  *string `json:"webhook_secret,omitempty" openapi:"notnull"`
 	WebhookFormat  string  `json:"webhook_format"` // json (default), slack or discord
 
+	HeartbeatEnabled bool    `json:"heartbeat_enabled"` // a sign of life every minute to an outside monitor
+	HeartbeatURL     *string `json:"heartbeat_url,omitempty" openapi:"notnull"`
+
 	NodeOffline     bool `json:"node_offline"`
 	NodeExpired     bool `json:"node_expired"`
 	Fail2BanBan     bool `json:"fail2ban_ban"`
@@ -66,7 +69,7 @@ type NotificationSettingsRequest struct {
 }
 
 // NotificationTestRequest names the channel to test: telegram (default),
-// email or webhook.
+// email, webhook or heartbeat (one sign of life).
 type NotificationTestRequest struct {
 	Channel string `json:"channel"`
 }
@@ -112,7 +115,7 @@ type badSetting struct{ code, message string }
 
 // normalize trims the request and fills in what an older client leaves out.
 func (req *NotificationSettingsRequest) normalize() {
-	for _, v := range []*string{&req.ChatID, &req.BotToken, &req.SMTPHost, &req.SMTPUsername, &req.EmailFrom, req.WebhookURL} {
+	for _, v := range []*string{&req.ChatID, &req.BotToken, &req.SMTPHost, &req.SMTPUsername, &req.EmailFrom, req.WebhookURL, req.HeartbeatURL} {
 		if v != nil {
 			*v = strings.TrimSpace(*v)
 		}
@@ -189,8 +192,13 @@ func (req *NotificationSettingsRequest) check() *badSetting {
 		return &badSetting{"invalid_email_address", "email_from must be an address like name@example.com"}
 	}
 	if req.WebhookURL != nil && *req.WebhookURL != "" {
-		if err := notify.ValidateWebhookURL(*req.WebhookURL); err != nil {
+		if err := notify.ValidateURL(*req.WebhookURL); err != nil {
 			return &badSetting{"invalid_webhook_url", err.Error()}
+		}
+	}
+	if req.HeartbeatURL != nil && *req.HeartbeatURL != "" {
+		if err := notify.ValidateURL(*req.HeartbeatURL); err != nil {
+			return &badSetting{"invalid_heartbeat_url", err.Error()}
 		}
 	}
 	if req.WebhookSecret != nil && len(*req.WebhookSecret) > 256 {
@@ -226,7 +234,8 @@ func (s *Server) handleUpdateNotificationSettings(w http.ResponseWriter, r *http
 		errorResponse(w, http.StatusInternalServerError, "failed to read the notification settings")
 		return
 	}
-	change := store.NotificationSecretChange{SMTPPassword: req.SMTPPassword, WebhookURL: req.WebhookURL, WebhookSecret: req.WebhookSecret}
+	change := store.NotificationSecretChange{SMTPPassword: req.SMTPPassword, WebhookURL: req.WebhookURL, WebhookSecret: req.WebhookSecret,
+		HeartbeatURL: req.HeartbeatURL}
 	if req.BotToken != "" {
 		change.BotToken = &req.BotToken
 	}
@@ -248,6 +257,7 @@ func (s *Server) handleUpdateNotificationSettings(w http.ResponseWriter, r *http
 		{"smtp_password", change.SMTPPassword, &secrets.SMTPPassword},
 		{"webhook_url", change.WebhookURL, &secrets.WebhookURL},
 		{"webhook_secret", change.WebhookSecret, &secrets.WebhookSecret},
+		{"heartbeat_url", change.HeartbeatURL, &secrets.HeartbeatURL},
 	} {
 		if item.change != nil && *item.change != *item.value {
 			*item.value = *item.change
@@ -259,7 +269,8 @@ func (s *Server) handleUpdateNotificationSettings(w http.ResponseWriter, r *http
 		EmailEnabled: req.EmailEnabled, SMTPHost: req.SMTPHost, SMTPPort: req.SMTPPort, SMTPSecurity: req.SMTPSecurity,
 		SMTPUsername: req.SMTPUsername, EmailFrom: req.EmailFrom, EmailTo: req.EmailTo,
 		WebhookEnabled: req.WebhookEnabled, WebhookFormat: req.WebhookFormat,
-		NodeOffline: req.NodeOffline, NodeExpired: req.NodeExpired, Fail2BanBan: req.Fail2BanBan,
+		HeartbeatEnabled: req.HeartbeatEnabled,
+		NodeOffline:      req.NodeOffline, NodeExpired: req.NodeExpired, Fail2BanBan: req.Fail2BanBan,
 		FirewallChange: req.FirewallChange, QuotaExceeded: req.QuotaExceeded,
 		DiskFull: req.DiskFull, MemoryHigh: req.MemoryHigh, CPUHigh: req.CPUHigh,
 		RebootRequired: req.RebootRequired, SecurityUpdates: req.SecurityUpdates,
@@ -275,6 +286,7 @@ func (s *Server) handleUpdateNotificationSettings(w http.ResponseWriter, r *http
 		{notify.ChannelTelegram, in.Enabled, "Telegram needs a chat_id and a bot token"},
 		{notify.ChannelEmail, in.EmailEnabled, "email needs a mail server, a sender and a recipient, and a password when there is a user name"},
 		{notify.ChannelWebhook, in.WebhookEnabled, "the webhook needs a URL"},
+		{notify.ChannelHeartbeat, in.HeartbeatEnabled, "the sign of life needs the address of an outside monitor"},
 	} {
 		if c.on && !target.Complete(c.name) {
 			errorWithCode(w, http.StatusBadRequest, "notifications_incomplete", c.needs)
@@ -286,7 +298,7 @@ func (s *Server) handleUpdateNotificationSettings(w http.ResponseWriter, r *http
 		errorResponse(w, http.StatusInternalServerError, "failed to save the notification settings")
 		return
 	}
-	slog.Info("notification settings changed", "telegram", in.Enabled, "email", in.EmailEnabled, "webhook", in.WebhookEnabled,
+	slog.Info("notification settings changed", "telegram", in.Enabled, "email", in.EmailEnabled, "webhook", in.WebhookEnabled, "heartbeat", in.HeartbeatEnabled,
 		"secrets_changed", strings.Join(changed, ","), "user", sessionUserID(r))
 	jsonResponse(w, http.StatusOK, in)
 }
@@ -305,9 +317,9 @@ func (s *Server) handleTestNotification(w http.ResponseWriter, r *http.Request) 
 	switch req.Channel {
 	case "":
 		req.Channel = notify.ChannelTelegram
-	case notify.ChannelTelegram, notify.ChannelEmail, notify.ChannelWebhook:
+	case notify.ChannelTelegram, notify.ChannelEmail, notify.ChannelWebhook, notify.ChannelHeartbeat:
 	default:
-		errorWithCode(w, http.StatusBadRequest, "invalid_channel", "channel must be telegram, email or webhook")
+		errorWithCode(w, http.StatusBadRequest, "invalid_channel", "channel must be telegram, email, webhook or heartbeat")
 		return
 	}
 	settings, secrets, err := s.store.NotificationSettings(r.Context())

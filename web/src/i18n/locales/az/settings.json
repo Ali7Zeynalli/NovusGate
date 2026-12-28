@@ -71,17 +71,27 @@
         "title": "Webhook",
         "description": "Veb ünvana sorğu: Slack, Discord, Mattermost və ya öz proqramınız.",
         "enabled": "Webhook-a göndər"
+      },
+      "heartbeat": {
+        "title": "Server tam sönəndə",
+        "description": "Sönmüş server heç nə göndərə bilmir. Onu kənar xidmət izləyir və sizə xəbər verir.",
+        "enabled": "Hər dəqiqə \"işləyirəm\" siqnalı göndər"
       }
     },
     "state": {
       "on": "Açıq",
       "off": "Bağlı",
-      "failed": "Çatmadı"
+      "failed": "Çatmadı",
+      "failed_heartbeat": "Siqnal getmir"
     },
     "lastError": "Son mesaj çatmadı ({{time}}): {{error}}",
+    "lastError_heartbeat": "Son siqnal qəbul edilmədi ({{time}}): {{error}}",
     "lastSent": "Son mesaj çatdı: {{time}}",
+    "lastSent_heartbeat": "Son siqnal: {{time}}",
     "saveFirst": "Əvvəlcə dəyişiklikləri yadda saxlayın: test saxlanılmış ayarlarla gedir.",
+    "saveFirst_heartbeat": "Əvvəlcə dəyişiklikləri yadda saxlayın: yoxlama saxlanılmış ünvanla gedir.",
     "fillFirst": "Yoxlamaq üçün bu kanalı doldurub yadda saxlayın.",
+    "fillFirst_heartbeat": "Yoxlamaq üçün ünvanı yazıb yadda saxlayın.",
     "chatId": "Chat ID",
     "chatIdPlaceholder": "-1001234567890 və ya @kanal",
     "botToken": "Bot tokeni",
@@ -109,6 +119,12 @@
     },
     "webhookSecret": "İmza sirri",
     "webhookSecretRemove": "Saxlanılmış imza sirrini sil",
+    "heartbeatUrl": "Kənar xidmətin verdiyi ünvan",
+    "heartbeatSteps": {
+      "service": "Kənar xidmətdə yoxlama yaradın: Healthchecks.io (period 1 dəqiqə, grace time 5 dəqiqə) və ya başqa serverdəki öz Uptime Kuma-nızda \"Push\" tipli monitor (heartbeat interval 300 saniyə).",
+      "address": "Onun verdiyi ünvanı aşağıdakı sahəyə köçürün, açarı qoşun və yadda saxlayın.",
+      "alert": "Sizə necə xəbər verəcəyini həmin xidmətdə seçin: email, Telegram, telefon. NovusGate həmin mesajda iştirak etmir."
+    },
     "notifyWhen": "Cihazlar və təhlükəsizlik",
     "serverEvents": "Serverin özü",
     "events": {
@@ -139,9 +155,11 @@
       "loginUnencrypted": "Parol şifrələnməmiş bağlantı ilə göndərilmir. STARTTLS və ya TLS seçin, yaxud istifadəçi adını boş buraxın.",
       "passwordRequired": "Bu poçt serverinin parolunu yazın.",
       "webhookUrlRequired": "Webhook ünvanını yazın.",
+      "heartbeatUrlRequired": "Kənar xidmətin verdiyi ünvanı yazın.",
       "threshold": "Hədlər 50 ilə 99 arasında tam ədədlərdir."
     },
     "sendTest": "Test mesajı göndər",
+    "sendTest_heartbeat": "İndi siqnal göndər",
     "examples": {
       "smtpHost": "smtp.example.com",
       "emailFrom": "vpn@example.com",

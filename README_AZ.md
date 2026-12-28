@@ -113,7 +113,7 @@ Onu siz işlədirsiniz. Siz idarə edirsiniz. Sizin şəbəkəniz — sizin qayd
 - **Audit jurnalı** — API ilə edilən dəyişikliklər və giriş cəhdləri.
 - **Daxili kömək** — hər sahədə **?**, hər səhifə və tabda isə onun nə üçün olduğunu, nə etdiyini, qaydalarını və necə işlədildiyini deyən **?**.
 - **Server səhifəsi** (yalnız admin, parol yenidən soruşulur) — servislər (docker, fail2ban, WireGuard), host şəbəkəsi, kernel parametrləri (90 saniyə ərzində saxlanmasa geri qayıdır), host adı, saat qurşağı/NTP, paket yeniləmələri və reboot.
-- **Ehtiyat nüsxələr** (backup, bir düymə ilə, əl ilə alınır) və Telegram, email və ya webhook ilə **bildirişlər**: cihazlar, banlar və serverin özü (disk, yaddaş, CPU, gözləyən yenidən başlatma və təhlükəsizlik yeniləmələri).
+- **Ehtiyat nüsxələr** (backup, bir düymə ilə, əl ilə alınır) və Telegram, email və ya webhook ilə **bildirişlər**: cihazlar, banlar və serverin özü (disk, yaddaş, CPU, gözləyən yenidən başlatma və təhlükəsizlik yeniləmələri). Server tam sönəndə isə kənar xidmət (Healthchecks.io, Uptime Kuma) xəbər verir: server ona hər dəqiqə siqnal göndərir.
 - **Panel iki dildə** (Azərbaycan / English) və **hər sahənin yanında "?"** — sahənin nə olduğunu, kimə lazım olduğunu və dəyişdirəndə nə olacağını izah edir.
 
 **NovusGate Center**

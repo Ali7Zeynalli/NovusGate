@@ -251,7 +251,7 @@ func TestDeliverUsesEveryChannelThatIsOn(t *testing.T) {
 		t.Fatalf("telegram %v, webhook (off) %v", telegram.messages(), webhook.messages())
 	}
 	st := n.Status()
-	if len(st) != 3 || st[0].LastSentAt == nil || st[0].LastError != "" ||
+	if len(st) != 4 || st[0].LastSentAt == nil || st[0].LastError != "" ||
 		st[1].LastSentAt != nil || st[1].LastErrorAt == nil || st[1].LastError != "email: login refused" || st[2].LastErrorAt != nil {
 		t.Fatalf("status = %+v", st)
 	}

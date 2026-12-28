@@ -81,6 +81,7 @@
 - **Webhook ünvanı sirr sayılır** (Slack və Discord ünvanını bilən ora yaza bilər): API yalnız host adını qaytarır, xəta mesajında ünvan yoxdur.
 - **SMTP:** STARTTLS məcburidir (server təklif etmirsə, xəta; açıq göndərişə keçid yoxdur), sertifikat yoxlanılır, TLS 1.2+. Şifrələmə olmadan giriş mümkün deyil. Poçt serverinin adı dəyişəndə saxlanılmış parol işlədilmir, yenidən yazılmalıdır: oğurlanmış sessiya parolu öz serverinə göndərə bilməz. Mövzu və mətn kodlanır, cihaz adı başlıq əlavə edə bilmir.
 - **SSRF:** webhook serverin özünə (loopback), link-local (`169.254.169.254` — bulud metadata) və multicast ünvanlara getmir; `http://` yalnız şəxsi ünvana icazəlidir. Yoxlama qoşulma anında, adın açıldığı ünvan üzərindədir (DNS sonradan dəyişsə də). Yönləndirmələrə keçilmir, cavabın mətni göstərilmir. Şəxsi (VPN, LAN) ünvanlara icazə var — admin öz proqramına göndərə bilsin deyə; SMTP üçün loopback-ə də icazə var.
+- **Kənar izləmənin ünvanı da sirrdir** (onu bilən sönmüş serveri işlək göstərə bilər): möhürlənir, API yalnız host adını qaytarır, xətada görünmür. Ünvan qaydaları webhook-unku ilə eynidir. Sorğuda server haqqında məlumat yoxdur (boş `GET`, `User-Agent: NovusGate`); xidmət serverin IP ünvanını və işlədiyi vaxtları görür.
 - Hostdan yalnız oxunur (`df`, `/proc`, `apt-get -s`); heç nə dəyişmir.
 
 ## VPN qaydaları iptables rejimində (2026-10-15)

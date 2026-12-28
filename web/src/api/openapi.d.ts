@@ -2386,6 +2386,8 @@ export interface components {
             enabled: boolean;
             fail2ban_ban: boolean;
             firewall_change: boolean;
+            heartbeat_enabled: boolean;
+            heartbeat_host: string;
             memory_high: boolean;
             memory_threshold: number;
             node_expired: boolean;
@@ -2417,6 +2419,8 @@ export interface components {
             enabled?: boolean;
             fail2ban_ban?: boolean;
             firewall_change?: boolean;
+            heartbeat_enabled?: boolean;
+            heartbeat_url?: string;
             memory_high?: boolean;
             memory_threshold?: number;
             node_expired?: boolean;

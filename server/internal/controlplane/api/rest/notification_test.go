@@ -41,12 +41,12 @@ func newNotifyServer(t *testing.T) (*Server, *recordingSender) {
 	t.Helper()
 	s, st, _ := newContractServer(t)
 	if err := st.SaveNotificationSettings(context.Background(), store.DefaultNotificationSettings(), store.NotificationSecretChange{
-		BotToken: new(string), SMTPPassword: new(string), WebhookURL: new(string), WebhookSecret: new(string)}); err != nil {
+		BotToken: new(string), SMTPPassword: new(string), WebhookURL: new(string), WebhookSecret: new(string), HeartbeatURL: new(string)}); err != nil {
 		t.Fatal(err)
 	}
 	rs := &recordingSender{}
 	s.SetNotifier(&notify.Notifier{Settings: st.NotificationSettings, Now: time.Now, Repeat: time.Minute, Channels: map[string]notify.Sender{
-		notify.ChannelTelegram: rs, notify.ChannelEmail: rs, notify.ChannelWebhook: rs}})
+		notify.ChannelTelegram: rs, notify.ChannelEmail: rs, notify.ChannelWebhook: rs, notify.ChannelHeartbeat: rs}})
 	return s, rs
 }
 
@@ -148,6 +148,7 @@ func TestFirewallChangeNotifies(t *testing.T) {
 const channelsBody = `{"email_enabled":true,"smtp_host":"mail.example.com","smtp_port":465,"smtp_security":"tls","smtp_username":"bot",
 	"smtp_password":"p4ss-word","email_from":"vpn@example.com","email_to":[" a@example.com ","b@example.com",""],
 	"webhook_enabled":true,"webhook_url":"https://hooks.example.com/services/T0PSECRET","webhook_secret":"s1gn","webhook_format":"slack",
+	"heartbeat_enabled":true,"heartbeat_url":"https://hc.example.com/ping/B3ATSECRET",
 	"disk_full":true,"disk_threshold":70}`
 
 func TestEmailAndWebhookSettings(t *testing.T) {
@@ -168,14 +169,14 @@ func TestEmailAndWebhookSettings(t *testing.T) {
 	if get.Body.String() != put.Body.String() {
 		t.Fatalf("get = %s\nput = %s", get.Body, put.Body)
 	}
-	for _, secret := range []string{"p4ss-word", "T0PSECRET", "s1gn"} {
+	for _, secret := range []string{"p4ss-word", "T0PSECRET", "s1gn", "B3ATSECRET"} {
 		if strings.Contains(get.Body.String(), secret) {
 			t.Errorf("%s is in the answer", secret)
 		}
 	}
 	var got models.NotificationSettings
 	json.Unmarshal(get.Body.Bytes(), &got)
-	if got.WebhookHost != "hooks.example.com" || !got.SMTPPasswordSet || !got.WebhookSecretSet || len(got.EmailTo) != 2 || got.EmailTo[0] != "a@example.com" ||
+	if got.WebhookHost != "hooks.example.com" || got.HeartbeatHost != "hc.example.com" || !got.HeartbeatEnabled || !got.SMTPPasswordSet || !got.WebhookSecretSet || len(got.EmailTo) != 2 || got.EmailTo[0] != "a@example.com" ||
 		got.DiskThreshold != 70 || got.CPUThreshold != 90 || got.CPUHigh {
 		t.Fatalf("settings = %+v", got)
 	}
@@ -185,7 +186,8 @@ func TestEmailAndWebhookSettings(t *testing.T) {
 	if rec := callAs(t, s, "PUT", "/api/v1/notifications/settings", fmt.Sprintf(keep, "mail.example.com", ""), true); rec.Code != 200 {
 		t.Fatalf("keep = %d %s", rec.Code, rec.Body)
 	}
-	if sec := secrets(); sec.SMTPPassword != "p4ss-word" || sec.WebhookURL != "https://hooks.example.com/services/T0PSECRET" || sec.WebhookSecret != "s1gn" {
+	if sec := secrets(); sec.SMTPPassword != "p4ss-word" || sec.WebhookURL != "https://hooks.example.com/services/T0PSECRET" || sec.WebhookSecret != "s1gn" ||
+		sec.HeartbeatURL != "https://hc.example.com/ping/B3ATSECRET" {
 		t.Fatalf("kept = %+v", sec)
 	}
 	rec := callAs(t, s, "PUT", "/api/v1/notifications/settings", fmt.Sprintf(keep, "evil.example.net", ""), true)
@@ -197,7 +199,7 @@ func TestEmailAndWebhookSettings(t *testing.T) {
 	}
 
 	// Test messages: every channel by itself.
-	for _, channel := range []string{"email", "webhook"} {
+	for _, channel := range []string{"email", "webhook", "heartbeat"} {
 		if rec := callAs(t, s, "POST", "/api/v1/notifications/test", `{"channel":"`+channel+`"}`, true); rec.Code != 200 {
 			t.Fatalf("test %s = %d %s", channel, rec.Code, rec.Body)
 		}
@@ -213,12 +215,12 @@ func TestEmailAndWebhookSettings(t *testing.T) {
 	assertMatchesSpec(t, s, "GET", "/api/v1/notifications/status", st)
 	var status []notify.ChannelStatus
 	json.Unmarshal(st.Body.Bytes(), &status)
-	if len(status) != 3 || status[1].LastError != "email: login refused" || status[1].LastSentAt == nil || status[2].LastErrorAt != nil || status[0].LastSentAt != nil {
+	if len(status) != 4 || status[1].LastError != "email: login refused" || status[1].LastSentAt == nil || status[2].LastErrorAt != nil || status[0].LastSentAt != nil {
 		t.Fatalf("status = %s", st.Body)
 	}
 
 	// Empty removes a secret; no user name drops the password.
-	off := `{"smtp_host":"new.example.net","webhook_url":"","webhook_secret":""}`
+	off := `{"smtp_host":"new.example.net","webhook_url":"","webhook_secret":"","heartbeat_url":""}`
 	if rec := callAs(t, s, "PUT", "/api/v1/notifications/settings", off, true); rec.Code != 200 {
 		t.Fatalf("off = %d %s", rec.Code, rec.Body)
 	}
@@ -245,6 +247,8 @@ func TestEmailAndWebhookValidation(t *testing.T) {
 		`{"email_to":["a@example.com,b@example.com"]}`:                                 "invalid_email_address",
 		`{"email_to":["a@example.com\\r\\nBcc: x@example.com"]}`:                       "invalid_email_address",
 		`{"email_to":[` + strings.Repeat(`"a@example.com",`, 10) + `"a@example.com"]}`: "invalid_email_address",
+		`{"heartbeat_enabled":true}`:                                                   "notifications_incomplete",
+		`{"heartbeat_url":"https://127.0.0.1/x"}`:                                      "invalid_heartbeat_url",
 		`{"webhook_url":"ftp://x/y"}`:                                                  "invalid_webhook_url",
 		`{"webhook_url":"https://127.0.0.1/x"}`:                                        "invalid_webhook_url",
 		`{"webhook_secret":"` + strings.Repeat("x", 257) + `"}`:                        "invalid_webhook_secret",
@@ -258,7 +262,7 @@ func TestEmailAndWebhookValidation(t *testing.T) {
 			t.Errorf("%s = %d %s, want %s", body, rec.Code, rec.Body, code)
 		}
 	}
-	for _, channel := range []string{"telegram", "email", "webhook"} {
+	for _, channel := range []string{"telegram", "email", "webhook", "heartbeat"} {
 		if rec := callAs(t, s, "POST", "/api/v1/notifications/test", `{"channel":"`+channel+`"}`, true); rec.Code != 400 {
 			t.Errorf("test of an empty %s = %d", channel, rec.Code)
 		}

@@ -215,14 +215,16 @@ func runServer(cmd *cobra.Command, args []string) error {
 	notifier := &notify.Notifier{
 		Settings: db.NotificationSettings,
 		Channels: map[string]notify.Sender{
-			notify.ChannelTelegram: &notify.Telegram{BaseURL: "https://api.telegram.org", Client: &http.Client{Timeout: 20 * time.Second}},
-			notify.ChannelEmail:    &notify.Email{},
-			notify.ChannelWebhook:  &notify.Webhook{},
+			notify.ChannelTelegram:  &notify.Telegram{BaseURL: "https://api.telegram.org", Client: &http.Client{Timeout: 20 * time.Second}},
+			notify.ChannelEmail:     &notify.Email{},
+			notify.ChannelWebhook:   &notify.Webhook{},
+			notify.ChannelHeartbeat: &notify.Heartbeat{},
 		},
 		Host: hostName, Now: time.Now, Repeat: 30 * time.Minute,
 	}
 	apiServer.SetNotifier(notifier)
 	go notifier.Run(recCtx)
+	go notifier.RunHeartbeat(recCtx)
 	peerWatcher := &notify.PeerWatcher{
 		Notifier: notifier,
 		Nodes:    func(ctx context.Context) ([]notify.WatchedNode, error) { return watchedNodes(ctx, db) },

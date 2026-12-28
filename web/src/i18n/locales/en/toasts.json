@@ -48,6 +48,8 @@
   "sessionEnded": "Session ended",
   "testMessageNotSent": "Test message not sent",
   "testMessageSent": "Test message sent",
+  "signOfLifeNotSent": "Sign of life not accepted",
+  "signOfLifeSent": "Sign of life sent",
   "userCreated": "User created",
   "userDeleted": "User deleted",
   "vpnRuleCreated": "VPN rule created",

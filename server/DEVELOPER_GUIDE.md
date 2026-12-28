@@ -41,7 +41,7 @@ server/
 │   │   ├── dnsfwd/           # DNS forwarder on the hub's VPN addresses
 │   │   ├── firewall/         # engine: state, confirm/rollback, policy matrix
 │   │   ├── hostadmin/        # Server page: services, sysctl, packages, reboot
-│   │   ├── notify/           # Notifications: Telegram, email, webhook; server health
+│   │   ├── notify/           # Notifications: Telegram, email, webhook; server health; sign of life
 │   │   ├── quota/            # monthly traffic quotas
 │   │   ├── reconciler/       # keeps WireGuard peers equal to the database
 │   │   ├── store/            # PostgreSQL access, migrations_sql/

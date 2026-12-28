@@ -71,17 +71,27 @@
         "title": "Webhook",
         "description": "A request to a web address: Slack, Discord, Mattermost or your own program.",
         "enabled": "Send to the webhook"
+      },
+      "heartbeat": {
+        "title": "If the whole server goes down",
+        "description": "A server that is down cannot send anything. An outside service watches it and tells you.",
+        "enabled": "Send a sign of life every minute"
       }
     },
     "state": {
       "on": "On",
       "off": "Off",
-      "failed": "Not delivered"
+      "failed": "Not delivered",
+      "failed_heartbeat": "No signal"
     },
     "lastError": "Last message not delivered ({{time}}): {{error}}",
+    "lastError_heartbeat": "Last sign of life not accepted ({{time}}): {{error}}",
     "lastSent": "Last message delivered: {{time}}",
+    "lastSent_heartbeat": "Last sign of life: {{time}}",
     "saveFirst": "Save your changes first: the test uses the saved settings.",
+    "saveFirst_heartbeat": "Save your changes first: the check uses the saved address.",
     "fillFirst": "Fill in and save this channel to test it.",
+    "fillFirst_heartbeat": "Fill in and save the address to check it.",
     "chatId": "Chat ID",
     "chatIdPlaceholder": "-1001234567890 or @channel",
     "botToken": "Bot token",
@@ -109,6 +119,12 @@
     },
     "webhookSecret": "Signing secret",
     "webhookSecretRemove": "Remove the stored signing secret",
+    "heartbeatUrl": "Address from the outside service",
+    "heartbeatSteps": {
+      "service": "Make a check at an outside service: Healthchecks.io (period 1 minute, grace time 5 minutes), or a monitor of the type \"Push\" in your own Uptime Kuma on another server (heartbeat interval 300 seconds).",
+      "address": "Copy the address it gives you into the field below, switch this on and save.",
+      "alert": "Choose at that service how it tells you: email, Telegram, phone. NovusGate has no part in that message."
+    },
     "notifyWhen": "Devices and security",
     "serverEvents": "The server itself",
     "events": {
@@ -139,9 +155,11 @@
       "loginUnencrypted": "A password is not sent over an unencrypted connection. Choose STARTTLS or TLS, or leave the user name empty.",
       "passwordRequired": "Enter the password for this mail server.",
       "webhookUrlRequired": "Enter the webhook URL.",
+      "heartbeatUrlRequired": "Enter the address from the outside service.",
       "threshold": "The limits are whole numbers from 50 to 99."
     },
     "sendTest": "Send test message",
+    "sendTest_heartbeat": "Send a sign of life now",
     "examples": {
       "smtpHost": "smtp.example.com",
       "emailFrom": "vpn@example.com",

@@ -17,12 +17,13 @@ const (
 	notificationSMTPPasswordContext  = "notification_settings.smtp_password"
 	notificationWebhookURLContext    = "notification_settings.webhook_url"
 	notificationWebhookSecretContext = "notification_settings.webhook_secret"
+	notificationHeartbeatURLContext  = "notification_settings.heartbeat_url"
 )
 
 // NotificationSecretChange says what to do with each stored secret: nil
 // keeps it, an empty string removes it, anything else replaces it.
 type NotificationSecretChange struct {
-	BotToken, SMTPPassword, WebhookURL, WebhookSecret *string
+	BotToken, SMTPPassword, WebhookURL, WebhookSecret, HeartbeatURL *string
 }
 
 // DefaultNotificationSettings: every channel off, every event on.
@@ -40,7 +41,7 @@ func DefaultNotificationSettings() models.NotificationSettings {
 func (s *Store) NotificationSettings(ctx context.Context) (models.NotificationSettings, models.NotificationSecrets, error) {
 	out := DefaultNotificationSettings()
 	var secrets models.NotificationSecrets
-	var token, password, hookURL, hookSecret sql.NullString
+	var token, password, hookURL, hookSecret, beatURL sql.NullString
 	var to string
 	err := s.db.QueryRowContext(ctx, `
 		SELECT enabled, chat_id, bot_token_enc,
@@ -48,14 +49,14 @@ func (s *Store) NotificationSettings(ctx context.Context) (models.NotificationSe
 			webhook_enabled, webhook_url_enc, webhook_secret_enc, webhook_format,
 			node_offline, node_expired, fail2ban_ban, firewall_change, quota_exceeded,
 			disk_full, memory_high, cpu_high, reboot_required, security_updates,
-			disk_threshold, memory_threshold, cpu_threshold
+			disk_threshold, memory_threshold, cpu_threshold, heartbeat_enabled, heartbeat_url_enc
 		FROM notification_settings WHERE id = 1`).Scan(
 		&out.Enabled, &out.ChatID, &token,
 		&out.EmailEnabled, &out.SMTPHost, &out.SMTPPort, &out.SMTPSecurity, &out.SMTPUsername, &password, &out.EmailFrom, &to,
 		&out.WebhookEnabled, &hookURL, &hookSecret, &out.WebhookFormat,
 		&out.NodeOffline, &out.NodeExpired, &out.Fail2BanBan, &out.FirewallChange, &out.QuotaExceeded,
 		&out.DiskFull, &out.MemoryHigh, &out.CPUHigh, &out.RebootRequired, &out.SecurityUpdates,
-		&out.DiskThreshold, &out.MemoryThreshold, &out.CPUThreshold)
+		&out.DiskThreshold, &out.MemoryThreshold, &out.CPUThreshold, &out.HeartbeatEnabled, &beatURL)
 	if err == sql.ErrNoRows {
 		return out, secrets, nil
 	}
@@ -74,6 +75,7 @@ func (s *Store) NotificationSettings(ctx context.Context) (models.NotificationSe
 		{password, notificationSMTPPasswordContext, &secrets.SMTPPassword},
 		{hookURL, notificationWebhookURLContext, &secrets.WebhookURL},
 		{hookSecret, notificationWebhookSecretContext, &secrets.WebhookSecret},
+		{beatURL, notificationHeartbeatURLContext, &secrets.HeartbeatURL},
 	} {
 		if !item.sealed.Valid || item.sealed.String == "" {
 			continue
@@ -87,14 +89,18 @@ func (s *Store) NotificationSettings(ctx context.Context) (models.NotificationSe
 }
 
 // DescribeNotificationSecrets fills in what the settings say about the
-// stored secrets: that there is one, and the host of the webhook.
+// stored secrets: that there is one, and the host of the webhook and of the
+// outside monitor.
 func DescribeNotificationSecrets(out *models.NotificationSettings, secrets models.NotificationSecrets) {
 	out.TokenSet = secrets.BotToken != ""
 	out.SMTPPasswordSet = secrets.SMTPPassword != ""
 	out.WebhookSecretSet = secrets.WebhookSecret != ""
-	out.WebhookHost = ""
+	out.WebhookHost, out.HeartbeatHost = "", ""
 	if u, err := url.Parse(secrets.WebhookURL); err == nil {
 		out.WebhookHost = u.Host
+	}
+	if u, err := url.Parse(secrets.HeartbeatURL); err == nil {
+		out.HeartbeatHost = u.Host
 	}
 }
 
@@ -123,6 +129,10 @@ func (s *Store) SaveNotificationSettings(ctx context.Context, in models.Notifica
 	if err != nil {
 		return err
 	}
+	beatURL, err := seal(change.HeartbeatURL, notificationHeartbeatURLContext)
+	if err != nil {
+		return err
+	}
 	_, err = s.db.ExecContext(ctx, `
 		INSERT INTO notification_settings
 			(id, enabled, chat_id, bot_token_enc,
@@ -130,9 +140,9 @@ func (s *Store) SaveNotificationSettings(ctx context.Context, in models.Notifica
 			webhook_enabled, webhook_url_enc, webhook_secret_enc, webhook_format,
 			node_offline, node_expired, fail2ban_ban, firewall_change, quota_exceeded,
 			disk_full, memory_high, cpu_high, reboot_required, security_updates,
-			disk_threshold, memory_threshold, cpu_threshold, updated_at)
+			disk_threshold, memory_threshold, cpu_threshold, heartbeat_enabled, heartbeat_url_enc, updated_at)
 		VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-			$16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, NOW())
+			$16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $33, $34, NOW())
 		ON CONFLICT (id) DO UPDATE SET
 			enabled = EXCLUDED.enabled, chat_id = EXCLUDED.chat_id,
 			bot_token_enc = CASE WHEN $29 THEN EXCLUDED.bot_token_enc ELSE notification_settings.bot_token_enc END,
@@ -151,6 +161,8 @@ func (s *Store) SaveNotificationSettings(ctx context.Context, in models.Notifica
 			reboot_required = EXCLUDED.reboot_required, security_updates = EXCLUDED.security_updates,
 			disk_threshold = EXCLUDED.disk_threshold, memory_threshold = EXCLUDED.memory_threshold,
 			cpu_threshold = EXCLUDED.cpu_threshold,
+			heartbeat_enabled = EXCLUDED.heartbeat_enabled,
+			heartbeat_url_enc = CASE WHEN $35 THEN EXCLUDED.heartbeat_url_enc ELSE notification_settings.heartbeat_url_enc END,
 			updated_at = NOW()`,
 		in.Enabled, in.ChatID, token,
 		in.EmailEnabled, in.SMTPHost, in.SMTPPort, in.SMTPSecurity, in.SMTPUsername, password, in.EmailFrom, strings.Join(in.EmailTo, ","),
@@ -158,6 +170,7 @@ func (s *Store) SaveNotificationSettings(ctx context.Context, in models.Notifica
 		in.NodeOffline, in.NodeExpired, in.Fail2BanBan, in.FirewallChange, in.QuotaExceeded,
 		in.DiskFull, in.MemoryHigh, in.CPUHigh, in.RebootRequired, in.SecurityUpdates,
 		in.DiskThreshold, in.MemoryThreshold, in.CPUThreshold,
-		change.BotToken != nil, change.SMTPPassword != nil, change.WebhookURL != nil, change.WebhookSecret != nil)
+		change.BotToken != nil, change.SMTPPassword != nil, change.WebhookURL != nil, change.WebhookSecret != nil,
+		in.HeartbeatEnabled, beatURL, change.HeartbeatURL != nil)
 	return err
 }

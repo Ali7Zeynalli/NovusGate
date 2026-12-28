@@ -2,7 +2,9 @@
 // the panel sends to PUT /api/v1/notifications/settings. Kept free of
 // imports so it runs under `node --experimental-strip-types` in web/tests.
 
-export type NotificationChannel = 'telegram' | 'email' | 'webhook'
+// heartbeat carries no messages: it is the sign of life an outside monitor
+// waits for. It is set up, tested and reported like the others.
+export type NotificationChannel = 'telegram' | 'email' | 'webhook' | 'heartbeat'
 
 export interface NotificationEvents {
   node_offline: boolean
@@ -29,6 +31,7 @@ interface NotificationPlain extends NotificationEvents {
   email_from: string
   webhook_enabled: boolean
   webhook_format: string
+  heartbeat_enabled: boolean
 }
 
 // The form keeps numbers and the list of recipients as typed. A secret is
@@ -41,6 +44,7 @@ export interface NotificationForm extends NotificationPlain, Record<Notification
   webhook_url: string
   webhook_secret: string
   removeWebhookSecret: boolean
+  heartbeat_url: string
 }
 
 export interface NotificationSettingsRequest
@@ -52,6 +56,7 @@ export interface NotificationSettingsRequest
   email_to: string[]
   webhook_url?: string
   webhook_secret?: string
+  heartbeat_url?: string
 }
 
 // What the server says about the secrets it holds, and the mail server the
@@ -61,6 +66,7 @@ export interface StoredSecrets {
   smtp_password_set: boolean
   smtp_host: string
   webhook_host: string
+  heartbeat_host: string
 }
 
 export interface NotificationUpdate {
@@ -121,6 +127,7 @@ export function notificationUpdate(
     email_to: recipients(form.email_to),
     webhook_enabled: form.webhook_enabled,
     webhook_format: form.webhook_format,
+    heartbeat_enabled: form.heartbeat_enabled,
     node_offline: form.node_offline,
     node_expired: form.node_expired,
     fail2ban_ban: form.fail2ban_ban,
@@ -142,6 +149,8 @@ export function notificationUpdate(
   if (url !== '') request.webhook_url = url
   if (form.webhook_secret !== '') request.webhook_secret = form.webhook_secret
   else if (form.removeWebhookSecret) request.webhook_secret = ''
+  const monitor = form.heartbeat_url.trim()
+  if (monitor !== '') request.heartbeat_url = monitor
 
   const fail = (error: string, channel?: NotificationChannel) => ({
     request,
@@ -168,6 +177,8 @@ export function notificationUpdate(
   }
   if (form.webhook_enabled && url === '' && stored.webhook_host === '')
     return fail('webhookUrlRequired', 'webhook')
+  if (form.heartbeat_enabled && monitor === '' && stored.heartbeat_host === '')
+    return fail('heartbeatUrlRequired', 'heartbeat')
   if (Object.values(limits).some((v) => v === undefined)) return fail('threshold')
   return { request }
 }

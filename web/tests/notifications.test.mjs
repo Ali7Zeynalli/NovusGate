@@ -20,6 +20,8 @@ const base = {
   webhook_secret: '',
   webhook_format: 'json',
   removeWebhookSecret: false,
+  heartbeat_enabled: false,
+  heartbeat_url: '',
   node_offline: true,
   node_expired: false,
   fail2ban_ban: true,
@@ -34,7 +36,7 @@ const base = {
   memory_threshold: '90',
   cpu_threshold: ' 95 ',
 }
-const none = { token_set: false, smtp_password_set: false, smtp_host: '', webhook_host: '' }
+const none = { token_set: false, smtp_password_set: false, smtp_host: '', webhook_host: '', heartbeat_host: '' }
 const token = { ...none, token_set: true }
 
 const mail = {
@@ -65,7 +67,7 @@ test('an untouched secret is left out so the stored one is kept', () => {
   const { request, error } = notificationUpdate(base, token)
   assert.equal(error, undefined)
   assert.equal(request.chat_id, '-1001234')
-  for (const secret of ['bot_token', 'smtp_password', 'webhook_url', 'webhook_secret']) {
+  for (const secret of ['bot_token', 'smtp_password', 'webhook_url', 'webhook_secret', 'heartbeat_url']) {
     assert.equal(secret in request, false, secret)
   }
   assert.equal('removeWebhookSecret' in request, false)
@@ -131,6 +133,14 @@ test('the webhook: address needed, secret kept, replaced or removed', () => {
   )
 })
 
+test('the sign of life: address needed, stored one kept', () => {
+  const beat = { ...base, enabled: false, heartbeat_enabled: true }
+  refused(beat, none, 'heartbeatUrlRequired', 'heartbeat')
+  assert.equal(notificationUpdate(beat, { ...none, heartbeat_host: 'hc-ping.com' }).error, undefined)
+  const { request } = notificationUpdate({ ...beat, heartbeat_url: ' https://hc-ping.com/x ' }, none)
+  assert.deepEqual([request.heartbeat_enabled, request.heartbeat_url], [true, 'https://hc-ping.com/x'])
+})
+
 test('limits are whole numbers from 50 to 99', () => {
   for (const bad of ['', '49', '100', '80.5', 'x', '-60']) {
     refused({ ...base, disk_threshold: bad }, token, 'threshold', undefined)
@@ -156,7 +166,7 @@ test('notification error codes are translated in en and az', () => {
     for (const code of [
       'invalid_chat_id', 'invalid_bot_token', 'notifications_incomplete', 'invalid_smtp_server', 'smtp_username_required',
       'smtp_login_unencrypted', 'smtp_password_required', 'invalid_email_address', 'invalid_webhook_url',
-      'invalid_webhook_secret', 'invalid_threshold',
+      'invalid_webhook_secret', 'invalid_threshold', 'invalid_heartbeat_url',
     ]) {
       assert.ok(tree[code]?.length > 10, `${lang}: ${code}`)
     }

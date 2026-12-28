@@ -7,6 +7,12 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-28: kənar izləmə — server tam sönəndə xəbər (7-ci addım)
+- **Yol:** panel hər dəqiqə kənar xidmətə (Healthchecks.io, Uptime Kuma "Push") siqnal göndərir, siqnal kəsiləndə xəbəri həmin xidmət göndərir. Center uyğun deyil: istifadəçinin kompüteri bağlı olanda işləmir.
+- **Nəticə:** `notify/heartbeat.go` (`Heartbeat`, `Notifier.Beat`, `RunHeartbeat`); `ChannelHeartbeat` ayrıca kanaldır, `ChannelNames`-də deyil, yəni hadisə mesajı ora getmir, amma test və status onu tanıyır; `webhook.go`-nun ünvan yoxlaması ümumiləşdi (`ValidateURL`, `outboundAddr`, `outboundClient`); miqrasiya 029; paneldə **If the whole server goes down** bölməsi (öz mətnləri `<açar>_heartbeat`).
+- **Fərziyyələr:** standart olaraq bağlıdır; interval sabitdir (1 dəqiqə); siqnalı control plane göndərir, ona görə WireGuard və ya veb panelin ayrıca nasazlığını tutmur.
+- **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/notifications.md`.
+
 ### 2026-12-28: bildirişlər — email, webhook və serverin özü (6-cı addım)
 - **Qərar (istifadəçi):** paneldə (Center-də yox), email və webhook ilə. Yalnız NovusGate qurulan serverləri əhatə edir.
 - **Nəticə:** `notify/` — `Notifier.Channels` (telegram, email, webhook; eyni anda, biri digərini saxlamır), `Deliver` nəticə qaytarır, `Status`, `SendTest`; `email.go` (standart kitabxana, yeni paket yoxdur), `webhook.go`, `dial.go` (ünvan yoxlaması qoşulma anında), `health.go` (`HealthWatcher`); `hostadmin/health.go` (`Disks`, `PendingUpdates`); miqrasiya 028; `GET /notifications/status`, `POST /notifications/test` kanal ilə; panel kartı yenidən yazılıb (üç açılan kanal, iki hadisə qrupu, hədlər).
@@ -14,7 +20,7 @@
 - **Fərziyyələr:** yeni server hadisələri standart olaraq açıqdır (kvota hadisəsi kimi), Telegram açıq olan serverlərdə yeniləmədən sonra mesajlar başlayır; hədlər 85/90/90; yeniləmələr 48 saatdan sonra; vəziyyət yaddaşdadır, restartda bir təkrar mümkündür.
 - **Yol boyu:** yalnız sirr dəyişəndə serverin cavabı eyni qalır və react-query formanı sıfırlamır (parol sahədə qalırdı, test düyməsi bağlı idi) — brauzerdə tapıldı, `onSuccess` ilə düzəldilib.
 - **Yoxlanılıb / yoxlanılmayıb, stend:** `docs/runbooks/notifications.md`.
-- **Açıq:** server tam sönəndə xəbər yoxdur (kənar izləmə lazımdır).
+- **Bağlandı (2026-12-28):** server tam sönəndə xəbər — kənar izləmə (yuxarıda).
 
 ### 2026-12-28: təhlükəsizlik icmalı səhifəsi (5-ci addım) və nftables keçidində təkrar
 - **Əvvəlcə (istifadəçinin sırası):** `firewall-engine` marşrutu rədd edilən yeni girişi təkrarlamır (`loginAgain`, hər iki marşrut üçün bir funksiya).
@@ -189,6 +195,7 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-28 | Kənar izləmə: hər dəqiqə "işləyirəm" siqnalı (Healthchecks.io, Uptime Kuma), miqrasiya 029 | server/internal/controlplane/{notify,store,api/rest}, cmd/control-plane, web `NotificationsCard`, `lib/notifications.ts`, locales, sənədlər | istifadəçi tapşırığı: sönmüş server özü xəbər verə bilmir |
 | 2026-12-28 | Bildirişlər: email və webhook kanalları, serverin özü haqqında hadisələr (disk, yaddaş, CPU, reboot, yeniləmələr), miqrasiya 028 | server/internal/controlplane/{notify,hostadmin,store,api/rest}, cmd/control-plane, web `NotificationsCard`, `lib/notifications.ts`, locales, bələdçilər | istifadəçi tapşırığı |
 | 2026-12-28 | Təhlükəsizlik icmalı səhifəsi: firewall (IPv4/IPv6/boot), fail2ban, SSH, yeniləmələr — bütün serverlər | NovusGate Center: `scripts/security-check.sh`, `lib/security.js`, `server.js`, `public/index.html`, testlər, bələdçilər | istifadəçi tapşırığı (təklifin son addımı) |
 | 2026-12-28 | nftables keçidində rədd edilən giriş təkrarlanmır | NovusGate Center: `server.js` | fail2ban Center-i ban edə bilərdi |

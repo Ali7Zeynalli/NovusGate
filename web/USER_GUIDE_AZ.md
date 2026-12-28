@@ -242,7 +242,13 @@ Sonra nəyin bildiriləcəyini seçin:
 - **Cihazlar və təhlükəsizlik**: cihaz oflayn olur və ya qayıdır, müddət bitir, kvotanın 80%-i və ya hamısı işlənir, Fail2Ban ünvanı ban edir, firewall dəyişir.
 - **Serverin özü**: disk dolur, yaddaş 5 dəqiqə, CPU 10 dəqiqə yüksək qalır (hədləri siz qoyursunuz), yeniləmə yenidən başlatma gözləyir, təhlükəsizlik yeniləmələri 2 gündür quraşdırılmır. Hər problem bir dəfə, davam edirsə bir gündən sonra (yeniləmə və yenidən başlatma: bir həftədən sonra) yenə bildirilir. Disk, yaddaş və CPU düzələndə də mesaj gəlir.
 
-Sönmüş server heç nə göndərə bilmir. Bunun üçün kənar yoxlama işlədin.
+Sönmüş server heç nə göndərə bilmir. Bunun üçün həmin kartda **Server tam sönəndə** bölməsini qurun:
+
+1. Kənar xidmətdə yoxlama yaradın: [Healthchecks.io](https://healthchecks.io) (period 1 dəqiqə, grace time 5 dəqiqə) və ya başqa serverdəki öz Uptime Kuma-nızda "Push" tipli monitor (heartbeat interval 300 saniyə).
+2. Onun verdiyi ünvanı sahəyə köçürün, **Hər dəqiqə "işləyirəm" siqnalı göndər** açarını qoşun və yadda saxlayın. **İndi siqnal göndər** düyməsi ünvanı yoxlayır.
+3. Sizə necə xəbər verəcəyini həmin xidmətdə seçin: email, Telegram, telefon.
+
+Bundan sonra server həmin ünvana dəqiqədə bir dəfə müraciət edir, müraciətlər kəsiləndə xidmət sizə xəbər verir. Açarı bağlamazdan və ya serveri qəsdən söndürməzdən əvvəl oradakı yoxlamanı dayandırın.
 
 ### İki addımlı giriş
 

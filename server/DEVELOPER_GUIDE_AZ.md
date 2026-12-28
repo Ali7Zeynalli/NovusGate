@@ -41,7 +41,7 @@ server/
 │   │   ├── dnsfwd/           # hub-ın VPN ünvanlarında DNS yönləndirici
 │   │   ├── firewall/         # mühərrik: vəziyyət, təsdiq/geri qaytarma, siyasət matrisi
 │   │   ├── hostadmin/        # Server səhifəsi: servislər, sysctl, paketlər, reboot
-│   │   ├── notify/           # Bildirişlər: Telegram, email, webhook; serverin vəziyyəti
+│   │   ├── notify/           # Bildirişlər: Telegram, email, webhook; serverin vəziyyəti; "işləyirəm" siqnalı
 │   │   ├── quota/            # aylıq trafik kvotaları
 │   │   ├── reconciler/       # WireGuard peer-lərini baza ilə eyni saxlayır
 │   │   ├── store/            # PostgreSQL girişi, migrations_sql/

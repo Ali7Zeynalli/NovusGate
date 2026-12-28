@@ -1029,10 +1029,13 @@ export function useNotificationStatus() {
   })
 }
 
-export function useTestNotification() {
+// heartbeat: one sign of life to the outside monitor instead of a message.
+export function useTestNotification(heartbeat = false) {
   const queryClient = useQueryClient()
   return useMutation({
-    meta: { errorTitle: 'toasts:testMessageNotSent', successTitle: 'toasts:testMessageSent' },
+    meta: heartbeat
+      ? { errorTitle: 'toasts:signOfLifeNotSent', successTitle: 'toasts:signOfLifeSent' }
+      : { errorTitle: 'toasts:testMessageNotSent', successTitle: 'toasts:testMessageSent' },
     mutationFn: (channel: NotificationChannel) => api.testNotification(channel),
     // The status line shows this delivery, also when it failed.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['notifications', 'status'] }),

@@ -14,7 +14,7 @@ Panel: **Settings → System → Notifications**. Kod: `server/internal/controlp
 | `login refused: 535` | parol səhvdir; Gmail və Yahoo üçün tətbiq parolu lazımdır |
 | `the mail server does not offer STARTTLS` | 465 portu STARTTLS yox, TLS istəyir |
 | `webhook answered 400` | format səhv seçilib (Slack / Discord / JSON) |
-| `a webhook to the server itself is not allowed` | proqram eyni serverdədirsə, onun VPN ünvanını yazın |
+| `an address of the server itself (localhost) is not allowed` | proqram eyni serverdədirsə, onun VPN ünvanını yazın |
 
 ## Nə vaxt mesaj gedir
 
@@ -28,7 +28,26 @@ Panel: **Settings → System → Notifications**. Kod: `server/internal/controlp
 
 - Vəziyyət yaddaşda saxlanılır: control plane yenidən başlasa, davam edən problem bir dəfə də bildirilir və 48 saatlıq sayğac sıfırdan başlayır. İlk yoxlama başlanğıcdan 2 dəqiqə sonradır.
 - Heç bir kanal mesajı götürmədisə, hər dəqiqə yenidən cəhd edilir. Bir kanal götürübsə, qalanları üçün təkrar yoxdur (xəta paneldə görünür).
-- Server tam sönəndə heç nə gəlmir: bunun üçün kənar izləmə lazımdır.
+- Server tam sönəndə bunların heç biri gəlmir: bunun üçün aşağıdakı kənar izləmə var.
+
+## Kənar izləmə: server tam sönəndə
+
+Panel hər dəqiqə kənar xidmətə "işləyirəm" siqnalı göndərir. Siqnal kəsiləndə xəbəri **həmin xidmət** göndərir. Kod: `notify/heartbeat.go`.
+
+| | Healthchecks.io | Uptime Kuma (öz serveriniz) |
+|---|---|---|
+| Nə yaratmalı | check: Period **1 minute**, Grace Time **5 minutes** | monitor type **Push**, Heartbeat Interval **300** |
+| Paneldə yazılan ünvan | Ping URL (`https://hc-ping.com/…`) | Push URL (`https://…/api/push/…?status=up&msg=OK&ping=`) |
+| Xəbərin yolu | Integrations: email, Telegram və s. | Notifications |
+
+1. Ünvanı **If the whole server goes down** bölməsinə yazın, açarı qoşun, **Save**, sonra **Send a sign of life now**. Xidmətdə yoxlama "up" olmalıdır.
+2. Real sınaq: serverdə `docker compose stop control-plane`. Təxminən 6 dəqiqəyə xəbər gəlməlidir. Sonra `docker compose start control-plane`.
+
+- İzləyən xidmət **başqa** serverdə olmalıdır.
+- Siqnal bu hallarda kəsilir: server sönüb, internet yoxdur, control plane və ya baza işləmir. WireGuard-ın və ya veb panelin öz nasazlığını tutmur.
+- Gözləmə vaxtı yeniləmə və reboot üçündür: qısa olsa, hər yeniləmədə yalançı xəbər gəlir.
+- Açarı bağlamazdan əvvəl xidmətdəki yoxlamanı dayandırın.
+- `outside monitor does not know this address (404)` — ünvan səhvdir, ya da Kuma-da monitor dayandırılıb.
 
 ## Yoxlanılıb (2026-12-28)
 
@@ -41,4 +60,12 @@ Panel: **Settings → System → Notifications**. Kod: `server/internal/controlp
 - Miqrasiya 028: rollback və yenidən tətbiq.
 - 22 qəsdən pozmanın hər biri ən azı bir testi yıxır.
 
-**Yoxlanılmayıb:** real VPS; real poçt provayderi (Gmail, Microsoft 365), Slack, Discord və Telegram; bir neçə gün işləmə.
+**Kənar izləmə (2026-12-28)**, real Healthchecks və Uptime Kuma 1.x konteynerləri ilə (sınaq üçün gözləmə vaxtı 1 dəqiqə və 90 saniyə):
+
+- Control plane dondurulub → Healthchecks 105 saniyə sonra "down", davam edəndən 5 saniyə sonra "up" xəbərini göndərib.
+- Baza bağlanıb (control plane işləyir) → siqnal kəsilib, Kuma 69 saniyə sonra "Down", baza qayıdandan 26 saniyə sonra "Up".
+- Serverin şəbəkəsi kəsilib → Kuma "Down".
+- Paneldə: ünvansız qoşmaq və `https://127.0.0.1` rədd edilir, səhv ünvan 404 göstərir; az/en, tünd rejim, 390 px. Log-da ünvan yoxdur.
+- Miqrasiya 029: rollback və yenidən tətbiq. 14 qəsdən pozmanın hamısı tutulur.
+
+**Yoxlanılmayıb:** `hc-ping.com` (Healthchecks.io-nun öz serveri); real VPS; real poçt provayderi (Gmail, Microsoft 365), Slack, Discord və Telegram; bir neçə gün işləmə.

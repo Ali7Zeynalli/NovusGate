@@ -49,11 +49,13 @@ const toForm = (s: NotificationSettings): NotificationForm => ({
   webhook_url: '',
   webhook_secret: '',
   removeWebhookSecret: false,
+  heartbeat_url: '',
 })
 
-// ChannelSection: one way to receive the messages, closed until it is
-// opened or switched on. Its state is said in words, and the last failed
-// delivery with the reason.
+// ChannelSection: one way to receive the messages, or the sign of life for
+// an outside monitor, closed until it is opened or switched on. Its state is
+// said in words, and the last failed delivery with the reason. The sign of
+// life has wording of its own (<key>_heartbeat in the locale).
 const ChannelSection = ({
   channel,
   open,
@@ -83,6 +85,7 @@ const ChannelSection = ({
 }) => {
   const { t } = useTranslation('settings')
   const failed = !!status?.last_error_at
+  const context = channel === 'heartbeat' ? 'heartbeat' : undefined
   return (
     <section className="rounded-lg border border-gray-200 dark:border-gray-700">
       <h4>
@@ -102,7 +105,7 @@ const ChannelSection = ({
             </span>
           </span>
           <Badge variant={!active ? 'default' : failed ? 'danger' : 'success'}>
-            {t(`notifications.state.${!active ? 'off' : failed ? 'failed' : 'on'}`)}
+            {t(`notifications.state.${!active ? 'off' : failed ? 'failed' : 'on'}`, { context })}
           </Badge>
           <ChevronDown
             className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
@@ -124,12 +127,17 @@ const ChannelSection = ({
             <label htmlFor={`notify-${channel}-enabled`} className="text-sm font-medium">
               {t(`notifications.channels.${channel}.enabled`)}
             </label>
-            <HelpTip k="helpSettings:notifications.enabled" />
+            {context ? (
+              <HelpTip k="helpSettings:notifications.heartbeat" />
+            ) : (
+              <HelpTip k="helpSettings:notifications.enabled" />
+            )}
           </div>
           {children}
           {failed && (
             <p className="break-words text-sm text-red-600 dark:text-red-400">
               {t('notifications.lastError', {
+                context,
                 time: new Date(status?.last_error_at ?? '').toLocaleString(),
                 error: status?.last_error,
               })}
@@ -138,6 +146,7 @@ const ChannelSection = ({
           {!failed && status?.last_sent_at && (
             <p className="text-sm text-gray-500 dark:text-gray-400">
               {t('notifications.lastSent', {
+                context,
                 time: new Date(status.last_sent_at).toLocaleString(),
               })}
             </p>
@@ -150,11 +159,11 @@ const ChannelSection = ({
               disabled={!complete || dirty}
               onClick={onTest}
             >
-              {t('notifications.sendTest')}
+              {t('notifications.sendTest', { context })}
             </Button>
             {(!complete || dirty) && (
               <span className="text-sm text-gray-500 dark:text-gray-400">
-                {t(dirty ? 'notifications.saveFirst' : 'notifications.fillFirst')}
+                {t(dirty ? 'notifications.saveFirst' : 'notifications.fillFirst', { context })}
               </span>
             )}
           </div>
@@ -164,8 +173,9 @@ const ChannelSection = ({
   )
 }
 
-// NotificationsCard: where messages go (Telegram, email, webhook) and what
-// is reported (P8; 2026-12-28). Secrets are write-only: the server never
+// NotificationsCard: where messages go (Telegram, email, webhook), what is
+// reported, and the outside monitor for a server that is down (P8;
+// 2026-12-28). Secrets are write-only: the server never
 // returns them, and an empty field keeps the stored one.
 export const NotificationsCard = () => {
   const { t } = useTranslation('settings')
@@ -173,6 +183,7 @@ export const NotificationsCard = () => {
   const { data: statuses } = useNotificationStatus()
   const save = useUpdateNotificationSettings()
   const test = useTestNotification()
+  const beat = useTestNotification(true)
   const [form, setForm] = useState<NotificationForm>()
   const [open, setOpen] = useState<Partial<Record<NotificationChannel, boolean>>>({})
   // error holds a settings locale key from notificationUpdate.
@@ -196,11 +207,13 @@ export const NotificationsCard = () => {
     telegram: form.enabled,
     email: form.email_enabled,
     webhook: form.webhook_enabled,
+    heartbeat: form.heartbeat_enabled,
   }
   const active: Record<NotificationChannel, boolean> = {
     telegram: data.enabled,
     email: data.email_enabled,
     webhook: data.webhook_enabled,
+    heartbeat: data.heartbeat_enabled,
   }
   const complete: Record<NotificationChannel, boolean> = {
     telegram: data.token_set && data.chat_id !== '',
@@ -210,6 +223,7 @@ export const NotificationsCard = () => {
       data.email_to.length > 0 &&
       (data.smtp_username === '' || data.smtp_password_set),
     webhook: data.webhook_host !== '',
+    heartbeat: data.heartbeat_host !== '',
   }
 
   const submit = (e: React.FormEvent) => {
@@ -236,8 +250,9 @@ export const NotificationsCard = () => {
     complete: complete[channel],
     dirty,
     status: statuses?.find((s) => s.channel === channel),
-    testing: test.isPending && test.variables === channel,
-    onTest: () => test.mutate(channel),
+    testing:
+      channel === 'heartbeat' ? beat.isPending : test.isPending && test.variables === channel,
+    onTest: () => (channel === 'heartbeat' ? beat : test).mutate(channel),
   })
 
   const stored = t('notifications.tokenStored')
@@ -455,6 +470,28 @@ export const NotificationsCard = () => {
             ))}
           </fieldset>
         </div>
+
+        <ChannelSection
+          {...section('heartbeat', (heartbeat_enabled) => set({ heartbeat_enabled }))}
+        >
+          <ol className="list-decimal space-y-1 pl-5 text-sm">
+            {['service', 'address', 'alert'].map((step) => (
+              <li key={step}>{t(`notifications.heartbeatSteps.${step}`)}</li>
+            ))}
+          </ol>
+          <Input
+            label={t('notifications.heartbeatUrl')}
+            help="helpSettings:notifications.heartbeatUrl"
+            autoComplete="off"
+            placeholder={
+              data.heartbeat_host
+                ? t('notifications.urlStored', { host: data.heartbeat_host })
+                : 'https://hc-ping.com/…'
+            }
+            value={form.heartbeat_url}
+            onChange={(e) => set({ heartbeat_url: e.target.value })}
+          />
+        </ChannelSection>
 
         {error && (
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">

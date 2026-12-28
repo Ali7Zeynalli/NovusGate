@@ -45,5 +45,6 @@
   "invalid_email_address": "Ünvan qəbul edilmədi. Onu ad@example.com kimi yazın, ən çoxu 10 alıcı.",
   "invalid_webhook_url": "Webhook ünvanı qəbul edilmədi. O, https:// olmalıdır (http:// yalnız daxili ünvan üçün), istifadəçi adı olmadan, və serverin özü ola bilməz.",
   "invalid_webhook_secret": "İmza sirri ən çoxu 256 simvol ola bilər.",
+  "invalid_heartbeat_url": "Kənar xidmətin ünvanı qəbul edilmədi. O, https:// olmalıdır (http:// yalnız daxili ünvan üçün), istifadəçi adı olmadan, və serverin özü ola bilməz.",
   "invalid_threshold": "Hədlər 50 ilə 99 arasında tam ədədlərdir."
 }

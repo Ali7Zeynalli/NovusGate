@@ -242,7 +242,13 @@ Then choose what is reported:
 - **Devices and security**: a device goes offline or comes back, access expires, a quota reaches 80% or is used up, Fail2Ban bans an address, the firewall changes.
 - **The server itself**: a disk fills up, memory stays high for 5 minutes, CPU for 10 minutes (you set the limits), an update waits for a reboot, security updates are not installed for 2 days. Each problem is sent once, and again after a day (updates and reboot: a week) if it lasts. Disk, memory and CPU also send a message when they are fine again.
 
-A server that is down cannot send anything. Use an outside check for that.
+A server that is down cannot send anything. For that, set up **If the whole server goes down** on the same card:
+
+1. Make a check at an outside service: [Healthchecks.io](https://healthchecks.io) (period 1 minute, grace time 5 minutes), or a "Push" monitor in your own Uptime Kuma on another server (heartbeat interval 300 seconds).
+2. Copy the address it gives you into the field, switch on **Send a sign of life every minute** and save. **Send a sign of life now** checks it.
+3. Choose at that service how it tells you: email, Telegram, phone.
+
+The server then calls that address once a minute, and the service tells you when the calls stop. Before you switch this off or shut the server down on purpose, pause the check there.
 
 ### Two-step login
 

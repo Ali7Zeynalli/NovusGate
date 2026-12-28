@@ -104,6 +104,16 @@
       "who": "Admins whose receiver no longer checks the signature.",
       "effect": "Later requests carry no signature. A new secret typed above wins over this box."
     },
+    "heartbeat": {
+      "what": "The switch for the sign of life: a short request to an outside service, once a minute.",
+      "who": "Everyone who must know when the VPN server is down. All other notifications come from the server itself, so they stop together with it.",
+      "effect": "When the requests stop, the outside service tells you. That happens when the server is off, has no internet, or its control plane or database does not work. An update or a reboot takes a few minutes too, so give the service a waiting time of about 5 minutes. Before you switch this off, pause the check there, or it reports the server as down."
+    },
+    "heartbeatUrl": {
+      "what": "The address the outside service gives you, for example https://hc-ping.com/… or, from Uptime Kuma, https://…/api/push/…",
+      "who": "Admins setting up the outside check. The service must run somewhere else: on this server it would go down together with it.",
+      "effect": "It is stored encrypted and only its host is shown, because whoever knows it can make a dead server look alive. The request carries no information about the server; the service sees only its IP address. It must be https:// (http:// only for a private address). An empty field keeps the stored one."
+    },
     "events": {
       "what": "The events of devices and security that send a message.",
       "who": "Admins who want to hear about some events and not others.",
@@ -112,7 +122,7 @@
     "serverEvents": {
       "what": "Problems of the VPN server itself. It is checked every minute, updates every hour.",
       "who": "Whoever looks after the server: a full disk stops the database and the VPN panel.",
-      "effect": "Each problem is sent once, and again after a day (updates and reboot: after a week) if it is still there. For disk, memory and CPU a second message says when it is fine again. Memory must stay high for 5 minutes, CPU for 10. Updates and reboot are known on Debian and Ubuntu only. If the whole server is down it cannot send anything."
+      "effect": "Each problem is sent once, and again after a day (updates and reboot: after a week) if it is still there. For disk, memory and CPU a second message says when it is fine again. Memory must stay high for 5 minutes, CPU for 10. Updates and reboot are known on Debian and Ubuntu only. If the whole server is down it cannot send anything: set up the outside check below for that."
     },
     "threshold": {
       "what": "The use, in percent, from which it is a problem: 50 to 99.",

@@ -99,13 +99,13 @@ func TestWebhookErrors(t *testing.T) {
 
 func TestWebhookURLRules(t *testing.T) {
 	for _, ok := range []string{"https://hooks.example.com/a/b", "https://203.0.113.5/x", "http://10.20.0.5:9000/x", "http://192.168.1.4/", "http://100.64.1.1/", "http://n8n.lan/x"} {
-		if err := ValidateWebhookURL(ok); err != nil {
+		if err := ValidateURL(ok); err != nil {
 			t.Errorf("%s: %v", ok, err)
 		}
 	}
 	for _, bad := range []string{"", "ftp://x/y", "hooks.example.com", "https://", "https://user:pw@example.com/", "http://203.0.113.5/x",
 		"https://127.0.0.1/", "http://[::1]:8080/", "https://169.254.169.254/latest", "http://[fe80::1]/", "https://0.0.0.0/", "http://[::ffff:127.0.0.1]/"} {
-		if err := ValidateWebhookURL(bad); err == nil {
+		if err := ValidateURL(bad); err == nil {
 			t.Errorf("%q must be refused", bad)
 		}
 	}
@@ -115,7 +115,7 @@ func TestWebhookURLRules(t *testing.T) {
 func TestWebhookNameLeadingToTheServerIsRefused(t *testing.T) {
 	srv, got := hookServer(t, nil)
 	url := strings.Replace(srv.URL, "127.0.0.1", "localhost", 1)
-	if err := ValidateWebhookURL(url); err != nil {
+	if err := ValidateURL(url); err != nil {
 		t.Fatal(err) // only the address decides
 	}
 	err := (&Webhook{}).Send(context.Background(), hookTarget(url, "json", ""), hookMessage)

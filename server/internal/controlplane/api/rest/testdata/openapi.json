@@ -2241,6 +2241,12 @@
           "firewall_change": {
             "type": "boolean"
           },
+          "heartbeat_enabled": {
+            "type": "boolean"
+          },
+          "heartbeat_host": {
+            "type": "string"
+          },
           "memory_high": {
             "type": "boolean"
           },
@@ -2305,6 +2311,8 @@
           "enabled",
           "fail2ban_ban",
           "firewall_change",
+          "heartbeat_enabled",
+          "heartbeat_host",
           "memory_high",
           "memory_threshold",
           "node_expired",
@@ -2365,6 +2373,12 @@
           },
           "firewall_change": {
             "type": "boolean"
+          },
+          "heartbeat_enabled": {
+            "type": "boolean"
+          },
+          "heartbeat_url": {
+            "type": "string"
           },
           "memory_high": {
             "type": "boolean"

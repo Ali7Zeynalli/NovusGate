@@ -54,9 +54,13 @@ const (
 	ChannelTelegram = "telegram"
 	ChannelEmail    = "email"
 	ChannelWebhook  = "webhook"
+	// ChannelHeartbeat carries no messages (Heartbeat); it is here for its
+	// test and its status.
+	ChannelHeartbeat = "heartbeat"
 )
 
-// ChannelNames lists every channel in the order the panel shows them.
+// ChannelNames lists the channels for messages in the order the panel shows
+// them.
 var ChannelNames = []string{ChannelTelegram, ChannelEmail, ChannelWebhook}
 
 // Target is where a message goes: the settings with their opened secrets.
@@ -81,6 +85,8 @@ func (t Target) Complete(channel string) bool {
 			(t.SMTPUsername == "" || t.Secrets.SMTPPassword != "")
 	case ChannelWebhook:
 		return t.Secrets.WebhookURL != ""
+	case ChannelHeartbeat:
+		return t.Secrets.HeartbeatURL != ""
 	}
 	return false
 }
@@ -271,13 +277,13 @@ func (n *Notifier) SendTest(ctx context.Context, channel string, t Target) error
 		Text: "✅ NovusGate: test message. Notifications reach you here."})
 }
 
-// Status reports the last deliveries of every channel.
+// Status reports the last deliveries of every channel, the heartbeat last.
 func (n *Notifier) Status() []ChannelStatus {
 	n.init()
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	out := make([]ChannelStatus, 0, len(ChannelNames))
-	for _, name := range ChannelNames {
+	out := make([]ChannelStatus, 0, len(ChannelNames)+1)
+	for _, name := range append(ChannelNames[:len(ChannelNames):len(ChannelNames)], ChannelHeartbeat) {
 		st := n.status[name]
 		st.Channel = name
 		out = append(out, st)

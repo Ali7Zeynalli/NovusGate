@@ -48,6 +48,8 @@
   "sessionEnded": "Sessiya bitirildi",
   "testMessageNotSent": "Test mesajı göndərilmədi",
   "testMessageSent": "Test mesajı göndərildi",
+  "signOfLifeNotSent": "Siqnal qəbul edilmədi",
+  "signOfLifeSent": "Siqnal göndərildi",
   "userCreated": "İstifadəçi yaradıldı",
   "userDeleted": "İstifadəçi silindi",
   "vpnRuleCreated": "VPN qaydası yaradıldı",

@@ -22,14 +22,15 @@ type Webhook struct {
 	loopback bool // tests listen on 127.0.0.1
 }
 
-// webhookAddr: not the server itself (its internal services listen there)
-// and, without TLS, only a private address: the message names devices.
-func webhookAddr(scheme string, a netip.Addr, loopback bool) error {
+// outboundAddr says why a request must not go to an address: not to the
+// server itself (its internal services listen there) and, without TLS, only
+// to a private address: the message names devices.
+func outboundAddr(scheme string, a netip.Addr, loopback bool) error {
 	if err := refuseAddr(a); err != nil {
 		return err
 	}
 	if a.IsLoopback() && !loopback {
-		return errors.New("a webhook to the server itself is not allowed; use its VPN address")
+		return errors.New("an address of the server itself (localhost) is not allowed")
 	}
 	if scheme == "http" && !privateAddr(a) {
 		return errors.New("http:// is allowed only for a private address; use https://")
@@ -37,20 +38,21 @@ func webhookAddr(scheme string, a netip.Addr, loopback bool) error {
 	return nil
 }
 
-// ValidateWebhookURL checks a webhook URL before it is stored. A name is
-// checked again, by the address it leads to, whenever a message is sent.
-func ValidateWebhookURL(raw string) error {
-	_, err := parseWebhookURL(raw, false)
+// ValidateURL checks the URL of a webhook or an outside monitor before it is
+// stored. A name is checked again, by the address it leads to, whenever a
+// request is made.
+func ValidateURL(raw string) error {
+	_, err := parseOutboundURL(raw, false)
 	return err
 }
 
-func parseWebhookURL(raw string, loopback bool) (*url.URL, error) {
+func parseOutboundURL(raw string, loopback bool) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" || u.User != nil || len(raw) > 2048 {
-		return nil, errors.New("the webhook URL must be https://host/path (http:// only for a private address), without a user name")
+		return nil, errors.New("the URL must be https://host/path (http:// only for a private address), without a user name")
 	}
 	if a, err := netip.ParseAddr(u.Hostname()); err == nil {
-		if err := webhookAddr(u.Scheme, a.WithZone("").Unmap(), loopback); err != nil {
+		if err := outboundAddr(u.Scheme, a.WithZone("").Unmap(), loopback); err != nil {
 			return nil, err
 		}
 	}
@@ -90,7 +92,7 @@ func Sign(secret, timestamp string, body []byte) string {
 // Send posts the message. A redirect is an error: it would carry the
 // message to an address nobody checked. The answer's body is not repeated.
 func (w *Webhook) Send(ctx context.Context, to Target, m Message) error {
-	u, err := parseWebhookURL(to.Secrets.WebhookURL, w.loopback)
+	u, err := parseOutboundURL(to.Secrets.WebhookURL, w.loopback)
 	if err != nil {
 		return fmt.Errorf("webhook: %w", err)
 	}
@@ -106,15 +108,7 @@ func (w *Webhook) Send(ctx context.Context, to Target, m Message) error {
 		req.Header.Set("X-NovusGate-Timestamp", ts)
 		req.Header.Set("X-NovusGate-Signature", Sign(to.Secrets.WebhookSecret, ts, body))
 	}
-	client := &http.Client{
-		// No proxy from the environment and no kept connections: a message is rare.
-		Transport: &http.Transport{
-			DialContext:         dialer(func(a netip.Addr) error { return webhookAddr(u.Scheme, a, w.loopback) }).DialContext,
-			TLSHandshakeTimeout: 10 * time.Second, DisableKeepAlives: true,
-		},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
-	resp, err := client.Do(req)
+	resp, err := outboundClient(u.Scheme, w.loopback).Do(req)
 	if err != nil {
 		return fmt.Errorf("webhook unreachable: %s", withoutURL(err))
 	}
@@ -124,4 +118,16 @@ func (w *Webhook) Send(ctx context.Context, to Target, m Message) error {
 		return fmt.Errorf("webhook answered %d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
 	}
 	return nil
+}
+
+// outboundClient makes requests to an address of the user: no proxy from
+// the environment, no kept connections (a request is rare), no redirects.
+func outboundClient(scheme string, loopback bool) *http.Client {
+	return &http.Client{
+		Transport: &http.Transport{
+			DialContext:         dialer(func(a netip.Addr) error { return outboundAddr(scheme, a, loopback) }).DialContext,
+			TLSHandshakeTimeout: 10 * time.Second, DisableKeepAlives: true,
+		},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 }

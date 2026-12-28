@@ -68,7 +68,8 @@ Bildiriş ayarları. Cədvəldə tək sətir var (`id = 1`, `CHECK`).
   - webhook: `webhook_enabled`, `webhook_url_enc`, `webhook_secret_enc`, `webhook_format` (`json`/`slack`/`discord`);
   - hadisələr: `disk_full`, `memory_high`, `cpu_high`, `reboot_required`, `security_updates` (default `true`) və `disk_threshold` (85), `memory_threshold`, `cpu_threshold` (90), `CHECK` 50–99.
   - `_enc` sütunları token kimi möhürlənir, hər birinin konteksti öz sütunudur (`notification_settings.smtp_password` və s.).
-- Rollback: `migrations_rollback/028_notification_channels.down.sql` (email və webhook sirləri itir, Telegram qalır), `migrations_rollback/011_notification_settings.down.sql`.
+- **029 (2026-12-28)** kənar izləmə üçün `heartbeat_enabled` (default `false`) və `heartbeat_url_enc` (kontekst `notification_settings.heartbeat_url`) əlavə edir.
+- Rollback: `migrations_rollback/029_heartbeat.down.sql` (ünvan itir), `migrations_rollback/028_notification_channels.down.sql` (email və webhook sirləri itir, Telegram qalır), `migrations_rollback/011_notification_settings.down.sql`.
 
 ## `fw_history` (012, P3c)
 Firewall dəyişiklik tarixçəsi. Hər tətbiq olunmuş dəyişiklikdən sonrakı engine vəziyyəti bir sətirdə saxlanılır.

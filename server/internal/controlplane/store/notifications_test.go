@@ -82,33 +82,45 @@ func TestNotificationQuotaSwitch(t *testing.T) {
 func TestNotificationChannelsRoundTrip(t *testing.T) {
 	s := newTestStore(t)
 	ctx := context.Background()
+	box, err := secretbox.New(testMasterKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := s.box
+	s.SetKeyBox(box)
+	defer func() { // a sealed row cannot be read without this key
+		s.SetKeyBox(old)
+		s.db.ExecContext(ctx, "DELETE FROM notification_settings")
+	}()
 	s.db.ExecContext(ctx, "DELETE FROM notification_settings")
 	got, _, err := s.NotificationSettings(ctx)
 	if err != nil || got.EmailEnabled || got.WebhookEnabled || got.SMTPPort != 587 || got.SMTPSecurity != "starttls" ||
 		got.DiskThreshold != 85 || !got.DiskFull || !got.SecurityUpdates || got.EmailTo == nil {
 		t.Fatalf("defaults = %+v %v", got, err)
 	}
-	password, hook, secret := "p4ss", "https://hooks.example.com:8443/services/SECRET", "sign"
+	password, hook, secret, beat := "p4ss", "https://hooks.example.com:8443/services/SECRET", "sign", "https://hc.example.com/ping/SECRET"
 	in := got
 	in.EmailEnabled, in.SMTPHost, in.SMTPPort, in.SMTPSecurity, in.SMTPUsername = true, "mail.example.com", 465, "tls", "bot"
 	in.EmailFrom, in.EmailTo = "vpn@example.com", []string{"a@example.com", "b@example.com"}
 	in.WebhookEnabled, in.WebhookFormat = true, "slack"
+	in.HeartbeatEnabled = true
 	in.DiskFull, in.MemoryHigh, in.CPUHigh, in.RebootRequired, in.SecurityUpdates = false, false, false, false, false
 	in.DiskThreshold, in.MemoryThreshold, in.CPUThreshold = 70, 71, 72
-	if err := s.SaveNotificationSettings(ctx, in, NotificationSecretChange{SMTPPassword: &password, WebhookURL: &hook, WebhookSecret: &secret}); err != nil {
+	if err := s.SaveNotificationSettings(ctx, in, NotificationSecretChange{SMTPPassword: &password, WebhookURL: &hook, WebhookSecret: &secret, HeartbeatURL: &beat}); err != nil {
 		t.Fatal(err)
 	}
 	got, secrets, err := s.NotificationSettings(ctx)
-	if err != nil || secrets != (models.NotificationSecrets{SMTPPassword: password, WebhookURL: hook, WebhookSecret: secret}) {
+	if err != nil || secrets != (models.NotificationSecrets{SMTPPassword: password, WebhookURL: hook, WebhookSecret: secret, HeartbeatURL: beat}) {
 		t.Fatalf("secrets = %+v %v", secrets, err)
 	}
 	in.SMTPPasswordSet, in.WebhookSecretSet, in.WebhookHost = true, true, "hooks.example.com:8443"
+	in.HeartbeatHost = "hc.example.com"
 	if !reflect.DeepEqual(got, in) {
 		t.Fatalf("saved = %+v\nwant    %+v", got, in)
 	}
 	var stored string
-	s.db.QueryRowContext(ctx, "SELECT concat(smtp_password_enc, webhook_url_enc, webhook_secret_enc) FROM notification_settings").Scan(&stored)
-	if s.box != nil && (strings.Contains(stored, password) || strings.Contains(stored, "SECRET")) {
+	s.db.QueryRowContext(ctx, "SELECT concat(smtp_password_enc, webhook_url_enc, webhook_secret_enc, heartbeat_url_enc) FROM notification_settings").Scan(&stored)
+	if strings.Contains(stored, password) || strings.Contains(stored, "SECRET") {
 		t.Fatalf("stored in the clear: %s", stored)
 	}
 
@@ -116,7 +128,7 @@ func TestNotificationChannelsRoundTrip(t *testing.T) {
 	if err := s.SaveNotificationSettings(ctx, in, NotificationSecretChange{WebhookSecret: new(string)}); err != nil {
 		t.Fatal(err)
 	}
-	if _, secrets, _ = s.NotificationSettings(ctx); secrets.WebhookSecret != "" || secrets.WebhookURL != hook || secrets.SMTPPassword != password {
+	if _, secrets, _ = s.NotificationSettings(ctx); secrets.WebhookSecret != "" || secrets.WebhookURL != hook || secrets.SMTPPassword != password || secrets.HeartbeatURL != beat {
 		t.Fatalf("after removing one = %+v", secrets)
 	}
 }
