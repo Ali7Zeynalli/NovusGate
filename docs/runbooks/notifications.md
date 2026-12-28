@@ -88,6 +88,6 @@ Panel hər dəqiqə kənar xidmətə "işləyirəm" siqnalı göndərir. Siqnal 
 - Panel konteyneri dayandırılıb → 3 dəq 25 san-yə `connection refused` ilə mesaj; başladılıb → 3 dəqiqəyə "works again".
 - Dərhal sonra səhifə faylı götürülüb → 3 dəqiqəyə yeni mesaj (`it answered 403`): təkrar nasazlıq susdurulmur.
 - Bütün müddətdə kənar siqnal davam edib. Miqrasiya 031: rollback və yenidən tətbiq.
-- WireGuard-ın "düzəldi" mesajının 2 yoxlama gözləməsi bu stenddən sonra yox, yalnız avtomatik testlə yoxlanılıb.
+- Eyni qayda real WireGuard ilə: `wg0` iki dəfə dalbadal sındırılıb və düzəldilib. Düzələndən 2 dəqiqə sonra "runs again"; dərhal sonra yenə sındırılanda 2 dəqiqəyə yeni mesaj (əvvəl 30 dəqiqəyədək gecikirdi).
 
 **Yoxlanılmayıb:** `hc-ping.com` (Healthchecks.io-nun öz serveri); real VPS; real poçt provayderi (Gmail, Microsoft 365), Slack, Discord və Telegram; bir neçə gün işləmə.
