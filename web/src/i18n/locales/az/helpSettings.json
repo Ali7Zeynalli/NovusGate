@@ -45,9 +45,79 @@
   },
   "notifications": {
     "enabled": {
-      "what": "Telegram bildirişlərinin əsas açarı.",
-      "who": "Server hadisələrinin Telegram çatına göndərilməsini istəyən adminlər.",
-      "effect": "Aktivləşdirmək üçün chat ID və bot tokeni lazımdır; əks halda panel və server bunu rədd edir. Söndürüləndə heç nə göndərilmir, amma test mesajı yenə işləyir."
+      "what": "Bu kanalın açarı.",
+      "who": "Mesajların bu yolla gəlməsini istəyən adminlər; eyni anda bir neçə kanal açıq ola bilər.",
+      "effect": "Hər mesaj açıq olan bütün kanallara gedir. Kanalı yalnız ona lazım olan hər şey doldurulanda açmaq olur. Bağlı kanalla heç nə göndərilmir, amma test mesajı yenə işləyir."
+    },
+    "smtpHost": {
+      "what": "Məktubları göndərən poçt serverinin adı və ya IP ünvanı, məsələn smtp.example.com. Poçt provayderiniz onu SMTP və ya gedən poçt serveri adlandırır.",
+      "who": "Mesajları email ilə istəyən adminlər. NovusGate-in öz poçt serveri yoxdur.",
+      "effect": "VPN serveri ona qoşulur. Başqa serverə keçəndə saxlanılmış parolu yenidən yazmaq lazımdır ki, parol nəzərdə tutulmayan serverə getməsin."
+    },
+    "smtpSecurity": {
+      "what": "Poçt serveri ilə bağlantının necə şifrələndiyi. STARTTLS açıq başlayıb şifrələməyə keçir, TLS ilk baytdan şifrəlidir.",
+      "who": "Adminlər; hansının hansı porta aid olduğunu poçt provayderi deyir.",
+      "effect": "Serverin sertifikatı yoxlanılır. STARTTLS seçiləndə server onu təklif etmirsə, heç nə göndərilmir. Şifrələmə olmadan istifadəçi adı və parol qəbul edilmir, məktub isə yolda oxuna bilər: bunu yalnız öz şəbəkənizdəki poçt serveri üçün seçin."
+    },
+    "smtpPort": {
+      "what": "Poçt serverinin portu: STARTTLS üçün 587, TLS üçün 465, şifrələməsiz 25.",
+      "who": "Provayderi başqa port işlədən adminlər.",
+      "effect": "Öz portunuzu yazana qədər seçdiyiniz şifrələməyə uyğun dəyişir. Bir çox hostinq provayderi gedən 25-ci portu bağlayır."
+    },
+    "smtpUsername": {
+      "what": "NovusGate-in poçt serverinə daxil olduğu ad, çox vaxt tam email ünvanı.",
+      "who": "Poçt serveri giriş tələb edən adminlər; açıq serverlərin demək olar hamısı tələb edir.",
+      "effect": "Boş olanda giriş edilmir; boş saxlamaq saxlanılmış parolu da silir."
+    },
+    "smtpPassword": {
+      "what": "Həmin poçt hesabının parolu. İki addımlı girişi olan provayderlərdə (Gmail, Yahoo) hesab ayarlarında yaradılan \"tətbiq parolu\" lazımdır.",
+      "who": "Email-i quran adminlər.",
+      "effect": "Şifrələnmiş saxlanılır, bir daha göstərilmir və yalnız şifrələnmiş bağlantı ilə göndərilir. Boş sahə saxlanılmış parolu saxlayır."
+    },
+    "emailFrom": {
+      "what": "Məktubun gəldiyi ünvan.",
+      "who": "Adminlər; poçt serverlərinin çoxu yalnız girişə aid ünvanı qəbul edir.",
+      "effect": "Ünvana orada icazə yoxdursa, poçt serveri məktubu rədd edir və ya məktub spam qovluğuna düşür."
+    },
+    "emailTo": {
+      "what": "Məktubu alanlar: vergül və ya boşluqla ayrılmış, ən çoxu 10 ünvan.",
+      "who": "Serverdən xəbər tutmalı olan hər kəs. Alıcılar bir-birinin ünvanını görür.",
+      "effect": "Hamısına bir məktub gedir. Poçt serveri bir ünvanı rədd etsə, həmin məktub heç kimə çatmır."
+    },
+    "webhookUrl": {
+      "what": "Hər mesajın göndərildiyi ünvan. Slack, Discord və Mattermost onu \"incoming webhook\" bölməsində verir.",
+      "who": "Mesajları komanda çatında və ya öz proqramında istəyən adminlər.",
+      "effect": "Şifrələnmiş saxlanılır və yalnız host adı göstərilir, çünki ünvanı bilən hər kəs ora yaza bilər. https:// olmalıdır (http:// yalnız daxili ünvan üçün) və serverin özü ola bilməz. Yönləndirmələrə keçilmir."
+    },
+    "webhookFormat": {
+      "what": "Sorğunun məzmunu. JSON-da event, text, server və time sahələri var; digər ikisi həmin çatların gözlədiyi formadır.",
+      "who": "Adminlər; ünvanın aid olduğu çatı, öz proqramınız üçün isə JSON seçin.",
+      "effect": "Format səhvdirsə, çat xəta ilə cavab verir. Bunu görmək üçün test mesajı göndərin."
+    },
+    "webhookSecret": {
+      "what": "Hər sorğunu imzalayan, özünüzün seçdiyi parol. Proqramınız eyni imzanı hesablayır və mesajın buradan gəldiyini bilir.",
+      "who": "Yalnız öz proqramı olanlar; Slack və Discord ona baxmır.",
+      "effect": "X-NovusGate-Signature başlığında sha256= və \"timestamp.body\" mətninin HMAC-SHA256-sı gedir; vaxt X-NovusGate-Timestamp başlığındadır. Sirrin özü heç vaxt göndərilmir. Boş sahə saxlanılmış sirri saxlayır."
+    },
+    "webhookSecretRemove": {
+      "what": "Yadda saxlayanda saxlanılmış imza sirrini silir.",
+      "who": "Qəbul edən tərəfi artıq imzanı yoxlamayan adminlər.",
+      "effect": "Sonrakı sorğular imzasız gedir. Yuxarıda yeni sirr yazılıbsa, o üstün tutulur."
+    },
+    "events": {
+      "what": "Cihazlar və təhlükəsizlik üzrə mesaj göndərən hadisələr.",
+      "who": "Bəzi hadisələrdən xəbər tutmaq, digərlərindən isə yox istəyən adminlər.",
+      "effect": "Yalnız işarələnmiş hadisələr göndərilir. Eyni hadisənin 30 dəqiqə ərzindəki təkrarı bir dəfə göndərilir; Firewall səhifəsində edilən hər dəyişiklik göndərilir (Fail2Ban daimi ban-ları yox). Cihaz 5 dəqiqə WireGuard handshake olmadıqda oflayn sayılır."
+    },
+    "serverEvents": {
+      "what": "VPN serverinin öz problemləri. Server hər dəqiqə, yeniləmələr hər saat yoxlanılır.",
+      "who": "Serverə baxan şəxs: dolmuş disk bazanı və VPN panelini dayandırır.",
+      "effect": "Hər problem bir dəfə, hələ də qalırsa bir gündən sonra (yeniləmə və yenidən başlatma: bir həftədən sonra) yenə bildirilir. Disk, yaddaş və CPU üçün ikinci mesaj hər şeyin düzəldiyini deyir. Yaddaş 5 dəqiqə, CPU 10 dəqiqə yüksək qalmalıdır. Yeniləmələr və yenidən başlatma yalnız Debian və Ubuntu-da bilinir. Server tam sönübsə, heç nə göndərə bilmir."
+    },
+    "threshold": {
+      "what": "İstifadənin problem sayıldığı hədd, faizlə: 50-dən 99-a qədər.",
+      "who": "Serveri adətən çoxundan yüklü və ya boş olan adminlər.",
+      "effect": "Aşağı hədd daha tez və daha çox mesaj deməkdir. İstifadə bu həddən 5 faiz aşağı düşəndə hər şey qaydasında sayılır. Serverin bütün diskləri eyni hədlə müqayisə edilir."
     },
     "chatId": {
       "what": "Mesajları qəbul edən Telegram çatı: rəqəmli çat və ya qrup ID-si, yaxud açıq @kanal adı.",
@@ -58,11 +128,6 @@
       "what": "BotFather-in botunuza verdiyi token, 123456789:ABC… şəklində.",
       "who": "Bildirişləri quran adminlər; Telegram botunuz adından göndərmək üçün ona ehtiyac duyur.",
       "effect": "Server formatı yoxlayır, tokeni şifrələnmiş saxlayır və heç vaxt panelə geri göndərmir. Boş sahə saxlanılmış tokeni saxlayır. Test mesajı yalnız token və chat ID yadda saxlanıldıqdan sonra işləyir."
-    },
-    "events": {
-      "what": "Mesaj göndərən hadisələr: cihazın oflayn olması və ya geri qayıtması, cihazın giriş müddətinin bitməsi, Fail2Ban ban-ı, firewall dəyişikliyi və cihazın trafik kvotasının 80%-ni və ya hamısını istifadə etməsi.",
-      "who": "Bəzi hadisələrdən xəbər tutmaq, digərlərindən isə yox istəyən adminlər.",
-      "effect": "Yalnız işarələnmiş hadisələr və yalnız bildirişlər aktiv olanda göndərilir. Eyni hadisənin 30 dəqiqə ərzindəki təkrarı bir dəfə göndərilir; Firewall səhifəsində edilən hər dəyişiklik göndərilir (Fail2Ban daimi ban-ları yox). Cihaz 5 dəqiqə WireGuard handshake olmadıqda oflayn sayılır."
     }
   },
   "vpnPool": {

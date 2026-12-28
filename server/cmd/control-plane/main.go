@@ -18,6 +18,7 @@ import (
 	"github.com/novusgate/novusgate/internal/controlplane/backup"
 	"github.com/novusgate/novusgate/internal/controlplane/dnsfwd"
 	"github.com/novusgate/novusgate/internal/controlplane/firewall"
+	"github.com/novusgate/novusgate/internal/controlplane/hostadmin"
 	"github.com/novusgate/novusgate/internal/controlplane/notify"
 	"github.com/novusgate/novusgate/internal/controlplane/quota"
 	"github.com/novusgate/novusgate/internal/controlplane/reconciler"
@@ -208,11 +209,19 @@ func runServer(cmd *cobra.Command, args []string) error {
 	recCtx, stopReconciler := context.WithCancel(context.Background())
 	defer stopReconciler()
 
-	// Telegram notifications (P8): settings live in the database, so the
-	// watchers always run and send only when the panel has enabled them.
-	telegram := &notify.Telegram{BaseURL: "https://api.telegram.org", Client: &http.Client{Timeout: 20 * time.Second}}
-	notifier := &notify.Notifier{Settings: db.NotificationSettings, Sender: telegram, Now: time.Now, Repeat: 30 * time.Minute}
-	apiServer.SetNotifier(notifier, telegram)
+	// Notifications (P8): settings live in the database, so the watchers
+	// always run and send only when the panel has enabled a channel.
+	hostName, _ := os.Hostname() // the host's: the container shares its network namespace
+	notifier := &notify.Notifier{
+		Settings: db.NotificationSettings,
+		Channels: map[string]notify.Sender{
+			notify.ChannelTelegram: &notify.Telegram{BaseURL: "https://api.telegram.org", Client: &http.Client{Timeout: 20 * time.Second}},
+			notify.ChannelEmail:    &notify.Email{},
+			notify.ChannelWebhook:  &notify.Webhook{},
+		},
+		Host: hostName, Now: time.Now, Repeat: 30 * time.Minute,
+	}
+	apiServer.SetNotifier(notifier)
 	go notifier.Run(recCtx)
 	peerWatcher := &notify.PeerWatcher{
 		Notifier: notifier,
@@ -224,6 +233,15 @@ func runServer(cmd *cobra.Command, args []string) error {
 	}
 	go peerWatcher.Run(recCtx)
 	go (&notify.Fail2BanWatcher{Notifier: notifier, Path: rest.Fail2BanLogPath}).Run(recCtx)
+	host := nft.NsenterRunner{}
+	go (&notify.HealthWatcher{
+		Notifier: notifier,
+		Disks:    func() ([]hostadmin.Disk, error) { return hostadmin.Disks(host) },
+		Memory:   notify.MemoryUse,
+		CPU:      notify.CPUCounters,
+		Updates:  func() (hostadmin.Updates, error) { return hostadmin.PendingUpdates(host) },
+		Now:      time.Now,
+	}).Run(recCtx)
 
 	var rec *reconciler.Reconciler
 	if wgMode != reconciler.ModeOff {

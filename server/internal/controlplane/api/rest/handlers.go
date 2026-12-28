@@ -59,7 +59,6 @@ type Server struct {
 	reconciler   *reconciler.Reconciler // nil when WG_RECONCILER=off
 	backups      *backup.Service        // nil: the backup endpoints answer 503
 	notifier     *notify.Notifier       // nil: no notifications (P8)
-	notifySender notify.Sender          // sends the test message
 	host         hostadmin.Runner       // host commands (P10a); nil: nsenter
 	twoFactor    requirement            // cached "every user needs two-step login" (two_factor.go)
 	activityMu   sync.RWMutex

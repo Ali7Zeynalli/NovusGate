@@ -113,7 +113,7 @@ You run it. You control it. Your network — your rules.
 - **Audit log** — changes made through the API and sign-in attempts.
 - **Built-in help** — a **?** on every field, and one on every page and tab that says what it is for, what it does, its rules and how to use it.
 - **Server page** (admin only, asks for the password again) — services (docker, fail2ban, WireGuard), host network, kernel settings (undone after 90 seconds unless kept), host name, time zone/NTP, package upgrades and reboot.
-- **Backups** (made by hand with one button) and **Telegram notifications**.
+- **Backups** (made by hand with one button) and **notifications** by Telegram, email or webhook: devices, bans, and the server itself (disk, memory, CPU, waiting reboot and security updates).
 - **Panel in two languages** (English / Azerbaijani) and **a "?" beside every field** explaining what it is, who needs it and what changing it does.
 
 **NovusGate Center**
@@ -289,7 +289,7 @@ curl -sk -o /dev/null -w '%{http_code}\n' https://10.99.0.1:3007
 - Create more VPN networks and add devices (QR, `.conf`, Linux script).
 - **Settings → Users and roles**: give everyone the role they need (Admin / Operator / Viewer, or your own from **Settings → Users and roles → Roles**).
 - Everyone who opens the panel needs a device on the **Admin VPN**: the panel does not answer on the other networks.
-- Set up Telegram notifications. Take backups with **Settings → System → Backups → Backup now** (there is no schedule) and keep a copy of the server's `.env`: the backup does not contain it, and restoring needs its master key.
+- Set up notifications (Telegram, email or webhook). Take backups with **Settings → System → Backups → Backup now** (there is no schedule) and keep a copy of the server's `.env`: the backup does not contain it, and restoring needs its master key.
 - To join another Linux server as a node: panel → Devices → Connect → Linux → Generate install script; then Center → **Join VPN** (it refuses to run on the hub itself, where it would replace the hub's `wg0`).
 
 ### nftables firewall engine

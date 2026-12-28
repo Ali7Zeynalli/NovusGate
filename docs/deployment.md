@@ -98,8 +98,9 @@ Update-dən sonra paneldə yaradılmış drop/reject VPN qaydaları iptables rej
 - **Geri dönüş:** `daemon.json.novusgate.bak`-ı geri köçürüb `systemctl restart docker` (fayl əvvəl yox idisə, `daemon.json`-ı silib restart); yeniləmələr üçün `52novusgate-auto-upgrades`-i silmək və ya `apt-get remove unattended-upgrades`; vaxt üçün `timedatectl set-ntp false`. Uninstall bunların heç birinə toxunmur.
 - **Avtomatik reboot açılmır** (`Unattended-Upgrade::Automatic-Reboot` dəyişdirilmir); reboot gözləyən yeniləmə varsa (`/var/run/reboot-required`) yoxlama xəbərdarlıq edir.
 
-## Telegram bildirişləri (P8)
-- Panel → Settings → **Telegram notifications** bölməsində qurulur, env dəyişəni lazım deyil. Control-plane serverdən `https://api.telegram.org`-a çıxış imkanı olmalıdır.
+## Bildirişlər (P8; 2026-12-28)
+- Panel → Settings → System → **Notifications** bölməsində qurulur, env dəyişəni lazım deyil. Serverdən çıxış imkanı olmalıdır: `https://api.telegram.org`, poçt serverinin portu (587 və ya 465; 25-i çox hostinq bağlayır), webhook ünvanı.
+- Miqrasiya `028_notification_channels.sql` yeniləmədə avtomatik tətbiq olunur. **Telegram artıq açıqdırsa**, yeni server hadisələri (disk, yaddaş, CPU, reboot, yeniləmələr) yeniləmədən sonra ora gəlir; paneldə söndürülür. İlk yoxlama: `docs/runbooks/notifications.md`.
 - Miqrasiya `011_notification_settings.sql` yeniləmədə avtomatik tətbiq olunur.
 - **Qeyd:** `/etc/fail2ban/fail2ban.local`-da operatorun öz `logtarget`-i varsa (məsələn SYSLOG), NovusGate drop-in-i onu əvəz edir. Uninstall log-u `/var/log/fail2ban.log`-a qaytarır, əvvəlki dəyərə yox.
 - **Fail2Ban log-u (2026-10-15):** `setup-firewall.sh` fail2ban-ı `/var/log/novusgate/fail2ban.log`-a yazmağa yönləndirir. Yalnız NovusGate-in öz faylları yazılır:

@@ -18,6 +18,10 @@ import (
 	"github.com/novusgate/novusgate/internal/wireguard"
 )
 
+func telegramTarget(token, chat string) Target {
+	return Target{NotificationSettings: models.NotificationSettings{ChatID: chat}, Secrets: models.NotificationSecrets{BotToken: token}}
+}
+
 func TestTelegramSendsMessage(t *testing.T) {
 	var got struct {
 		path string
@@ -30,7 +34,7 @@ func TestTelegramSendsMessage(t *testing.T) {
 	}))
 	defer srv.Close()
 	tg := &Telegram{BaseURL: srv.URL, Client: srv.Client()}
-	if err := tg.Send(context.Background(), "123:ABC", "-100", "hello"); err != nil {
+	if err := tg.Send(context.Background(), telegramTarget("123:ABC", "-100"), Message{Text: "hello"}); err != nil {
 		t.Fatal(err)
 	}
 	if got.path != "/bot123:ABC/sendMessage" || got.body["chat_id"] != "-100" || got.body["text"] != "hello" {
@@ -47,12 +51,12 @@ func TestTelegramErrorKeepsTokenOut(t *testing.T) {
 	}))
 	defer srv.Close()
 	tg := &Telegram{BaseURL: srv.URL, Client: srv.Client()}
-	err := tg.Send(context.Background(), "123:SECRET", "-1", "x")
+	err := tg.Send(context.Background(), telegramTarget("123:SECRET", "-1"), Message{Text: "x"})
 	if err == nil || !strings.Contains(err.Error(), "chat not found") || strings.Contains(err.Error(), "SECRET") {
 		t.Fatalf("err = %v", err)
 	}
 	down := &Telegram{BaseURL: "http://127.0.0.1:1", Client: &http.Client{Timeout: time.Second}}
-	if err := down.Send(context.Background(), "123:SECRET", "-1", "x"); err == nil || strings.Contains(err.Error(), "SECRET") {
+	if err := down.Send(context.Background(), telegramTarget("123:SECRET", "-1"), Message{Text: "x"}); err == nil || strings.Contains(err.Error(), "SECRET") {
 		t.Fatalf("network error = %v", err)
 	}
 }
@@ -60,13 +64,23 @@ func TestTelegramErrorKeepsTokenOut(t *testing.T) {
 type fakeSender struct {
 	mu   sync.Mutex
 	sent []string
+	err  error
 }
 
-func (f *fakeSender) Send(_ context.Context, token, chat, text string) error {
+func (f *fakeSender) Send(_ context.Context, t Target, m Message) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.sent = append(f.sent, token+"|"+chat+"|"+text)
+	if f.err != nil {
+		return f.err
+	}
+	f.sent = append(f.sent, t.Secrets.BotToken+"|"+t.ChatID+"|"+m.Text)
 	return nil
+}
+
+func (f *fakeSender) fail(err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.err = err
 }
 
 func (f *fakeSender) messages() []string {
@@ -79,8 +93,11 @@ func newNotifier(settings models.NotificationSettings) (*Notifier, *fakeSender, 
 	now := time.Date(2026, 10, 15, 12, 0, 0, 0, time.UTC)
 	fs := &fakeSender{}
 	n := &Notifier{
-		Settings: func(context.Context) (models.NotificationSettings, string, error) { return settings, "TOKEN", nil },
-		Sender:   fs,
+		Settings: func(context.Context) (models.NotificationSettings, models.NotificationSecrets, error) {
+			return settings, models.NotificationSecrets{BotToken: "TOKEN"}, nil
+		},
+		Channels: map[string]Sender{ChannelTelegram: fs},
+		Host:     "vpn1",
 		Now:      func() time.Time { return now },
 		Repeat:   10 * time.Minute,
 	}
@@ -113,8 +130,8 @@ func TestNotifierDisabledOrIncompleteSendsNothing(t *testing.T) {
 		}
 	}
 	n, fs, _ := newNotifier(models.NotificationSettings{Enabled: true, ChatID: "42", NodeOffline: true})
-	n.Settings = func(context.Context) (models.NotificationSettings, string, error) {
-		return models.NotificationSettings{Enabled: true, ChatID: "42", NodeOffline: true}, "", nil // no token
+	n.Settings = func(context.Context) (models.NotificationSettings, models.NotificationSecrets, error) {
+		return models.NotificationSettings{Enabled: true, ChatID: "42", NodeOffline: true}, models.NotificationSecrets{}, nil // no token
 	}
 	n.Deliver(context.Background(), Event{Kind: NodeOffline, Key: "a", Text: "x"})
 	if len(fs.messages()) != 0 {
@@ -192,8 +209,8 @@ func TestFail2BanWatcherReportsNewBansOnly(t *testing.T) {
 
 func TestSettingsErrorIsNotFatal(t *testing.T) {
 	n, fs, _ := newNotifier(models.NotificationSettings{})
-	n.Settings = func(context.Context) (models.NotificationSettings, string, error) {
-		return models.NotificationSettings{}, "", errors.New("db down")
+	n.Settings = func(context.Context) (models.NotificationSettings, models.NotificationSecrets, error) {
+		return models.NotificationSettings{}, models.NotificationSecrets{}, errors.New("db down")
 	}
 	n.Deliver(context.Background(), Event{Kind: NodeOffline, Key: "a", Text: "x"})
 	if len(fs.messages()) != 0 {
@@ -213,5 +230,64 @@ func TestQuotaEventsFollowTheirSwitch(t *testing.T) {
 	n.Deliver(ctx, Event{Kind: QuotaExceeded, Key: "n1:p:100", Text: "over quota"})
 	if len(fs.messages()) != 0 {
 		t.Fatal("quota switch off: nothing must be sent")
+	}
+}
+
+// Every channel that is on gets the message; one that fails does not keep
+// it from the others, and the panel can show why it failed.
+func TestDeliverUsesEveryChannelThatIsOn(t *testing.T) {
+	ctx := context.Background()
+	settings := models.NotificationSettings{Enabled: true, ChatID: "42", NodeOffline: true,
+		EmailEnabled: true, SMTPHost: "mail.example.com", EmailFrom: "a@example.com", EmailTo: []string{"b@example.com"}}
+	n, telegram, _ := newNotifier(settings)
+	email, webhook := &fakeSender{}, &fakeSender{}
+	n.Channels[ChannelEmail], n.Channels[ChannelWebhook] = email, webhook
+	email.fail(errors.New("email: login refused"))
+
+	if got := n.Deliver(ctx, Event{Kind: NodeOffline, Key: "a", Text: "x"}); got != Sent {
+		t.Fatalf("outcome = %v", got)
+	}
+	if len(telegram.messages()) != 1 || len(webhook.messages()) != 0 {
+		t.Fatalf("telegram %v, webhook (off) %v", telegram.messages(), webhook.messages())
+	}
+	st := n.Status()
+	if len(st) != 3 || st[0].LastSentAt == nil || st[0].LastError != "" ||
+		st[1].LastSentAt != nil || st[1].LastErrorAt == nil || st[1].LastError != "email: login refused" || st[2].LastErrorAt != nil {
+		t.Fatalf("status = %+v", st)
+	}
+
+	// A later success clears the error.
+	email.fail(nil)
+	n.Deliver(ctx, Event{Kind: NodeOffline, Key: "b", Text: "y"})
+	if st := n.Status()[1]; st.LastSentAt == nil || st.LastErrorAt != nil || st.LastError != "" {
+		t.Fatalf("status after success = %+v", st)
+	}
+}
+
+// An event nobody got is not a repeat when it comes again.
+func TestFailedEventMayBeSentAgain(t *testing.T) {
+	ctx := context.Background()
+	n, fs, _ := newNotifier(models.NotificationSettings{Enabled: true, ChatID: "42", NodeOffline: true})
+	e := Event{Kind: NodeOffline, Key: "a", Text: "x"}
+	fs.fail(errors.New("down"))
+	if got := n.Deliver(ctx, e); got != Failed {
+		t.Fatalf("outcome = %v", got)
+	}
+	fs.fail(nil)
+	if got := n.Deliver(ctx, e); got != Sent {
+		t.Fatalf("second outcome = %v", got)
+	}
+	if got := n.Deliver(ctx, e); got != Repeated {
+		t.Fatalf("third outcome = %v", got)
+	}
+}
+
+func TestEveryKindHasASwitch(t *testing.T) {
+	on := models.NotificationSettings{NodeOffline: true, NodeExpired: true, Fail2BanBan: true, FirewallChange: true, QuotaExceeded: true,
+		DiskFull: true, MemoryHigh: true, CPUHigh: true, RebootRequired: true, SecurityUpdates: true}
+	for _, k := range []Kind{NodeOffline, NodeExpired, Fail2BanBan, FirewallChange, QuotaExceeded, DiskFull, MemoryHigh, CPUHigh, RebootRequired, SecurityUpdates} {
+		if !wanted(on, k) || wanted(models.NotificationSettings{}, k) {
+			t.Errorf("%s does not follow its switch", k)
+		}
 	}
 }

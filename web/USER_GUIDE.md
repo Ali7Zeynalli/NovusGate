@@ -229,9 +229,20 @@ Some things always stay with admins: the Server page, users and roles, backups, 
 
 **Backup now** saves the database and the WireGuard configs. Backups are made only when you ask for one. Download it and keep it somewhere else. The file `.env` on the server is not part of it: keep a copy of that too, because it holds the key for the stored device keys. A backup is restored by hand on the server, see the [server guide](../server/USER_GUIDE.md).
 
-### Telegram notifications (admins)
+### Notifications (admins)
 
-Enter the bot token and chat ID and choose the events: a device goes offline or comes back, access expires, Fail2Ban bans an address, the firewall changes, a quota reaches 80% or is used up. **Send test message** checks the settings.
+Under **Settings → System → Notifications**. Open a channel, fill it in, switch it on and click **Save**. **Send test message** checks it; if it fails, the reason is shown under the channel. Several channels can be on at once.
+
+- **Telegram**: the token of a bot you made with @BotFather, and the chat ID.
+- **Email**: your mail server, its port and encryption (587 with STARTTLS or 465 with TLS), the login, the sender and up to 10 recipients. Gmail and Yahoo need an app password.
+- **Webhook**: the address Slack, Discord or Mattermost gives you, or your own program (JSON). With a signing secret your program can check that the message is genuine: `X-NovusGate-Signature` is `sha256=` and the HMAC-SHA256 of `<X-NovusGate-Timestamp>.<body>`.
+
+Then choose what is reported:
+
+- **Devices and security**: a device goes offline or comes back, access expires, a quota reaches 80% or is used up, Fail2Ban bans an address, the firewall changes.
+- **The server itself**: a disk fills up, memory stays high for 5 minutes, CPU for 10 minutes (you set the limits), an update waits for a reboot, security updates are not installed for 2 days. Each problem is sent once, and again after a day (updates and reboot: a week) if it lasts. Disk, memory and CPU also send a message when they are fine again.
+
+A server that is down cannot send anything. Use an outside check for that.
 
 ### Two-step login
 

@@ -73,11 +73,15 @@
   - Qüvvəyə minməsi üçün: `docker compose up -d postgres`.
 - **`.env` faylları git-də deyil:** `web/.env` və `NovusGate Center/.env` indeksdən çıxarıldı, `.gitignore`-lar `.env`-i (server: `deployments/docker/.env`) ignore edir. `web/.env` git tarixçəsində qalır, ona görə `API_KEY` dəyişdirilməlidir.
 
-## Telegram bildirişləri (P8, 2026-10-15)
-- Bot token DB-də node private key-ləri kimi `NOVUSGATE_MASTER_KEY` ilə möhürlənir. Möhürün konteksti ayrıdır, ona görə node açarı bu sütuna köçürülsə açılmır.
+## Bildirişlər (P8; email və webhook 2026-12-28)
+- Bot token, SMTP parolu, webhook ünvanı və imza sirri DB-də node private key-ləri kimi `NOVUSGATE_MASTER_KEY` ilə möhürlənir. Hər möhürün konteksti öz sütunudur, ona görə başqa sirr bu sütuna köçürülsə açılmır.
 - Token API cavablarında, log-da və xəta mesajlarında görünmür. Telegram xətasında yalnız Telegram-ın `description` mətni qalır, URL (tokenlə birlikdə) atılır.
 - Endpoint-lər panel sessiyası və ya API açarı tələb edir.
-- Control-plane `api.telegram.org`-a çıxış edir (HTTPS). Mesajlarda node adları, şəbəkə adları və ban olunan IP-lər var; bunlar Telegram serverlərindən keçir.
+- Control-plane `api.telegram.org`-a, qurulubsa poçt serverinə və webhook ünvanına çıxış edir. Mesajlarda serverin adı, node adları, şəbəkə adları və ban olunan IP-lər var; bunlar həmin xidmətlərdən keçir.
+- **Webhook ünvanı sirr sayılır** (Slack və Discord ünvanını bilən ora yaza bilər): API yalnız host adını qaytarır, xəta mesajında ünvan yoxdur.
+- **SMTP:** STARTTLS məcburidir (server təklif etmirsə, xəta; açıq göndərişə keçid yoxdur), sertifikat yoxlanılır, TLS 1.2+. Şifrələmə olmadan giriş mümkün deyil. Poçt serverinin adı dəyişəndə saxlanılmış parol işlədilmir, yenidən yazılmalıdır: oğurlanmış sessiya parolu öz serverinə göndərə bilməz. Mövzu və mətn kodlanır, cihaz adı başlıq əlavə edə bilmir.
+- **SSRF:** webhook serverin özünə (loopback), link-local (`169.254.169.254` — bulud metadata) və multicast ünvanlara getmir; `http://` yalnız şəxsi ünvana icazəlidir. Yoxlama qoşulma anında, adın açıldığı ünvan üzərindədir (DNS sonradan dəyişsə də). Yönləndirmələrə keçilmir, cavabın mətni göstərilmir. Şəxsi (VPN, LAN) ünvanlara icazə var — admin öz proqramına göndərə bilsin deyə; SMTP üçün loopback-ə də icazə var.
+- Hostdan yalnız oxunur (`df`, `/proc`, `apt-get -s`); heç nə dəyişmir.
 
 ## VPN qaydaları iptables rejimində (2026-10-15)
 - **Əvvəl:** VPN qaydaları `iptables -A FORWARD` ilə əlavə olunurdu, yəni WireGuard `PostUp`-un `-A FORWARD -i wgX -j ACCEPT` sətirlərindən sonraya düşürdü. Ona görə drop və reject qaydaları **heç vaxt işləmirdi**.

@@ -45,9 +45,79 @@
   },
   "notifications": {
     "enabled": {
-      "what": "The main switch for Telegram notifications.",
-      "who": "Admins who want server events sent to a Telegram chat.",
-      "effect": "Turning it on needs a chat ID and a bot token; the panel and the server refuse it otherwise. When it is off nothing is sent, but the test message still works."
+      "what": "The switch of this channel.",
+      "who": "Admins who want messages to arrive this way; several channels can be on at the same time.",
+      "effect": "Every message goes to each channel that is on. A channel can be switched on only when everything it needs is filled in. When it is off nothing is sent through it, but the test message still works."
+    },
+    "smtpHost": {
+      "what": "The name or IP address of the mail server that sends your mail, for example smtp.example.com. Your mail provider calls it the SMTP or outgoing server.",
+      "who": "Admins who want messages by email. NovusGate has no mail server of its own.",
+      "effect": "The VPN server connects to it. After a change to another server the stored password must be typed again, so it never goes to a server it was not meant for."
+    },
+    "smtpSecurity": {
+      "what": "How the connection to the mail server is encrypted. STARTTLS starts plain and switches to encryption, TLS is encrypted from the first byte.",
+      "who": "Admins; the mail provider says which one belongs to which port.",
+      "effect": "The certificate of the server is checked. With STARTTLS nothing is sent if the server does not offer it. Without encryption no user name or password is allowed, and the mail can be read on its way: use that only for a mail server in your own network."
+    },
+    "smtpPort": {
+      "what": "The port of the mail server: 587 for STARTTLS, 465 for TLS, 25 without encryption.",
+      "who": "Admins whose provider uses another port.",
+      "effect": "It follows the encryption you choose until you type a port of your own. Many hosting providers block outgoing port 25."
+    },
+    "smtpUsername": {
+      "what": "The name NovusGate logs in to the mail server with, often the full mail address.",
+      "who": "Admins whose mail server asks for a login, which almost every public one does.",
+      "effect": "Empty means no login; saving it empty also removes the stored password."
+    },
+    "smtpPassword": {
+      "what": "The password of that mail account. Providers with two-step login (Gmail, Yahoo) need an \"app password\" made in the account settings.",
+      "who": "Admins setting up email.",
+      "effect": "It is stored encrypted, never shown again and sent only over an encrypted connection. An empty field keeps the stored one."
+    },
+    "emailFrom": {
+      "what": "The address the mail comes from.",
+      "who": "Admins; most mail servers accept only an address that belongs to the login.",
+      "effect": "The mail server refuses the mail or it lands in the spam folder when the address is not allowed there."
+    },
+    "emailTo": {
+      "what": "Who receives the mail: up to 10 addresses, separated by commas or spaces.",
+      "who": "Everyone who should hear about the server. All recipients see each other.",
+      "effect": "One mail goes to all of them. If the mail server refuses one address, nobody gets that mail."
+    },
+    "webhookUrl": {
+      "what": "The address each message is posted to. Slack, Discord and Mattermost give you one under \"incoming webhook\".",
+      "who": "Admins who want messages in a team chat or in their own program.",
+      "effect": "It is stored encrypted and only its host is shown, because whoever knows it can post there. It must be https:// (http:// only for a private address), and cannot be the server itself. Redirects are not followed."
+    },
+    "webhookFormat": {
+      "what": "What the request contains. JSON has the fields event, text, server and time; the other two are what these chats expect.",
+      "who": "Admins; choose the chat the address belongs to, or JSON for a program of your own.",
+      "effect": "With the wrong format the chat answers with an error. Send a test message to see it."
+    },
+    "webhookSecret": {
+      "what": "A password of your choice that signs each request. Your program computes the same signature and knows that the message came from here.",
+      "who": "Only those with a program of their own; Slack and Discord ignore it.",
+      "effect": "The header X-NovusGate-Signature carries sha256= and the HMAC-SHA256 of \"timestamp.body\"; the timestamp is in X-NovusGate-Timestamp. The secret itself is never sent. An empty field keeps the stored one."
+    },
+    "webhookSecretRemove": {
+      "what": "Deletes the stored signing secret when you save.",
+      "who": "Admins whose receiver no longer checks the signature.",
+      "effect": "Later requests carry no signature. A new secret typed above wins over this box."
+    },
+    "events": {
+      "what": "The events of devices and security that send a message.",
+      "who": "Admins who want to hear about some events and not others.",
+      "effect": "Only checked events are sent. Repeats of an identical event within 30 minutes are sent once; every change made on the Firewall page is sent (Fail2Ban permanent bans are not). A device counts as offline after 5 minutes without a WireGuard handshake."
+    },
+    "serverEvents": {
+      "what": "Problems of the VPN server itself. It is checked every minute, updates every hour.",
+      "who": "Whoever looks after the server: a full disk stops the database and the VPN panel.",
+      "effect": "Each problem is sent once, and again after a day (updates and reboot: after a week) if it is still there. For disk, memory and CPU a second message says when it is fine again. Memory must stay high for 5 minutes, CPU for 10. Updates and reboot are known on Debian and Ubuntu only. If the whole server is down it cannot send anything."
+    },
+    "threshold": {
+      "what": "The use, in percent, from which it is a problem: 50 to 99.",
+      "who": "Admins whose server is normally busier or emptier than most.",
+      "effect": "Lower means earlier and more messages. It counts as fine again 5 percent under this value. Every disk of the server is compared with the same limit."
     },
     "chatId": {
       "what": "The Telegram chat that receives the messages: a numeric chat or group ID or a public @channel name.",
@@ -58,11 +128,6 @@
       "what": "The token BotFather gives your bot, in the form 123456789:ABC…",
       "who": "Admins setting up notifications; Telegram needs it to send as your bot.",
       "effect": "The server checks the format, stores it encrypted and never sends it back to the panel. An empty field keeps the stored token. The test message works only after a token and a chat ID are saved."
-    },
-    "events": {
-      "what": "The events that send a message: a device going offline or coming back, a device's access expiring, a Fail2Ban ban, a firewall change and a device using 80% or all of its traffic quota.",
-      "who": "Admins who want to hear about some events and not others.",
-      "effect": "Only checked events are sent, and only while notifications are on. Repeats of an identical event within 30 minutes are sent once; every change made on the Firewall page is sent (Fail2Ban permanent bans are not). A device counts as offline after 5 minutes without a WireGuard handshake."
     }
   },
   "vpnPool": {

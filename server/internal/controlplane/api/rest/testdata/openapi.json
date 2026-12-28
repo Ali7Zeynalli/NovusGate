@@ -167,6 +167,33 @@
         ],
         "type": "object"
       },
+      "ChannelStatus": {
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "last_error": {
+            "type": "string"
+          },
+          "last_error_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "last_sent_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "last_error",
+          "last_error_at",
+          "last_sent_at"
+        ],
+        "type": "object"
+      },
       "ClientDNSRequest": {
         "properties": {
           "client_dns": {
@@ -2181,6 +2208,30 @@
           "chat_id": {
             "type": "string"
           },
+          "cpu_high": {
+            "type": "boolean"
+          },
+          "cpu_threshold": {
+            "type": "integer"
+          },
+          "disk_full": {
+            "type": "boolean"
+          },
+          "disk_threshold": {
+            "type": "integer"
+          },
+          "email_enabled": {
+            "type": "boolean"
+          },
+          "email_from": {
+            "type": "string"
+          },
+          "email_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -2189,6 +2240,12 @@
           },
           "firewall_change": {
             "type": "boolean"
+          },
+          "memory_high": {
+            "type": "boolean"
+          },
+          "memory_threshold": {
+            "type": "integer"
           },
           "node_expired": {
             "type": "boolean"
@@ -2199,19 +2256,72 @@
           "quota_exceeded": {
             "type": "boolean"
           },
+          "reboot_required": {
+            "type": "boolean"
+          },
+          "security_updates": {
+            "type": "boolean"
+          },
+          "smtp_host": {
+            "type": "string"
+          },
+          "smtp_password_set": {
+            "type": "boolean"
+          },
+          "smtp_port": {
+            "type": "integer"
+          },
+          "smtp_security": {
+            "type": "string"
+          },
+          "smtp_username": {
+            "type": "string"
+          },
           "token_set": {
+            "type": "boolean"
+          },
+          "webhook_enabled": {
+            "type": "boolean"
+          },
+          "webhook_format": {
+            "type": "string"
+          },
+          "webhook_host": {
+            "type": "string"
+          },
+          "webhook_secret_set": {
             "type": "boolean"
           }
         },
         "required": [
           "chat_id",
+          "cpu_high",
+          "cpu_threshold",
+          "disk_full",
+          "disk_threshold",
+          "email_enabled",
+          "email_from",
+          "email_to",
           "enabled",
           "fail2ban_ban",
           "firewall_change",
+          "memory_high",
+          "memory_threshold",
           "node_expired",
           "node_offline",
           "quota_exceeded",
-          "token_set"
+          "reboot_required",
+          "security_updates",
+          "smtp_host",
+          "smtp_password_set",
+          "smtp_port",
+          "smtp_security",
+          "smtp_username",
+          "token_set",
+          "webhook_enabled",
+          "webhook_format",
+          "webhook_host",
+          "webhook_secret_set"
         ],
         "type": "object"
       },
@@ -2223,6 +2333,30 @@
           "chat_id": {
             "type": "string"
           },
+          "cpu_high": {
+            "type": "boolean"
+          },
+          "cpu_threshold": {
+            "type": "integer"
+          },
+          "disk_full": {
+            "type": "boolean"
+          },
+          "disk_threshold": {
+            "type": "integer"
+          },
+          "email_enabled": {
+            "type": "boolean"
+          },
+          "email_from": {
+            "type": "string"
+          },
+          "email_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -2232,6 +2366,12 @@
           "firewall_change": {
             "type": "boolean"
           },
+          "memory_high": {
+            "type": "boolean"
+          },
+          "memory_threshold": {
+            "type": "integer"
+          },
           "node_expired": {
             "type": "boolean"
           },
@@ -2240,6 +2380,47 @@
           },
           "quota_exceeded": {
             "type": "boolean"
+          },
+          "reboot_required": {
+            "type": "boolean"
+          },
+          "security_updates": {
+            "type": "boolean"
+          },
+          "smtp_host": {
+            "type": "string"
+          },
+          "smtp_password": {
+            "type": "string"
+          },
+          "smtp_port": {
+            "type": "integer"
+          },
+          "smtp_security": {
+            "type": "string"
+          },
+          "smtp_username": {
+            "type": "string"
+          },
+          "webhook_enabled": {
+            "type": "boolean"
+          },
+          "webhook_format": {
+            "type": "string"
+          },
+          "webhook_secret": {
+            "type": "string"
+          },
+          "webhook_url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationTestRequest": {
+        "properties": {
+          "channel": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -7136,7 +7317,7 @@
             "description": "Error"
           }
         },
-        "summary": "Telegram notification settings (the bot token is never returned)",
+        "summary": "Notification channels and events (stored secrets are never returned)",
         "tags": [
           "notifications"
         ]
@@ -7175,7 +7356,42 @@
             "description": "Error"
           }
         },
-        "summary": "Update the Telegram notification settings; an empty bot_token keeps the stored one",
+        "summary": "Replace the notification settings; a secret that is left out keeps its stored value",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/status": {
+      "get": {
+        "operationId": "get_notifications_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelStatus"
+                  },
+                  "nullable": true,
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "How the last deliveries of each channel went, since the control plane started",
         "tags": [
           "notifications"
         ]
@@ -7184,6 +7400,16 @@
     "/api/v1/notifications/test": {
       "post": {
         "operationId": "post_notifications_test",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -7206,7 +7432,7 @@
             "description": "Error"
           }
         },
-        "summary": "Send a test message to the configured chat",
+        "summary": "Send a test message through one saved channel, on or off",
         "tags": [
           "notifications"
         ]

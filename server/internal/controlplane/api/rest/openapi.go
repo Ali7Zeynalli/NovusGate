@@ -14,6 +14,7 @@ import (
 	"github.com/novusgate/novusgate/internal/controlplane/backup"
 	"github.com/novusgate/novusgate/internal/controlplane/firewall"
 	"github.com/novusgate/novusgate/internal/controlplane/hostadmin"
+	"github.com/novusgate/novusgate/internal/controlplane/notify"
 	"github.com/novusgate/novusgate/internal/shared/models"
 	"github.com/novusgate/novusgate/internal/shared/version"
 )
@@ -156,11 +157,12 @@ var docOps = []docOp{
 	{"GET", "/api/v1/audit", "Audit log: changes made through the API and login attempts, newest first", "audit", nil, 200, AuditLogResponse{}, false},
 	{"GET", "/api/v1/auth/sessions", "Login sessions that have not expired (current marks the caller's)", "auth", nil, 200, SessionsResponse{}, false},
 	{"DELETE", "/api/v1/auth/sessions/{id}", "End a login session", "auth", nil, 204, nil, false},
-	{"GET", "/api/v1/notifications/settings", "Telegram notification settings (the bot token is never returned)", "notifications", nil, 200, models.NotificationSettings{}, false},
-	{"PUT", "/api/v1/notifications/settings", "Update the Telegram notification settings; an empty bot_token keeps the stored one", "notifications", NotificationSettingsRequest{}, 200, models.NotificationSettings{}, false},
+	{"GET", "/api/v1/notifications/settings", "Notification channels and events (stored secrets are never returned)", "notifications", nil, 200, models.NotificationSettings{}, false},
+	{"GET", "/api/v1/notifications/status", "How the last deliveries of each channel went, since the control plane started", "notifications", nil, 200, []notify.ChannelStatus{}, false},
+	{"PUT", "/api/v1/notifications/settings", "Replace the notification settings; a secret that is left out keeps its stored value", "notifications", NotificationSettingsRequest{}, 200, models.NotificationSettings{}, false},
 	{"GET", "/api/v1/settings/vpn", "Address pool every device config routes, and the /24 a new network would get", "settings", nil, 200, VPNSettingsResponse{}, false},
 	{"PUT", "/api/v1/settings/vpn", "Change the address pool (admin); devices need their config once more", "settings", VPNSettingsRequest{}, 200, VPNSettingsResponse{}, false},
-	{"POST", "/api/v1/notifications/test", "Send a test message to the configured chat", "notifications", nil, 200, StatusMessageResponse{}, false},
+	{"POST", "/api/v1/notifications/test", "Send a test message through one saved channel, on or off", "notifications", NotificationTestRequest{}, 200, StatusMessageResponse{}, false},
 	{"GET", "/api/v1/debug/wireguard/{networkId}", "Compare DB nodes with live peers", "networks", nil, 200, DebugWireGuardResponse{}, false},
 	{"GET", "/api/v1/stats/overview", "Dashboard counters", "system", nil, 200, StatsOverviewResponse{}, false},
 	{"GET", "/api/v1/system/info", "Host CPU, memory, disk, uptime", "system", nil, 200, SystemInfoResponse{}, false},

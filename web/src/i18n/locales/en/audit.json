@@ -146,7 +146,7 @@
       "timezone": "{{user}} changed the server time zone"
     },
     "notify": {
-      "settings": "{{user}} changed the notification (Telegram) settings",
+      "settings": "{{user}} changed the notification settings",
       "test": "{{user}} sent a test notification"
     },
     "fallback": {

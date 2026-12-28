@@ -789,7 +789,7 @@ class ApiClient {
     return data
   }
 
-  // Telegram notifications (P8).
+  // Notifications (P8): Telegram, email and webhook.
   async getNotificationSettings(): Promise<NotificationSettings> {
     const { data } = await this.client.get<NotificationSettings>('/notifications/settings')
     return data
@@ -802,8 +802,13 @@ class ApiClient {
     return data
   }
 
-  async testNotification(): Promise<void> {
-    await this.client.post('/notifications/test')
+  async testNotification(channel: NotificationChannel): Promise<void> {
+    await this.client.post('/notifications/test', { channel })
+  }
+
+  async getNotificationStatus(): Promise<NotificationChannelStatus[]> {
+    const { data } = await this.client.get<NotificationChannelStatus[]>('/notifications/status')
+    return data
   }
 
   // Traffic history of a node: bytes per interval over the range.
@@ -899,7 +904,7 @@ export const api = new ApiClient()
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type AuditCursor, nextBefore } from '@/lib/audit'
 import { engineState, retryFirewallV2 } from '@/lib/firewallV2'
-import type { NotificationSettingsRequest } from '@/lib/notifications'
+import type { NotificationChannel, NotificationSettingsRequest } from '@/lib/notifications'
 import { allowed, roleAtLeast, type Section } from '@/lib/roles'
 import { retryServerQuery } from '@/lib/serverAdmin'
 import type { TrafficPoint, TrafficRange } from '@/lib/traffic'
@@ -907,6 +912,7 @@ import type {
   BackupInfo,
   HostNetwork,
   HostSystem,
+  NotificationChannelStatus,
   NotificationSettings,
   ServiceStatus,
   SysctlChange,
@@ -1014,10 +1020,22 @@ export function useUpdateNotificationSettings() {
   })
 }
 
+// How the last deliveries went; asked again while the settings are open.
+export function useNotificationStatus() {
+  return useQuery({
+    queryKey: ['notifications', 'status'],
+    queryFn: () => api.getNotificationStatus(),
+    refetchInterval: 60 * 1000,
+  })
+}
+
 export function useTestNotification() {
+  const queryClient = useQueryClient()
   return useMutation({
     meta: { errorTitle: 'toasts:testMessageNotSent', successTitle: 'toasts:testMessageSent' },
-    mutationFn: () => api.testNotification(),
+    mutationFn: (channel: NotificationChannel) => api.testNotification(channel),
+    // The status line shows this delivery, also when it failed.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['notifications', 'status'] }),
   })
 }
 

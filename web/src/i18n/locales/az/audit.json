@@ -146,7 +146,7 @@
       "timezone": "{{user}} serverin saat qurşağını dəyişdi"
     },
     "notify": {
-      "settings": "{{user}} bildiriş (Telegram) ayarlarını dəyişdi",
+      "settings": "{{user}} bildiriş ayarlarını dəyişdi",
       "test": "{{user}} test bildirişi göndərdi"
     },
     "fallback": {

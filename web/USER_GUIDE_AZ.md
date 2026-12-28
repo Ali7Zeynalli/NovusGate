@@ -229,9 +229,20 @@ Bəzi işlər həmişə adminindir: Server səhifəsi, istifadəçilər və roll
 
 **İndi ehtiyat nüsxə al** bazanı və WireGuard konfiqlərini saxlayır. Nüsxə yalnız siz istəyəndə alınır. Onu yükləyin və başqa yerdə saxlayın. Serverdəki `.env` faylı nüsxəyə daxil deyil: onu da ayrıca saxlayın, çünki cihazların saxlanılan açarlarını açan açar oradadır. Bərpa serverdə əl ilə edilir, [server təlimatına](../server/USER_GUIDE_AZ.md) baxın.
 
-### Telegram bildirişləri (admin)
+### Bildirişlər (admin)
 
-Botun token-ini və chat ID-ni yazın, hadisələri seçin: cihaz oflayn olur və ya qayıdır, müddət bitir, Fail2Ban ünvanı ban edir, firewall dəyişir, kvotanın 80%-i və ya hamısı işlənir. **Test mesajı göndər** parametrləri yoxlayır.
+**Parametrlər → Sistem → Bildirişlər** bölməsindədir. Kanalı açın, doldurun, işarələyin və **Yadda saxla** basın. **Test mesajı göndər** onu yoxlayır; alınmasa, səbəb kanalın altında yazılır. Eyni anda bir neçə kanal açıq ola bilər.
+
+- **Telegram**: @BotFather ilə yaratdığınız botun tokeni və chat ID.
+- **Email**: poçt serveriniz, portu və şifrələməsi (587 STARTTLS ilə və ya 465 TLS ilə), giriş, göndərən və ən çoxu 10 alıcı. Gmail və Yahoo üçün tətbiq parolu lazımdır.
+- **Webhook**: Slack, Discord və ya Mattermost-un verdiyi ünvan, yaxud öz proqramınız (JSON). İmza sirri ilə proqramınız mesajın əsl olduğunu yoxlaya bilir: `X-NovusGate-Signature` — `sha256=` və `<X-NovusGate-Timestamp>.<body>` mətninin HMAC-SHA256-sı.
+
+Sonra nəyin bildiriləcəyini seçin:
+
+- **Cihazlar və təhlükəsizlik**: cihaz oflayn olur və ya qayıdır, müddət bitir, kvotanın 80%-i və ya hamısı işlənir, Fail2Ban ünvanı ban edir, firewall dəyişir.
+- **Serverin özü**: disk dolur, yaddaş 5 dəqiqə, CPU 10 dəqiqə yüksək qalır (hədləri siz qoyursunuz), yeniləmə yenidən başlatma gözləyir, təhlükəsizlik yeniləmələri 2 gündür quraşdırılmır. Hər problem bir dəfə, davam edirsə bir gündən sonra (yeniləmə və yenidən başlatma: bir həftədən sonra) yenə bildirilir. Disk, yaddaş və CPU düzələndə də mesaj gəlir.
+
+Sönmüş server heç nə göndərə bilmir. Bunun üçün kənar yoxlama işlədin.
 
 ### İki addımlı giriş
 

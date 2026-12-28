@@ -1130,10 +1130,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Telegram notification settings (the bot token is never returned) */
+        /** Notification channels and events (stored secrets are never returned) */
         get: operations["get_notifications_settings"];
-        /** Update the Telegram notification settings; an empty bot_token keeps the stored one */
+        /** Replace the notification settings; a secret that is left out keeps its stored value */
         put: operations["put_notifications_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the last deliveries of each channel went, since the control plane started */
+        get: operations["get_notifications_status"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1150,7 +1167,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a test message to the configured chat */
+        /** Send a test message through one saved channel, on or off */
         post: operations["post_notifications_test"];
         delete?: never;
         options?: never;
@@ -1809,6 +1826,14 @@ export interface components {
             policy: string;
             rules: components["schemas"]["FirewallRule"][] | null;
         };
+        ChannelStatus: {
+            channel: string;
+            last_error: string;
+            /** Format: date-time */
+            last_error_at: string | null;
+            /** Format: date-time */
+            last_sent_at: string | null;
+        };
         ClientDNSRequest: {
             client_dns?: string;
         };
@@ -2351,23 +2376,66 @@ export interface components {
         };
         NotificationSettings: {
             chat_id: string;
+            cpu_high: boolean;
+            cpu_threshold: number;
+            disk_full: boolean;
+            disk_threshold: number;
+            email_enabled: boolean;
+            email_from: string;
+            email_to: string[];
             enabled: boolean;
             fail2ban_ban: boolean;
             firewall_change: boolean;
+            memory_high: boolean;
+            memory_threshold: number;
             node_expired: boolean;
             node_offline: boolean;
             quota_exceeded: boolean;
+            reboot_required: boolean;
+            security_updates: boolean;
+            smtp_host: string;
+            smtp_password_set: boolean;
+            smtp_port: number;
+            smtp_security: string;
+            smtp_username: string;
             token_set: boolean;
+            webhook_enabled: boolean;
+            webhook_format: string;
+            webhook_host: string;
+            webhook_secret_set: boolean;
         };
         NotificationSettingsRequest: {
             bot_token?: string;
             chat_id?: string;
+            cpu_high?: boolean;
+            cpu_threshold?: number;
+            disk_full?: boolean;
+            disk_threshold?: number;
+            email_enabled?: boolean;
+            email_from?: string;
+            email_to?: string[];
             enabled?: boolean;
             fail2ban_ban?: boolean;
             firewall_change?: boolean;
+            memory_high?: boolean;
+            memory_threshold?: number;
             node_expired?: boolean;
             node_offline?: boolean;
             quota_exceeded?: boolean;
+            reboot_required?: boolean;
+            security_updates?: boolean;
+            smtp_host?: string;
+            smtp_password?: string;
+            smtp_port?: number;
+            smtp_security?: string;
+            smtp_username?: string;
+            webhook_enabled?: boolean;
+            webhook_format?: string;
+            webhook_secret?: string;
+            webhook_url?: string;
+        };
+        NotificationTestRequest: {
+            channel?: string;
         };
         OKCheck: {
             ok: boolean;
@@ -5387,7 +5455,7 @@ export interface operations {
             };
         };
     };
-    post_notifications_test: {
+    get_notifications_status: {
         parameters: {
             query?: never;
             header?: never;
@@ -5395,6 +5463,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelStatus"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_notifications_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationTestRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

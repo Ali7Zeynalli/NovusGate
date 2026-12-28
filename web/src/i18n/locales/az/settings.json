@@ -54,26 +54,99 @@
     "deleteConfirm": "{{name}} ehtiyat nüsxəsi silinsin?"
   },
   "notifications": {
-    "title": "Telegram bildirişləri",
-    "description": "@BotFather ilə bot yaradın, onu çatınıza əlavə edin, sonra bot tokenini və chat ID-ni daxil edin.",
-    "enabled": "Bildiriş göndər",
+    "title": "Bildirişlər",
+    "description": "Cihazlar və serverin özü haqqında mesajlar. Onları qəbul etmək üçün bir və ya bir neçə yolu açın, sonra nəyin bildiriləcəyini seçin.",
+    "channels": {
+      "telegram": {
+        "title": "Telegram",
+        "description": "Öz botunuzdan çata və ya qrupa mesaj.",
+        "enabled": "Telegram-a göndər"
+      },
+      "email": {
+        "title": "Email",
+        "description": "Öz poçt serveriniz (SMTP) ilə məktub.",
+        "enabled": "Email ilə göndər"
+      },
+      "webhook": {
+        "title": "Webhook",
+        "description": "Veb ünvana sorğu: Slack, Discord, Mattermost və ya öz proqramınız.",
+        "enabled": "Webhook-a göndər"
+      }
+    },
+    "state": {
+      "on": "Açıq",
+      "off": "Bağlı",
+      "failed": "Çatmadı"
+    },
+    "lastError": "Son mesaj çatmadı ({{time}}): {{error}}",
+    "lastSent": "Son mesaj çatdı: {{time}}",
+    "saveFirst": "Əvvəlcə dəyişiklikləri yadda saxlayın: test saxlanılmış ayarlarla gedir.",
+    "fillFirst": "Yoxlamaq üçün bu kanalı doldurub yadda saxlayın.",
     "chatId": "Chat ID",
     "chatIdPlaceholder": "-1001234567890 və ya @kanal",
     "botToken": "Bot tokeni",
     "tokenStored": "Saxlanılıb — saxlamaq üçün boş buraxın",
-    "notifyWhen": "Nə zaman bildirilsin",
+    "urlStored": "Saxlanılıb ({{host}}) — saxlamaq üçün boş buraxın",
+    "optional": "İstəyə bağlı",
+    "smtpHost": "Poçt serveri",
+    "smtpSecurity": "Şifrələmə",
+    "smtpPort": "Port",
+    "smtpUsername": "İstifadəçi adı",
+    "smtpPassword": "Parol",
+    "emailFrom": "Göndərən ünvan",
+    "emailTo": "Alıcılar",
+    "security": {
+      "starttls": "STARTTLS (adi seçim, port 587)",
+      "tls": "TLS (port 465)",
+      "none": "Yoxdur (girişsiz)"
+    },
+    "webhookUrl": "Webhook ünvanı",
+    "webhookFormat": "Format",
+    "format": {
+      "json": "JSON (öz proqramınız)",
+      "slack": "Slack, Mattermost",
+      "discord": "Discord"
+    },
+    "webhookSecret": "İmza sirri",
+    "webhookSecretRemove": "Saxlanılmış imza sirrini sil",
+    "notifyWhen": "Cihazlar və təhlükəsizlik",
+    "serverEvents": "Serverin özü",
     "events": {
       "node_offline": "Cihaz oflayn olur və ya geri qayıdır",
       "node_expired": "Cihazın giriş müddəti bitir",
       "fail2ban_ban": "Fail2Ban ünvanı bloklayır",
       "firewall_change": "Firewall dəyişdirilir",
-      "quota_exceeded": "Cihaz trafik kvotasının 80%-ni və ya hamısını istifadə edir"
+      "quota_exceeded": "Cihaz trafik kvotasının 80%-ni və ya hamısını istifadə edir",
+      "disk_full": "Disk bu həddə dolur:",
+      "memory_high": "Yaddaş istifadəsi bu həddə qalır:",
+      "cpu_high": "CPU istifadəsi bu həddə qalır:",
+      "reboot_required": "Yeniləmə serverin yenidən başladılmasını gözləyir",
+      "security_updates": "Təhlükəsizlik yeniləmələri 2 gündür quraşdırılmır"
+    },
+    "thresholds": {
+      "disk_threshold": "Disk həddi, faizlə",
+      "memory_threshold": "Yaddaş həddi, faizlə",
+      "cpu_threshold": "CPU həddi, faizlə"
     },
     "errors": {
       "chatIdRequired": "Bildirişləri aktivləşdirmək üçün chat ID-ni daxil edin.",
-      "botTokenRequired": "Bildirişləri aktivləşdirmək üçün bot tokenini daxil edin."
+      "botTokenRequired": "Bildirişləri aktivləşdirmək üçün bot tokenini daxil edin.",
+      "smtpHostRequired": "Email göndərmək üçün poçt serverini yazın.",
+      "port": "Port 1 ilə 65535 arasında ədəddir.",
+      "fromRequired": "Göndərən ünvanı yazın.",
+      "toRequired": "Ən azı bir alıcı yazın.",
+      "usernameRequired": "Parol üçün istifadəçi adı lazımdır.",
+      "loginUnencrypted": "Parol şifrələnməmiş bağlantı ilə göndərilmir. STARTTLS və ya TLS seçin, yaxud istifadəçi adını boş buraxın.",
+      "passwordRequired": "Bu poçt serverinin parolunu yazın.",
+      "webhookUrlRequired": "Webhook ünvanını yazın.",
+      "threshold": "Hədlər 50 ilə 99 arasında tam ədədlərdir."
     },
-    "sendTest": "Test mesajı göndər"
+    "sendTest": "Test mesajı göndər",
+    "examples": {
+      "smtpHost": "smtp.example.com",
+      "emailFrom": "vpn@example.com",
+      "emailTo": "admin@example.com, ops@example.com"
+    }
   },
   "sessions": {
     "title": "Aktiv sessiyalar",

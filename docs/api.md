@@ -249,19 +249,28 @@ Manual backup-lar. Hər backup bir `.tar.gz` faylıdır: `db.sql` (`pg_dump`) v�
 - Ad yalnız `novusgate-backup-YYYYMMDD-HHMMSS.tar.gz` ola bilər, başqa fayl açılmır.
 - Backup servisi qurulmayıbsa 503 `backups_disabled` qaytarılır.
 
-## Telegram bildirişləri — `/api/v1/notifications` (P8, 2026-10-15)
+## Bildirişlər — `/api/v1/notifications` (P8; email, webhook və server hadisələri 2026-12-28)
+Hamısı yalnız admin üçündür.
+
 | Method | Path | Cavab |
 |---|---|---|
-| GET | `/notifications/settings` | `{"enabled","chat_id","token_set","node_offline","node_expired","fail2ban_ban","firewall_change"}`. Bot token heç vaxt qaytarılmır. |
-| PUT | `/notifications/settings` | Body eyni sahələrdir, `token_set` əvəzinə isə `bot_token` göndərilir. Boş və ya yoxdursa saxlanılan token qalır. 200 yeni ayarları qaytarır. 400 kodları: `invalid_chat_id`, `invalid_bot_token`, `notifications_incomplete` (chat ID və ya token olmadan aktivləşdirmə). |
-| POST | `/notifications/test` | 200 `{"status":"sent"}`. 400 `notifications_incomplete`. 502 `telegram_failed` Telegram-ın izahı ilə qaytarılır (məsələn `chat not found`); token mesaja düşmür. 503 `notifications_disabled`. |
+| GET | `/notifications/settings` | Aşağıdakı sahələr. Sirlər heç vaxt qaytarılmır: `token_set`, `smtp_password_set`, `webhook_secret_set`, `webhook_host` (boşdursa, ünvan yoxdur) onların olub-olmadığını deyir. |
+| PUT | `/notifications/settings` | Bütün ayarları əvəz edir, 200 yeni ayarları qaytarır. |
+| GET | `/notifications/status` | `[{"channel","last_sent_at","last_error_at","last_error"}]` — üç kanalın son çatdırılması, control plane başlayandan bəri. Uğurlu göndəriş xətanı silir. |
+| POST | `/notifications/test` | Body `{"channel":"telegram"|"email"|"webhook"}` (body yoxdursa `telegram`). Saxlanılmış ayarlarla, kanal bağlı olsa da göndərir. 200 `{"status":"sent"}`; 502 `telegram_failed` / `email_failed` / `webhook_failed` səbəblə (sirr mesaja düşmür); 400 `notifications_incomplete`, `invalid_channel`; 503 `notifications_disabled`. |
 
+- **Sahələr:** `enabled` (Telegram kanalı), `chat_id`; `email_enabled`, `smtp_host`, `smtp_port` (587), `smtp_security` (`starttls` / `tls` / `none`), `smtp_username`, `email_from`, `email_to[]` (≤10); `webhook_enabled`, `webhook_format` (`json` / `slack` / `discord`); hadisə açarları (aşağıda); `disk_threshold`, `memory_threshold`, `cpu_threshold` (50–99). PUT-da port, format, şifrələmə və hədlər verilməsə, standart dəyər götürülür; verilməyən açar `false` sayılır.
+- **Sirlər (yalnız PUT):** `bot_token` — boş və ya yoxdursa, köhnəsi qalır. `smtp_password`, `webhook_url`, `webhook_secret` — sahə yoxdursa köhnəsi qalır, boş mətn silir. İstifadəçi adı boşdursa, SMTP parolu silinir.
+- **400 kodları:** `invalid_chat_id`, `invalid_bot_token`, `invalid_smtp_server`, `smtp_username_required`, `smtp_login_unencrypted` (`none` ilə giriş), `smtp_password_required` (server dəyişib, saxlanılmış parol ora göndərilmir), `invalid_email_address`, `invalid_webhook_url`, `invalid_webhook_secret`, `invalid_webhook_format`, `invalid_threshold`, `notifications_incomplete` (açıq kanal tam deyil).
+- **Webhook sorğusu:** `POST`, `json` formatında `{"event","text","server","time"}` (`event` hadisənin adıdır, testdə `test`), `slack` — `{"text"}`, `discord` — `{"content"}`. Sirr varsa: `X-NovusGate-Timestamp` və `X-NovusGate-Signature: sha256=<hex HMAC-SHA256(sirr, "<timestamp>.<body>")>`. 2xx uğurdur, yönləndirmə xətadır. Problem və onun düzəlməsi eyni `event` ilə gəlir, `text` `⚠️` və ya `✅` ilə başlayır.
 - `chat_id`: rəqəmli chat/qrup ID-si (`-100…`) və ya `@kanal`. `bot_token`: `<bot id>:<sirr>` formatında, BotFather-in verdiyi kimi.
 - Hadisələr:
   - `node_offline`: 5 dəqiqə handshake olmayanda göndərilir, node qayıdanda da bildiriş gəlir.
   - `node_expired`: reconciler node-u expired edəndə göndərilir. `WG_RECONCILER=off` olarsa bu hadisə göndərilmir.
   - `fail2ban_ban`: `/var/log/novusgate/fail2ban.log`-da yeni `Ban` sətri görünəndə göndərilir.
   - `firewall_change`: `/api/v1/firewall/*` altında GET olmayan uğurlu (2xx) sorğudan sonra göndərilir.
+  - `quota_exceeded`: kvotanın 80%-i və ya hamısı işlənəndə.
+  - `disk_full`, `memory_high`, `cpu_high`, `reboot_required`, `security_updates`: serverin özü; şərtlər və təkrar qaydası `docs/runbooks/notifications.md`-də.
 - Eyni hadisə (eyni node, jail+IP) 30 dəqiqə ərzində bir dəfə göndərilir. Firewall dəyişikliklərinin hər biri ayrıca göndərilir.
 
 ## `GET /api/v1/firewall/policy-matrix` (2026-10-15)

@@ -33,5 +33,17 @@
   "fail2ban_failed": "Parametrləri serverdə yadda saxlamaq olmadı. Heç nə dəyişmədi; səbəb server logundadır.",
   "recidive_no_log": "Təkrar hücum edənləri aktiv etmək olmur: Fail2Ban bu serverdə log faylı yazmır, təkrar ban-lar isə həmin faylda sayılır. Serverdə firewall quraşdırmasını yenidən işə salın (Center → Update).",
   "whitelist_not_managed": "Bu ünvan burada yox, serverdəki başqa Fail2Ban faylında yazılıb, ona görə panel onu çıxara bilmir.",
-  "ban_refused": "Bu ban sizi kənarda qoyardı: ünvan serverin özüdür, admin VPN şəbəkəsindədir və ya qoşulduğunuz ünvandır."
+  "ban_refused": "Bu ban sizi kənarda qoyardı: ünvan serverin özüdür, admin VPN şəbəkəsindədir və ya qoşulduğunuz ünvandır.",
+  "invalid_chat_id": "Chat ID rəqəmdir (qrup -100 ilə başlayır) və ya açıq @kanal adıdır.",
+  "invalid_bot_token": "Bu, bot tokeni deyil. Onu @BotFather-dən köçürün: 123456789:ABC…",
+  "notifications_incomplete": "Bu kanal tam deyil. Lazım olanları doldurub yadda saxlayın.",
+  "notifications_disabled": "Bu serverdə bildirişlər mövcud deyil.",
+  "invalid_smtp_server": "Poçt serveri qəbul edilmədi. O, smtp.example.com kimi ad və ya IP ünvanıdır, port isə 1 ilə 65535 arasındadır.",
+  "smtp_username_required": "Parol üçün istifadəçi adı lazımdır.",
+  "smtp_login_unencrypted": "Parol şifrələnməmiş bağlantı ilə göndərilmir. STARTTLS və ya TLS seçin, yaxud istifadəçi adını boş buraxın.",
+  "smtp_password_required": "Poçt serveri dəyişib. Yeni serverin parolunu yazın.",
+  "invalid_email_address": "Ünvan qəbul edilmədi. Onu ad@example.com kimi yazın, ən çoxu 10 alıcı.",
+  "invalid_webhook_url": "Webhook ünvanı qəbul edilmədi. O, https:// olmalıdır (http:// yalnız daxili ünvan üçün), istifadəçi adı olmadan, və serverin özü ola bilməz.",
+  "invalid_webhook_secret": "İmza sirri ən çoxu 256 simvol ola bilər.",
+  "invalid_threshold": "Hədlər 50 ilə 99 arasında tam ədədlərdir."
 }

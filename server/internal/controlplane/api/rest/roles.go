@@ -76,7 +76,8 @@ var sensitiveReads = map[string]string{
 	"GET /api/v1/server/packages":             "admin", // server administration (P10a)
 	"GET /api/v1/server/packages/upgrade":     "admin", // server administration (P10a)
 	"GET /api/v1/server/network":              "admin", // server administration (P10a)
-	"GET /api/v1/notifications/settings":      "admin", // Telegram chat id
+	"GET /api/v1/notifications/settings":      "admin", // chat id, mail addresses
+	"GET /api/v1/notifications/status":        "admin", // errors name mail addresses
 }
 
 // viewerReads are the GETs every role may make. A GET in neither list needs

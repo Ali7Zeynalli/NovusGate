@@ -186,9 +186,12 @@ export type NodeQuotaState = S['NodeQuotaState']
 // Manual backup (P8): /api/v1/backups
 export type BackupInfo = S['Info']
 
-// Telegram notifications (P8). The bot token is never returned; token_set
-// says whether one is stored.
+// Notifications (P8): Telegram, email, webhook. Secrets are never returned;
+// token_set, smtp_password_set, webhook_host and webhook_secret_set say
+// whether one is stored.
 export type NotificationSettings = S['NotificationSettings']
+
+export type NotificationChannelStatus = S['ChannelStatus']
 
 // Firewall v2 (nftables engine, /api/v1/firewall/v2/*)
 export type FirewallEngineMode = S['V2StateResponse']['mode']

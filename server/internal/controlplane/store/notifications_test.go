@@ -2,10 +2,12 @@ package store
 
 import (
 	"context"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/novusgate/novusgate/internal/shared/models"
+	"github.com/novusgate/novusgate/internal/shared/secretbox"
 )
 
 func TestNotificationSettingsRoundTrip(t *testing.T) {
@@ -16,25 +18,26 @@ func TestNotificationSettingsRoundTrip(t *testing.T) {
 	}
 
 	// No row yet: disabled, every event switched on, no token.
-	got, token, err := s.NotificationSettings(ctx)
+	got, secrets, err := s.NotificationSettings(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Enabled || got.TokenSet || token != "" || !got.NodeOffline || !got.FirewallChange {
-		t.Fatalf("defaults = %+v token %q", got, token)
+	if got.Enabled || got.TokenSet || secrets != (models.NotificationSecrets{}) || !got.NodeOffline || !got.FirewallChange {
+		t.Fatalf("defaults = %+v", got)
 	}
 
 	tok := "123456:SECRET-TOKEN"
-	in := models.NotificationSettings{Enabled: true, ChatID: "-100200", NodeOffline: true, Fail2BanBan: true}
-	if err := s.SaveNotificationSettings(ctx, in, &tok); err != nil {
+	in := DefaultNotificationSettings()
+	in.Enabled, in.ChatID, in.NodeExpired = true, "-100200", false
+	if err := s.SaveNotificationSettings(ctx, in, NotificationSecretChange{BotToken: &tok}); err != nil {
 		t.Fatal(err)
 	}
-	got, token, err = s.NotificationSettings(ctx)
+	got, secrets, err = s.NotificationSettings(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Enabled || got.ChatID != "-100200" || !got.TokenSet || token != tok || got.NodeExpired || !got.Fail2BanBan {
-		t.Fatalf("saved = %+v token %q", got, token)
+	if !got.Enabled || got.ChatID != "-100200" || !got.TokenSet || secrets.BotToken != tok || got.NodeExpired || !got.Fail2BanBan {
+		t.Fatalf("saved = %+v", got)
 	}
 
 	// The token is stored sealed (with a box) or prefixed, never as given.
@@ -48,12 +51,12 @@ func TestNotificationSettingsRoundTrip(t *testing.T) {
 
 	// nil keeps the token; other fields change.
 	in.ChatID = "777"
-	if err := s.SaveNotificationSettings(ctx, in, nil); err != nil {
+	if err := s.SaveNotificationSettings(ctx, in, NotificationSecretChange{}); err != nil {
 		t.Fatal(err)
 	}
-	got, token, _ = s.NotificationSettings(ctx)
-	if got.ChatID != "777" || token != tok {
-		t.Fatalf("after keep = %+v token %q", got, token)
+	got, secrets, _ = s.NotificationSettings(ctx)
+	if got.ChatID != "777" || secrets.BotToken != tok {
+		t.Fatalf("after keep = %+v", got)
 	}
 }
 
@@ -67,10 +70,85 @@ func TestNotificationQuotaSwitch(t *testing.T) {
 		t.Fatalf("default = %+v %v, want quota_exceeded on", got, err)
 	}
 	got.QuotaExceeded = false
-	if err := s.SaveNotificationSettings(ctx, got, nil); err != nil {
+	if err := s.SaveNotificationSettings(ctx, got, NotificationSecretChange{}); err != nil {
 		t.Fatal(err)
 	}
 	if got, _, _ = s.NotificationSettings(ctx); got.QuotaExceeded {
 		t.Fatal("quota_exceeded must stay off")
+	}
+}
+
+// Email, webhook and the server's own events (028).
+func TestNotificationChannelsRoundTrip(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	s.db.ExecContext(ctx, "DELETE FROM notification_settings")
+	got, _, err := s.NotificationSettings(ctx)
+	if err != nil || got.EmailEnabled || got.WebhookEnabled || got.SMTPPort != 587 || got.SMTPSecurity != "starttls" ||
+		got.DiskThreshold != 85 || !got.DiskFull || !got.SecurityUpdates || got.EmailTo == nil {
+		t.Fatalf("defaults = %+v %v", got, err)
+	}
+	password, hook, secret := "p4ss", "https://hooks.example.com:8443/services/SECRET", "sign"
+	in := got
+	in.EmailEnabled, in.SMTPHost, in.SMTPPort, in.SMTPSecurity, in.SMTPUsername = true, "mail.example.com", 465, "tls", "bot"
+	in.EmailFrom, in.EmailTo = "vpn@example.com", []string{"a@example.com", "b@example.com"}
+	in.WebhookEnabled, in.WebhookFormat = true, "slack"
+	in.DiskFull, in.MemoryHigh, in.CPUHigh, in.RebootRequired, in.SecurityUpdates = false, false, false, false, false
+	in.DiskThreshold, in.MemoryThreshold, in.CPUThreshold = 70, 71, 72
+	if err := s.SaveNotificationSettings(ctx, in, NotificationSecretChange{SMTPPassword: &password, WebhookURL: &hook, WebhookSecret: &secret}); err != nil {
+		t.Fatal(err)
+	}
+	got, secrets, err := s.NotificationSettings(ctx)
+	if err != nil || secrets != (models.NotificationSecrets{SMTPPassword: password, WebhookURL: hook, WebhookSecret: secret}) {
+		t.Fatalf("secrets = %+v %v", secrets, err)
+	}
+	in.SMTPPasswordSet, in.WebhookSecretSet, in.WebhookHost = true, true, "hooks.example.com:8443"
+	if !reflect.DeepEqual(got, in) {
+		t.Fatalf("saved = %+v\nwant    %+v", got, in)
+	}
+	var stored string
+	s.db.QueryRowContext(ctx, "SELECT concat(smtp_password_enc, webhook_url_enc, webhook_secret_enc) FROM notification_settings").Scan(&stored)
+	if s.box != nil && (strings.Contains(stored, password) || strings.Contains(stored, "SECRET")) {
+		t.Fatalf("stored in the clear: %s", stored)
+	}
+
+	// nil keeps a secret, an empty string removes it.
+	if err := s.SaveNotificationSettings(ctx, in, NotificationSecretChange{WebhookSecret: new(string)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, secrets, _ = s.NotificationSettings(ctx); secrets.WebhookSecret != "" || secrets.WebhookURL != hook || secrets.SMTPPassword != password {
+		t.Fatalf("after removing one = %+v", secrets)
+	}
+}
+
+// Each secret opens only from its own column.
+func TestNotificationSecretsAreBoundToTheirColumn(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	box, err := secretbox.New(strings.Repeat("ab", 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := s.box
+	s.SetKeyBox(box)
+	defer func() {
+		s.SetKeyBox(old)
+		s.db.ExecContext(ctx, "DELETE FROM notification_settings")
+	}()
+	s.db.ExecContext(ctx, "DELETE FROM notification_settings")
+	secret := "p4ss"
+	if err := s.SaveNotificationSettings(ctx, DefaultNotificationSettings(), NotificationSecretChange{SMTPPassword: &secret}); err != nil {
+		t.Fatal(err)
+	}
+	var stored string
+	s.db.QueryRowContext(ctx, "SELECT smtp_password_enc FROM notification_settings").Scan(&stored)
+	if !strings.HasPrefix(stored, "v2:") || strings.Contains(stored, secret) {
+		t.Fatalf("stored = %q", stored)
+	}
+	if _, err := s.db.ExecContext(ctx, "UPDATE notification_settings SET webhook_url_enc = smtp_password_enc"); err != nil {
+		t.Fatal(err)
+	}
+	if _, secrets, err := s.NotificationSettings(ctx); err == nil {
+		t.Fatalf("a password opened as a webhook URL: %+v", secrets)
 	}
 }

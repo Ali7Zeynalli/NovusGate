@@ -33,5 +33,17 @@
   "fail2ban_failed": "The settings could not be saved on the server. Nothing was changed; the server log has the reason.",
   "recidive_no_log": "Repeat offenders cannot be switched on: Fail2Ban writes no log file on this server, and that file is where repeated bans are counted. Run the firewall setup on the server again (Center → Update).",
   "whitelist_not_managed": "This address is set in another Fail2Ban file on the server, not here, so the panel cannot remove it.",
-  "ban_refused": "This ban would lock you out: the address is the server itself, in the admin VPN network, or the one you are connected from."
+  "ban_refused": "This ban would lock you out: the address is the server itself, in the admin VPN network, or the one you are connected from.",
+  "invalid_chat_id": "The chat ID is a number (a group starts with -100) or a public @channel name.",
+  "invalid_bot_token": "That is not a bot token. Copy it from @BotFather: 123456789:ABC…",
+  "notifications_incomplete": "This channel is not complete. Fill in what it needs and save.",
+  "notifications_disabled": "Notifications are not available on this server.",
+  "invalid_smtp_server": "The mail server is not accepted. It is a name such as smtp.example.com or an IP address, with a port from 1 to 65535.",
+  "smtp_username_required": "A password needs a user name.",
+  "smtp_login_unencrypted": "A password is not sent over an unencrypted connection. Choose STARTTLS or TLS, or leave the user name empty.",
+  "smtp_password_required": "The mail server changed. Enter the password for the new one.",
+  "invalid_email_address": "An address is not accepted. Write it like name@example.com, at most 10 recipients.",
+  "invalid_webhook_url": "The webhook URL is not accepted. It must be https:// (http:// only for a private address), without a user name, and not the server itself.",
+  "invalid_webhook_secret": "The signing secret can have at most 256 characters.",
+  "invalid_threshold": "The limits are whole numbers from 50 to 99."
 }

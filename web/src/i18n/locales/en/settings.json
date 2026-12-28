@@ -54,26 +54,99 @@
     "deleteConfirm": "Delete backup {{name}}?"
   },
   "notifications": {
-    "title": "Telegram notifications",
-    "description": "Create a bot with @BotFather, add it to your chat, then enter the bot token and the chat ID.",
-    "enabled": "Send notifications",
+    "title": "Notifications",
+    "description": "Messages about devices and the server itself. Switch on one or more ways to receive them, then choose what is reported.",
+    "channels": {
+      "telegram": {
+        "title": "Telegram",
+        "description": "A message from your own bot to a chat or a group.",
+        "enabled": "Send to Telegram"
+      },
+      "email": {
+        "title": "Email",
+        "description": "A mail through your own mail server (SMTP).",
+        "enabled": "Send by email"
+      },
+      "webhook": {
+        "title": "Webhook",
+        "description": "A request to a web address: Slack, Discord, Mattermost or your own program.",
+        "enabled": "Send to the webhook"
+      }
+    },
+    "state": {
+      "on": "On",
+      "off": "Off",
+      "failed": "Not delivered"
+    },
+    "lastError": "Last message not delivered ({{time}}): {{error}}",
+    "lastSent": "Last message delivered: {{time}}",
+    "saveFirst": "Save your changes first: the test uses the saved settings.",
+    "fillFirst": "Fill in and save this channel to test it.",
     "chatId": "Chat ID",
     "chatIdPlaceholder": "-1001234567890 or @channel",
     "botToken": "Bot token",
     "tokenStored": "Stored — leave empty to keep it",
-    "notifyWhen": "Notify when",
+    "urlStored": "Stored ({{host}}) — leave empty to keep it",
+    "optional": "Optional",
+    "smtpHost": "Mail server",
+    "smtpSecurity": "Encryption",
+    "smtpPort": "Port",
+    "smtpUsername": "User name",
+    "smtpPassword": "Password",
+    "emailFrom": "Sender address",
+    "emailTo": "Recipients",
+    "security": {
+      "starttls": "STARTTLS (usual, port 587)",
+      "tls": "TLS (port 465)",
+      "none": "None (no login)"
+    },
+    "webhookUrl": "Webhook URL",
+    "webhookFormat": "Format",
+    "format": {
+      "json": "JSON (your own program)",
+      "slack": "Slack, Mattermost",
+      "discord": "Discord"
+    },
+    "webhookSecret": "Signing secret",
+    "webhookSecretRemove": "Remove the stored signing secret",
+    "notifyWhen": "Devices and security",
+    "serverEvents": "The server itself",
     "events": {
       "node_offline": "A device goes offline or comes back",
       "node_expired": "A device's access expires",
       "fail2ban_ban": "Fail2Ban bans an address",
       "firewall_change": "The firewall is changed",
-      "quota_exceeded": "A device uses 80% or all of its traffic quota"
+      "quota_exceeded": "A device uses 80% or all of its traffic quota",
+      "disk_full": "A disk is filled to",
+      "memory_high": "Memory use stays at",
+      "cpu_high": "CPU use stays at",
+      "reboot_required": "An update waits for a reboot",
+      "security_updates": "Security updates are not installed for 2 days"
+    },
+    "thresholds": {
+      "disk_threshold": "Disk limit in percent",
+      "memory_threshold": "Memory limit in percent",
+      "cpu_threshold": "CPU limit in percent"
     },
     "errors": {
       "chatIdRequired": "Enter the chat ID to enable notifications.",
-      "botTokenRequired": "Enter the bot token to enable notifications."
+      "botTokenRequired": "Enter the bot token to enable notifications.",
+      "smtpHostRequired": "Enter the mail server to send by email.",
+      "port": "The port is a number from 1 to 65535.",
+      "fromRequired": "Enter the sender address.",
+      "toRequired": "Enter at least one recipient.",
+      "usernameRequired": "A password needs a user name.",
+      "loginUnencrypted": "A password is not sent over an unencrypted connection. Choose STARTTLS or TLS, or leave the user name empty.",
+      "passwordRequired": "Enter the password for this mail server.",
+      "webhookUrlRequired": "Enter the webhook URL.",
+      "threshold": "The limits are whole numbers from 50 to 99."
     },
-    "sendTest": "Send test message"
+    "sendTest": "Send test message",
+    "examples": {
+      "smtpHost": "smtp.example.com",
+      "emailFrom": "vpn@example.com",
+      "emailTo": "admin@example.com, ops@example.com"
+    }
   },
   "sessions": {
     "title": "Active sessions",

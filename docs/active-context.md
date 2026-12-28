@@ -7,6 +7,15 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-28: bildirişlər — email, webhook və serverin özü (6-cı addım)
+- **Qərar (istifadəçi):** paneldə (Center-də yox), email və webhook ilə. Yalnız NovusGate qurulan serverləri əhatə edir.
+- **Nəticə:** `notify/` — `Notifier.Channels` (telegram, email, webhook; eyni anda, biri digərini saxlamır), `Deliver` nəticə qaytarır, `Status`, `SendTest`; `email.go` (standart kitabxana, yeni paket yoxdur), `webhook.go`, `dial.go` (ünvan yoxlaması qoşulma anında), `health.go` (`HealthWatcher`); `hostadmin/health.go` (`Disks`, `PendingUpdates`); miqrasiya 028; `GET /notifications/status`, `POST /notifications/test` kanal ilə; panel kartı yenidən yazılıb (üç açılan kanal, iki hadisə qrupu, hədlər).
+- **`enabled` adı dəyişməyib:** Telegram kanalının açarıdır (API uyğunluğu).
+- **Fərziyyələr:** yeni server hadisələri standart olaraq açıqdır (kvota hadisəsi kimi), Telegram açıq olan serverlərdə yeniləmədən sonra mesajlar başlayır; hədlər 85/90/90; yeniləmələr 48 saatdan sonra; vəziyyət yaddaşdadır, restartda bir təkrar mümkündür.
+- **Yol boyu:** yalnız sirr dəyişəndə serverin cavabı eyni qalır və react-query formanı sıfırlamır (parol sahədə qalırdı, test düyməsi bağlı idi) — brauzerdə tapıldı, `onSuccess` ilə düzəldilib.
+- **Yoxlanılıb / yoxlanılmayıb, stend:** `docs/runbooks/notifications.md`.
+- **Açıq:** server tam sönəndə xəbər yoxdur (kənar izləmə lazımdır).
+
 ### 2026-12-28: təhlükəsizlik icmalı səhifəsi (5-ci addım) və nftables keçidində təkrar
 - **Əvvəlcə (istifadəçinin sırası):** `firewall-engine` marşrutu rədd edilən yeni girişi təkrarlamır (`loginAgain`, hər iki marşrut üçün bir funksiya).
 - **Fərziyyə:** icmal Center-dədir (paneldə yox) — düzəldən düymələrin demək olar hamısı oradadır.
@@ -14,7 +23,7 @@
 - **Yol boyu:** (1) iptables mühərriki IPv6 INPUT-u süzmür — açıq IPv6 ünvanı olan server açıqdır; icmal göstərir, mühərrik dəyişdirilməyib. (2) apt siyahı faylının vaxtı `apt update` vaxtı deyil → `lists/partial`. (3) serverin gecikən status cavabı açılmış başqa səhifənin üstünə yazılırdı → `refreshStatus` yoxlayır (köhnə yarış, serverlər arasında da vardı).
 - **Yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/security-overview.md`.
 - **Açıq:** server siyahısı (`renderServerList`) server adını və ünvanını HTML kimi yazır (əvvəldən; adı istifadəçi özü verir) — düzəldilməyib; iptables rejimində IPv6; Center-də yeniləmə/yenidən başlatma düyməsi yoxdur (terminal əmri göstərilir).
-- **Sonrakı addım:** server bildirişləri (disk, yaddaş, CPU, reboot, yeniləmə; email/webhook).
+- **Sonrakı addım (edildi, 2026-12-28):** server bildirişləri.
 
 ### 2026-12-24: SSH giriş idarəsi Center-də (4-cü addım)
 - **Qərar (istifadəçi):** Center-də (paneldə yox): Center SSH girişini özü sınaya bilir, alınmasa dəyişiklik geri qayıdır.
@@ -180,6 +189,7 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-28 | Bildirişlər: email və webhook kanalları, serverin özü haqqında hadisələr (disk, yaddaş, CPU, reboot, yeniləmələr), miqrasiya 028 | server/internal/controlplane/{notify,hostadmin,store,api/rest}, cmd/control-plane, web `NotificationsCard`, `lib/notifications.ts`, locales, bələdçilər | istifadəçi tapşırığı |
 | 2026-12-28 | Təhlükəsizlik icmalı səhifəsi: firewall (IPv4/IPv6/boot), fail2ban, SSH, yeniləmələr — bütün serverlər | NovusGate Center: `scripts/security-check.sh`, `lib/security.js`, `server.js`, `public/index.html`, testlər, bələdçilər | istifadəçi tapşırığı (təklifin son addımı) |
 | 2026-12-28 | nftables keçidində rədd edilən giriş təkrarlanmır | NovusGate Center: `server.js` | fail2ban Center-i ban edə bilərdi |
 | 2026-12-24 | SSH giriş idarəsi Center-də: parolu bağlama (taymer + yeni girişlə təsdiq), Center-in öz açarı, hesabın açarları; rədd edilən giriş təkrarlanmır | NovusGate Center/{scripts/ssh-access.sh,lib/sshaccess.js,lib/ssh.js,lib/run.js,lib/scripts.js,server.js,public/index.html,test/ssh-access*.test.js,test/sshd.js,test/helpers.js,test/scripts.test.js}, bələdçilər, README(_AZ), CHANGELOG, docs/{security.md,runbooks/ssh-access.md} | Parolla SSH girişi botların əsas hədəfidir; dəyişiklik Center-i çöldə qoymamalıdır |
