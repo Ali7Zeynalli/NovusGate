@@ -73,6 +73,7 @@ Changes since 0.7.0, made in October 2026.
 - NovusGate Center: the question before **Prune** says that every unused image on the whole server is deleted. A failed image or volume deletion is now reported.
 
 ### Security
+- A damaged private key in a WireGuard config is hidden in the error that the log, the panel and the notifications show, also when it is cut or has a wrong character in it. WireGuard repeats such a key as it is.
 - **Fail2Ban settings last.** Ban time, attempts, the counting time and the whitelist are saved on the server and stay after a Fail2Ban reload and a reboot; before, they changed the running jail only. Fail2Ban tests a change first, and a change it refuses is undone.
 - **Longer ban each time** and **Repeat offenders**: every further ban of an address is twice as long (up to a week), and an address banned 3 times within a day is banned for a week on every port. Both are on after the update.
 - **Protection check** on the Fail2Ban page: it says when Fail2Ban does not run, the SSH jail bans on another port than SSH listens on, another file on the server replaces your whitelist or values, or Repeat offenders cannot act.

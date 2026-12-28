@@ -154,7 +154,7 @@ func (m *Manager) fixLegacyPostUp() {
 // failure shows up when the unit then starts.
 func (m *Manager) downOutsideSystemd() {
 	if out, err := run("wg-quick", "down", m.InterfaceName); err != nil {
-		slog.Warn(fmt.Sprintf("[WG] wg-quick down %s: %s: %v", m.InterfaceName, out, err))
+		slog.Warn(fmt.Sprintf("[WG] wg-quick down %s: %s: %v", m.InterfaceName, HideKeys(out), err))
 	}
 }
 
@@ -169,7 +169,7 @@ func (m *Manager) systemctl(action string) error {
 	if jerr != nil {
 		journal = "(journal not readable: " + jerr.Error() + ")"
 	}
-	return fmt.Errorf("systemctl %s %s failed: %s %s: %w", action, m.unit(), out, journal, err)
+	return fmt.Errorf("systemctl %s %s failed: %s %s: %w", action, m.unit(), HideKeys(out), HideKeys(journal), err)
 }
 
 // CreateServerConfig generates and writes the server configuration (generates new key)

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/novusgate/novusgate/internal/controlplane/hostadmin"
+	"github.com/novusgate/novusgate/internal/wireguard"
 )
 
 // When the state of the server becomes news.
@@ -172,18 +173,14 @@ func (w *HealthWatcher) checkHubs(ctx context.Context) {
 	w.keepOnly(WireGuardDown, names) // a deleted network
 }
 
-var (
-	// What systemctl says about every failure; the journal after it says why.
-	systemctlHint = regexp.MustCompile(`Job for \S+ failed because .*? for details\. ?`)
-	// wg repeats a key it does not accept.
-	keyLike = regexp.MustCompile(`[A-Za-z0-9+/]{40,}=*`)
-)
+// What systemctl says about every failure; the journal after it says why.
+var systemctlHint = regexp.MustCompile(`Job for \S+ failed because .*? for details\. ?`)
 
 // brief is the start of a reason on one line, fit to leave the server:
 // systemd's may be a whole journal.
 func brief(reason string) string {
-	reason = systemctlHint.ReplaceAllString(strings.Join(strings.Fields(reason), " "), "")
-	r := []rune(keyLike.ReplaceAllString(reason, "[key]"))
+	reason = strings.Join(strings.Fields(wireguard.HideKeys(reason)), " ")
+	r := []rune(systemctlHint.ReplaceAllString(reason, ""))
 	if len(r) > 300 {
 		return string(r[:300]) + "..."
 	}
