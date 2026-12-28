@@ -2286,6 +2286,9 @@
           "token_set": {
             "type": "boolean"
           },
+          "web_down": {
+            "type": "boolean"
+          },
           "webhook_enabled": {
             "type": "boolean"
           },
@@ -2329,6 +2332,7 @@
           "smtp_security",
           "smtp_username",
           "token_set",
+          "web_down",
           "webhook_enabled",
           "webhook_format",
           "webhook_host",
@@ -2419,6 +2423,9 @@
           },
           "smtp_username": {
             "type": "string"
+          },
+          "web_down": {
+            "type": "boolean"
           },
           "webhook_enabled": {
             "type": "boolean"

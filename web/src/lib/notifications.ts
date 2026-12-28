@@ -18,6 +18,7 @@ export interface NotificationEvents {
   reboot_required: boolean
   security_updates: boolean
   wireguard_down: boolean
+  web_down: boolean
 }
 
 export type NotificationThreshold = 'disk_threshold' | 'memory_threshold' | 'cpu_threshold'
@@ -140,6 +141,7 @@ export function notificationUpdate(
     reboot_required: form.reboot_required,
     security_updates: form.security_updates,
     wireguard_down: form.wireguard_down,
+    web_down: form.web_down,
     disk_threshold: limits.disk_threshold ?? 0,
     memory_threshold: limits.memory_threshold ?? 0,
     cpu_threshold: limits.cpu_threshold ?? 0,

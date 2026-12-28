@@ -134,6 +134,7 @@
       "firewall_change": "The firewall is changed",
       "quota_exceeded": "A device uses 80% or all of its traffic quota",
       "wireguard_down": "WireGuard of a network stops",
+      "web_down": "This web panel stops working",
       "disk_full": "A disk is filled to",
       "memory_high": "Memory use stays at",
       "cpu_high": "CPU use stays at",

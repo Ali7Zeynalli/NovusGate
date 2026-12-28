@@ -27,6 +27,8 @@ const (
 	// The control plane looks every 30 seconds and starts an interface that
 	// is missing; one that is back by the next check is not news.
 	hubSamples = 2
+	// Docker starts a web panel that crashed again; an update replaces it.
+	webSamples = 3
 	// The first check waits: a control plane that restarts again and again
 	// must not report the same full disk each time.
 	healthDelay = 2 * time.Minute
@@ -39,14 +41,15 @@ type Hub struct {
 	Reason                        string // why it did not come up, "" when not known
 }
 
-// HealthWatcher reports a WireGuard interface that does not run, a disk that
-// fills up, memory and CPU use that stays high, a reboot that waits and
-// security updates that are not installed. Each is reported once, again
-// after a while if it lasts, and WireGuard, disk, memory and CPU also when
-// they are fine again.
+// HealthWatcher reports a WireGuard interface that does not run, a web panel
+// that does not answer, a disk that fills up, memory and CPU use that stays
+// high, a reboot that waits and security updates that are not installed.
+// Each is reported once, again after a while if it lasts, and all but the
+// last two also when they are fine again.
 type HealthWatcher struct {
 	Notifier *Notifier
 	Hubs     func(ctx context.Context) ([]Hub, error)
+	Panel    func(ctx context.Context) error // why the web panel does not answer
 	Disks    func() ([]hostadmin.Disk, error)
 	Memory   func() (int, error)                    // percent in use
 	CPU      func() (busy, total uint64, err error) // counters since boot
@@ -65,6 +68,7 @@ type HealthWatcher struct {
 // condition is something that is wrong, or was.
 type condition struct {
 	samples int // checks in a row over the limit
+	fine    int // checks in a row without the problem, for an outage
 	told    bool
 	toldAt  time.Time
 }
@@ -111,6 +115,14 @@ func (w *HealthWatcher) RunOnce(ctx context.Context) {
 	} else {
 		w.forget(WireGuardDown)
 	}
+	if t.WebDown {
+		err := w.Panel(ctx)
+		w.outage(ctx, WebDown, "", err != nil, webSamples,
+			fmt.Sprintf("the web panel does not work (%v). The VPN goes on without it. To start it again, on the server: docker restart novusgate-web", err),
+			"the web panel works again")
+	} else {
+		w.forget(WebDown)
+	}
 	if t.DiskFull {
 		w.checkDisks(ctx, t.DiskThreshold)
 	} else {
@@ -154,7 +166,7 @@ func (w *HealthWatcher) checkHubs(ctx context.Context) {
 		if h.Reason != "" {
 			problem += ": " + brief(h.Reason)
 		}
-		w.problem(ctx, WireGuardDown, h.NetworkID, !h.Up, h.Up, hubSamples, problem,
+		w.outage(ctx, WireGuardDown, h.NetworkID, !h.Up, hubSamples, problem,
 			fmt.Sprintf("WireGuard of network %s (%s) runs again", h.Network, h.Interface))
 	}
 	w.keepOnly(WireGuardDown, names) // a deleted network
@@ -245,17 +257,40 @@ func (w *HealthWatcher) checkUpdates(ctx context.Context) {
 		"%d security updates have not been installed for 2 days (Server > System)", w.updates.Security))
 }
 
-// level handles a percentage: it is bad from the limit on and good again
-// clearly under it.
-func (w *HealthWatcher) level(ctx context.Context, kind Kind, name string, used, limit, samples int, problem, fine string) {
-	w.problem(ctx, kind, name, used >= limit, used <= limit-clearBelow, samples, problem, fine)
+// outage handles something that must run: it is down, and runs again, after
+// some checks in a row. Every outage is told, also one soon after another
+// (the time makes the event new to the Notifier): "runs again" must not be
+// the last word while it is down.
+func (w *HealthWatcher) outage(ctx context.Context, kind Kind, name string, down bool, samples int, problem, fine string) {
+	c := w.condition(string(kind) + "|" + name)
+	at := fmt.Sprintf("|%d", w.Now().Unix())
+	if down {
+		c.fine = 0
+		c.samples++
+		if c.samples >= samples {
+			w.tell(ctx, c, kind, name+at, problem, remindLoad)
+		}
+		return
+	}
+	c.samples = 0
+	if !c.told {
+		return
+	}
+	c.fine++
+	if c.fine < samples {
+		return
+	}
+	switch w.deliver(ctx, kind, name+at+"|ok", "✅", fine) {
+	case Sent, Off:
+		c.told, c.fine = false, 0
+	}
 }
 
-// problem reports what is bad for some checks in a row, and when it is good
-// again.
-func (w *HealthWatcher) problem(ctx context.Context, kind Kind, name string, bad, good bool, samples int, problem, fine string) {
+// level handles a percentage: over the limit for some checks in a row is a
+// problem, clearly under it ends the problem.
+func (w *HealthWatcher) level(ctx context.Context, kind Kind, name string, used, limit, samples int, problem, fine string) {
 	c := w.condition(string(kind) + "|" + name)
-	if bad {
+	if used >= limit {
 		c.samples++
 		if c.samples >= samples {
 			w.tell(ctx, c, kind, name, problem, remindLoad)
@@ -263,7 +298,7 @@ func (w *HealthWatcher) problem(ctx context.Context, kind Kind, name string, bad
 		return
 	}
 	c.samples = 0
-	if c.told && good {
+	if c.told && used <= limit-clearBelow {
 		switch w.deliver(ctx, kind, name+"|ok", "✅", fine) {
 		case Sent, Off:
 			c.told = false

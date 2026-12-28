@@ -21,6 +21,7 @@ Panel: **Settings → System → Notifications**. Kod: `server/internal/controlp
 | Hadisə | Şərt | Təkrar | "Düzəldi" mesajı |
 |---|---|---|---|
 | WireGuard (şəbəkənin interfeysi yoxdur və ya bağlıdır) | 2 ardıcıl yoxlama (1–2 dəqiqə) | 24 saat | var |
+| Veb panel (`https://127.0.0.1:3007/` panelin səhifəsini vermir) | 3 ardıcıl yoxlama (2–3 dəqiqə) | 24 saat | var |
 | Disk (yer və ya inode) | hədd (85%) | 24 saat | həddən 5% aşağı düşəndə |
 | Yaddaş | 5 dəqiqə ardıcıl hədd (90%) | 24 saat | var |
 | CPU | 10 dəqiqə ardıcıl hədd (90%) | 24 saat | var |
@@ -28,6 +29,8 @@ Panel: **Settings → System → Notifications**. Kod: `server/internal/controlp
 | Təhlükəsizlik yeniləmələri | 48 saat ərzində sıfıra düşməyib (avtomatik yeniləmə bir gün ərzində quraşdırır) | 7 gün | yox |
 
 - WireGuard dayananda control plane onu 30 saniyə ərzində özü başladır, alınmasa 1, 2, 4 … 10 dəqiqədən bir təkrar edir. Özü düzələn qısa dayanma bildirilmir. Mesajda səbəb var (systemd jurnalından, ən çoxu 300 simvol; açara oxşar mətn `[key]` ilə əvəz olunur).
+- Veb panel üçün control plane heç nə başlatmır (çökən konteyneri Docker özü qaldırır), mesajda əmr var: `docker restart novusgate-web`. Səbəb üçün: `docker logs novusgate-web`. `another page answers on its port` — 3007 portunu başqa proqram tutub.
+- WireGuard və veb panel: hər nasazlıq bildirilir, əvvəlkindən bir neçə dəqiqə sonra olsa da. "Düzəldi" mesajı da eyni sayda ardıcıl uğurlu yoxlamadan sonra gedir. Disk, yaddaş və CPU-da eyni problem 30 dəqiqə ərzində bir dəfə göndərilir (hədd ətrafında sıçrayış).
 - Vəziyyət yaddaşda saxlanılır: control plane yenidən başlasa, davam edən problem bir dəfə də bildirilir və 48 saatlıq sayğac sıfırdan başlayır. İlk yoxlama başlanğıcdan 2 dəqiqə sonradır.
 - Heç bir kanal mesajı götürmədisə, hər dəqiqə yenidən cəhd edilir. Bir kanal götürübsə, qalanları üçün təkrar yoxdur (xəta paneldə görünür).
 - Server tam sönəndə bunların heç biri gəlmir: bunun üçün aşağıdakı kənar izləmə var.
@@ -48,7 +51,7 @@ Panel hər dəqiqə kənar xidmətə "işləyirəm" siqnalı göndərir. Siqnal 
 - İzləyən xidmət **başqa** serverdə olmalıdır.
 - Siqnal bu hallarda kəsilir: server sönüb, internet yoxdur, control plane və ya baza işləmir, **heç bir** şəbəkənin WireGuard-ı işləmir (paneldə səbəb yazılır).
 - Bir neçə şəbəkədən yalnız biri dayanıbsa, siqnal kəsilmir: yoxsa xidmət serveri onsuz da "sönmüş" sayar və server sonra həqiqətən sönəndə xəbər verməzdi. Bu hal üçün `wireguard_down` mesajı var, ona görə ən azı bir kanal da qurun.
-- Veb panelin (nginx) öz nasazlığı tutulmur; interfeys işləyir, amma UDP portu kənardan bağlıdırsa, bu da görünmür.
+- Yalnız veb panel dayananda siqnal kəsilmir (VPN işləyir), bunun üçün `web_down` mesajı var. İnterfeys işləyir, amma UDP portu kənardan bağlıdırsa, bu da görünmür.
 - Gözləmə vaxtı yeniləmə və reboot üçündür: qısa olsa, hər yeniləmədə yalançı xəbər gəlir.
 - Açarı bağlamazdan əvvəl xidmətdəki yoxlamanı dayandırın.
 - `outside monitor does not know this address (404)` — ünvan səhvdir, ya da Kuma-da monitor dayandırılıb.
@@ -79,5 +82,12 @@ Panel hər dəqiqə kənar xidmətə "işləyirəm" siqnalı göndərir. Siqnal 
 - `wg1.conf` də xarab edilib → onun mesajı, siqnal kəsilib, Healthchecks "down" deyib.
 - İkisi də düzəldilib → iki "runs again" mesajı və Healthchecks "up".
 - Miqrasiya 030: rollback və yenidən tətbiq.
+
+**Veb panel dayananda (2026-12-28)**, eyni stenddə, panelin öz image-i ilə:
+
+- Panel konteyneri dayandırılıb → 3 dəq 25 san-yə `connection refused` ilə mesaj; başladılıb → 3 dəqiqəyə "works again".
+- Dərhal sonra səhifə faylı götürülüb → 3 dəqiqəyə yeni mesaj (`it answered 403`): təkrar nasazlıq susdurulmur.
+- Bütün müddətdə kənar siqnal davam edib. Miqrasiya 031: rollback və yenidən tətbiq.
+- WireGuard-ın "düzəldi" mesajının 2 yoxlama gözləməsi bu stenddən sonra yox, yalnız avtomatik testlə yoxlanılıb.
 
 **Yoxlanılmayıb:** `hc-ping.com` (Healthchecks.io-nun öz serveri); real VPS; real poçt provayderi (Gmail, Microsoft 365), Slack, Discord və Telegram; bir neçə gün işləmə.

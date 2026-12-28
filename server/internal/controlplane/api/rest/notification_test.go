@@ -148,7 +148,7 @@ func TestFirewallChangeNotifies(t *testing.T) {
 const channelsBody = `{"email_enabled":true,"smtp_host":"mail.example.com","smtp_port":465,"smtp_security":"tls","smtp_username":"bot",
 	"smtp_password":"p4ss-word","email_from":"vpn@example.com","email_to":[" a@example.com ","b@example.com",""],
 	"webhook_enabled":true,"webhook_url":"https://hooks.example.com/services/T0PSECRET","webhook_secret":"s1gn","webhook_format":"slack",
-	"wireguard_down":true,"heartbeat_enabled":true,"heartbeat_url":"https://hc.example.com/ping/B3ATSECRET",
+	"wireguard_down":true,"web_down":true,"heartbeat_enabled":true,"heartbeat_url":"https://hc.example.com/ping/B3ATSECRET",
 	"disk_full":true,"disk_threshold":70}`
 
 func TestEmailAndWebhookSettings(t *testing.T) {
@@ -176,7 +176,7 @@ func TestEmailAndWebhookSettings(t *testing.T) {
 	}
 	var got models.NotificationSettings
 	json.Unmarshal(get.Body.Bytes(), &got)
-	if got.WebhookHost != "hooks.example.com" || got.HeartbeatHost != "hc.example.com" || !got.HeartbeatEnabled || !got.WireGuardDown || !got.SMTPPasswordSet || !got.WebhookSecretSet || len(got.EmailTo) != 2 || got.EmailTo[0] != "a@example.com" ||
+	if got.WebhookHost != "hooks.example.com" || got.HeartbeatHost != "hc.example.com" || !got.HeartbeatEnabled || !got.WireGuardDown || !got.WebDown || !got.SMTPPasswordSet || !got.WebhookSecretSet || len(got.EmailTo) != 2 || got.EmailTo[0] != "a@example.com" ||
 		got.DiskThreshold != 70 || got.CPUThreshold != 90 || got.CPUHigh {
 		t.Fatalf("settings = %+v", got)
 	}

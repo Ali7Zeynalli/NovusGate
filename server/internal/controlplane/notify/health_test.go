@@ -19,6 +19,7 @@ type healthStand struct {
 	now      time.Time
 	hubs     []Hub
 	hubErr   error
+	webErr   error
 	disks    []hostadmin.Disk
 	diskErr  error
 	memory   int
@@ -37,7 +38,7 @@ func newHealthStand(t *testing.T) *healthStand {
 		hubs:  []Hub{{NetworkID: "a", Network: "Office", Interface: "wg1", Up: true}, {NetworkID: "b", Network: "Home", Interface: "wg2", Up: true}},
 		disks: []hostadmin.Disk{{Mount: "/", Free: 50 << 30, Percent: 40}}, updates: hostadmin.Updates{Known: true},
 		settings: models.NotificationSettings{Enabled: true, ChatID: "42", DiskFull: true, MemoryHigh: true, CPUHigh: true,
-			RebootRequired: true, SecurityUpdates: true, WireGuardDown: true, DiskThreshold: 85, MemoryThreshold: 90, CPUThreshold: 90}}
+			RebootRequired: true, SecurityUpdates: true, WireGuardDown: true, WebDown: true, DiskThreshold: 85, MemoryThreshold: 90, CPUThreshold: 90}}
 	n := &Notifier{
 		Settings: func(context.Context) (models.NotificationSettings, models.NotificationSecrets, error) {
 			return h.settings, models.NotificationSecrets{BotToken: "T"}, nil
@@ -47,6 +48,7 @@ func newHealthStand(t *testing.T) *healthStand {
 	}
 	h.w = &HealthWatcher{Notifier: n, Now: n.Now,
 		Hubs:   func(context.Context) ([]Hub, error) { return h.hubs, h.hubErr },
+		Panel:  func(context.Context) error { return h.webErr },
 		Disks:  func() ([]hostadmin.Disk, error) { return h.disks, h.diskErr },
 		Memory: func() (int, error) { return h.memory, nil },
 		CPU: func() (uint64, uint64, error) {
@@ -109,6 +111,13 @@ func TestWireGuardThatDoesNotRunIsReported(t *testing.T) {
 	h.minutes(3)
 	h.expect("✅ NovusGate: server vpn1: WireGuard of network Office (wg1) runs again")
 
+	h.hubs[0].Up = false
+	h.minutes(2)
+	h.expect("network Office (wg1) does not run") // again, minutes later
+	h.hubs[0].Up = true
+	h.minutes(2)
+	h.expect("network Office (wg1) runs again")
+
 	h.hubs[1].Up, h.hubs[1].Reason = false, strings.Repeat("ə", 5000)
 	h.minutes(2)
 	h.expect("network Home (wg2) does not run")
@@ -146,6 +155,46 @@ func TestDiskIsReportedOnceAndWhenItIsFine(t *testing.T) {
 	h.expect("disk / is 95% full") // full again, long after the first message
 	h.minutes(24 * 60)             // both last: one reminder each
 	h.expect("disk /data is 86% full", "disk / is 95% full")
+}
+
+func TestWebPanelThatDoesNotAnswerIsReported(t *testing.T) {
+	h := newHealthStand(t)
+	h.webErr = errors.New("connection refused")
+	h.minutes(2)
+	h.webErr = nil
+	h.minutes(1)
+	h.expect() // Docker started it again, or it was updated
+
+	h.webErr = errors.New("it answered 500")
+	h.minutes(3)
+	h.expect("⚠️ NovusGate: server vpn1: the web panel does not work (it answered 500). The VPN goes on")
+	h.minutes(60)
+	h.expect()
+	h.webErr = nil
+	h.minutes(2)
+	h.expect() // not sure yet
+	h.webErr = errors.New("connection refused")
+	h.minutes(1)
+	h.webErr = nil
+	h.minutes(2)
+	h.expect() // one look failed: it does not run steadily
+	h.minutes(1)
+	h.expect("✅ NovusGate: server vpn1: the web panel works again")
+
+	// Down again a few minutes later is a new outage, not a repeat.
+	for i := 0; i < 3; i++ {
+		h.webErr = errors.New("connection refused")
+		h.minutes(3)
+		h.expect("the web panel does not work (connection refused)")
+		h.webErr = nil
+		h.minutes(3)
+		h.expect("the web panel works again")
+	}
+
+	h.settings.WebDown = false
+	h.webErr = errors.New("connection refused")
+	h.minutes(10)
+	h.expect()
 }
 
 // The reason as systemd gives it: the cause is told, a key is not.

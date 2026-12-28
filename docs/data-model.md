@@ -70,7 +70,8 @@ Bildiriş ayarları. Cədvəldə tək sətir var (`id = 1`, `CHECK`).
   - `_enc` sütunları token kimi möhürlənir, hər birinin konteksti öz sütunudur (`notification_settings.smtp_password` və s.).
 - **029 (2026-12-28)** kənar izləmə üçün `heartbeat_enabled` (default `false`) və `heartbeat_url_enc` (kontekst `notification_settings.heartbeat_url`) əlavə edir.
 - **030 (2026-12-28)** `wireguard_down` hadisəsini əlavə edir (default `true`).
-- Rollback: `migrations_rollback/030_wireguard_down.down.sql`, `migrations_rollback/029_heartbeat.down.sql` (ünvan itir), `migrations_rollback/028_notification_channels.down.sql` (email və webhook sirləri itir, Telegram qalır), `migrations_rollback/011_notification_settings.down.sql`.
+- **031 (2026-12-28)** `web_down` hadisəsini əlavə edir (default `true`).
+- Rollback: `migrations_rollback/031_web_down.down.sql`, `migrations_rollback/030_wireguard_down.down.sql`, `migrations_rollback/029_heartbeat.down.sql` (ünvan itir), `migrations_rollback/028_notification_channels.down.sql` (email və webhook sirləri itir, Telegram qalır), `migrations_rollback/011_notification_settings.down.sql`.
 
 ## `fw_history` (012, P3c)
 Firewall dəyişiklik tarixçəsi. Hər tətbiq olunmuş dəyişiklikdən sonrakı engine vəziyyəti bir sətirdə saxlanılır.

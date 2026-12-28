@@ -31,7 +31,7 @@ func DefaultNotificationSettings() models.NotificationSettings {
 	return models.NotificationSettings{
 		SMTPPort: 587, SMTPSecurity: "starttls", EmailTo: []string{}, WebhookFormat: "json",
 		NodeOffline: true, NodeExpired: true, Fail2BanBan: true, FirewallChange: true, QuotaExceeded: true,
-		DiskFull: true, MemoryHigh: true, CPUHigh: true, RebootRequired: true, SecurityUpdates: true, WireGuardDown: true,
+		DiskFull: true, MemoryHigh: true, CPUHigh: true, RebootRequired: true, SecurityUpdates: true, WireGuardDown: true, WebDown: true,
 		DiskThreshold: 85, MemoryThreshold: 90, CPUThreshold: 90,
 	}
 }
@@ -49,14 +49,14 @@ func (s *Store) NotificationSettings(ctx context.Context) (models.NotificationSe
 			webhook_enabled, webhook_url_enc, webhook_secret_enc, webhook_format,
 			node_offline, node_expired, fail2ban_ban, firewall_change, quota_exceeded,
 			disk_full, memory_high, cpu_high, reboot_required, security_updates,
-			disk_threshold, memory_threshold, cpu_threshold, heartbeat_enabled, heartbeat_url_enc, wireguard_down
+			disk_threshold, memory_threshold, cpu_threshold, heartbeat_enabled, heartbeat_url_enc, wireguard_down, web_down
 		FROM notification_settings WHERE id = 1`).Scan(
 		&out.Enabled, &out.ChatID, &token,
 		&out.EmailEnabled, &out.SMTPHost, &out.SMTPPort, &out.SMTPSecurity, &out.SMTPUsername, &password, &out.EmailFrom, &to,
 		&out.WebhookEnabled, &hookURL, &hookSecret, &out.WebhookFormat,
 		&out.NodeOffline, &out.NodeExpired, &out.Fail2BanBan, &out.FirewallChange, &out.QuotaExceeded,
 		&out.DiskFull, &out.MemoryHigh, &out.CPUHigh, &out.RebootRequired, &out.SecurityUpdates,
-		&out.DiskThreshold, &out.MemoryThreshold, &out.CPUThreshold, &out.HeartbeatEnabled, &beatURL, &out.WireGuardDown)
+		&out.DiskThreshold, &out.MemoryThreshold, &out.CPUThreshold, &out.HeartbeatEnabled, &beatURL, &out.WireGuardDown, &out.WebDown)
 	if err == sql.ErrNoRows {
 		return out, secrets, nil
 	}
@@ -140,9 +140,9 @@ func (s *Store) SaveNotificationSettings(ctx context.Context, in models.Notifica
 			webhook_enabled, webhook_url_enc, webhook_secret_enc, webhook_format,
 			node_offline, node_expired, fail2ban_ban, firewall_change, quota_exceeded,
 			disk_full, memory_high, cpu_high, reboot_required, security_updates,
-			disk_threshold, memory_threshold, cpu_threshold, heartbeat_enabled, heartbeat_url_enc, wireguard_down, updated_at)
+			disk_threshold, memory_threshold, cpu_threshold, heartbeat_enabled, heartbeat_url_enc, wireguard_down, web_down, updated_at)
 		VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-			$16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $33, $34, $36, NOW())
+			$16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $33, $34, $36, $37, NOW())
 		ON CONFLICT (id) DO UPDATE SET
 			enabled = EXCLUDED.enabled, chat_id = EXCLUDED.chat_id,
 			bot_token_enc = CASE WHEN $29 THEN EXCLUDED.bot_token_enc ELSE notification_settings.bot_token_enc END,
@@ -163,7 +163,7 @@ func (s *Store) SaveNotificationSettings(ctx context.Context, in models.Notifica
 			cpu_threshold = EXCLUDED.cpu_threshold,
 			heartbeat_enabled = EXCLUDED.heartbeat_enabled,
 			heartbeat_url_enc = CASE WHEN $35 THEN EXCLUDED.heartbeat_url_enc ELSE notification_settings.heartbeat_url_enc END,
-			wireguard_down = EXCLUDED.wireguard_down,
+			wireguard_down = EXCLUDED.wireguard_down, web_down = EXCLUDED.web_down,
 			updated_at = NOW()`,
 		in.Enabled, in.ChatID, token,
 		in.EmailEnabled, in.SMTPHost, in.SMTPPort, in.SMTPSecurity, in.SMTPUsername, password, in.EmailFrom, strings.Join(in.EmailTo, ","),
@@ -172,6 +172,6 @@ func (s *Store) SaveNotificationSettings(ctx context.Context, in models.Notifica
 		in.DiskFull, in.MemoryHigh, in.CPUHigh, in.RebootRequired, in.SecurityUpdates,
 		in.DiskThreshold, in.MemoryThreshold, in.CPUThreshold,
 		change.BotToken != nil, change.SMTPPassword != nil, change.WebhookURL != nil, change.WebhookSecret != nil,
-		in.HeartbeatEnabled, beatURL, change.HeartbeatURL != nil, in.WireGuardDown)
+		in.HeartbeatEnabled, beatURL, change.HeartbeatURL != nil, in.WireGuardDown, in.WebDown)
 	return err
 }

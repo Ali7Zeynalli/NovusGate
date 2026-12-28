@@ -240,7 +240,7 @@ Bəzi işlər həmişə adminindir: Server səhifəsi, istifadəçilər və roll
 Sonra nəyin bildiriləcəyini seçin:
 
 - **Cihazlar və təhlükəsizlik**: cihaz oflayn olur və ya qayıdır, müddət bitir, kvotanın 80%-i və ya hamısı işlənir, Fail2Ban ünvanı ban edir, firewall dəyişir.
-- **Serverin özü**: şəbəkənin WireGuard-ı dayanır və özü yenidən başlamır, disk dolur, yaddaş 5 dəqiqə, CPU 10 dəqiqə yüksək qalır (hədləri siz qoyursunuz), yeniləmə yenidən başlatma gözləyir, təhlükəsizlik yeniləmələri 2 gündür quraşdırılmır. Hər problem bir dəfə, davam edirsə bir gündən sonra (yeniləmə və yenidən başlatma: bir həftədən sonra) yenə bildirilir. WireGuard, disk, yaddaş və CPU düzələndə də mesaj gəlir.
+- **Serverin özü**: şəbəkənin WireGuard-ı dayanır və özü yenidən başlamır, veb panel 3 dəqiqə cavab vermir, disk dolur, yaddaş 5 dəqiqə, CPU 10 dəqiqə yüksək qalır (hədləri siz qoyursunuz), yeniləmə yenidən başlatma gözləyir, təhlükəsizlik yeniləmələri 2 gündür quraşdırılmır. Hər problem bir dəfə, davam edirsə bir gündən sonra (yeniləmə və yenidən başlatma: bir həftədən sonra) yenə bildirilir. WireGuard, veb panel, disk, yaddaş və CPU düzələndə də mesaj gəlir.
 
 Sönmüş server heç nə göndərə bilmir. Bunun üçün həmin kartda **Server və ya VPN tam dayananda** bölməsini qurun:
 

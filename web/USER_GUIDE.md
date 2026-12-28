@@ -240,7 +240,7 @@ Under **Settings → System → Notifications**. Open a channel, fill it in, swi
 Then choose what is reported:
 
 - **Devices and security**: a device goes offline or comes back, access expires, a quota reaches 80% or is used up, Fail2Ban bans an address, the firewall changes.
-- **The server itself**: WireGuard of a network stops and cannot be started again by itself, a disk fills up, memory stays high for 5 minutes, CPU for 10 minutes (you set the limits), an update waits for a reboot, security updates are not installed for 2 days. Each problem is sent once, and again after a day (updates and reboot: a week) if it lasts. WireGuard, disk, memory and CPU also send a message when they are fine again.
+- **The server itself**: WireGuard of a network stops and cannot be started again by itself, the web panel does not answer for 3 minutes, a disk fills up, memory stays high for 5 minutes, CPU for 10 minutes (you set the limits), an update waits for a reboot, security updates are not installed for 2 days. Each problem is sent once, and again after a day (updates and reboot: a week) if it lasts. WireGuard, the web panel, disk, memory and CPU also send a message when they are fine again.
 
 A server that is down cannot send anything. For that, set up **If the server or the VPN goes down** on the same card:
 

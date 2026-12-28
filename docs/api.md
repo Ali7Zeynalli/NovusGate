@@ -271,7 +271,7 @@ Hamısı yalnız admin üçündür.
   - `fail2ban_ban`: `/var/log/novusgate/fail2ban.log`-da yeni `Ban` sətri görünəndə göndərilir.
   - `firewall_change`: `/api/v1/firewall/*` altında GET olmayan uğurlu (2xx) sorğudan sonra göndərilir.
   - `quota_exceeded`: kvotanın 80%-i və ya hamısı işlənəndə.
-  - `wireguard_down` (şəbəkənin interfeysi işləmir; 2026-12-28), `disk_full`, `memory_high`, `cpu_high`, `reboot_required`, `security_updates`: serverin özü; şərtlər və təkrar qaydası `docs/runbooks/notifications.md`-də.
+  - `wireguard_down` (şəbəkənin interfeysi işləmir; 2026-12-28), `web_down` (veb panel cavab vermir; 2026-12-28), `disk_full`, `memory_high`, `cpu_high`, `reboot_required`, `security_updates`: serverin özü; şərtlər və təkrar qaydası `docs/runbooks/notifications.md`-də.
 - Eyni hadisə (eyni node, jail+IP) 30 dəqiqə ərzində bir dəfə göndərilir. Firewall dəyişikliklərinin hər biri ayrıca göndərilir.
 
 ## `GET /api/v1/firewall/policy-matrix` (2026-10-15)

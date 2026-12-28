@@ -2401,6 +2401,7 @@ export interface components {
             smtp_security: string;
             smtp_username: string;
             token_set: boolean;
+            web_down: boolean;
             webhook_enabled: boolean;
             webhook_format: string;
             webhook_host: string;
@@ -2434,6 +2435,7 @@ export interface components {
             smtp_port?: number;
             smtp_security?: string;
             smtp_username?: string;
+            web_down?: boolean;
             webhook_enabled?: boolean;
             webhook_format?: string;
             webhook_secret?: string;

@@ -107,7 +107,7 @@
     "heartbeat": {
       "what": "\"İşləyirəm\" siqnalının açarı: dəqiqədə bir dəfə kənar xidmətə gedən qısa sorğu.",
       "who": "VPN serverinin söndüyünü bilməli olan hər kəs. Qalan bildirişləri serverin özü göndərir, ona görə onlar serverlə birlikdə dayanır.",
-      "effect": "Sorğular kəsiləndə kənar xidmət sizə xəbər verir. Bu, server sönəndə, internetsiz qalanda, control plane və ya baza işləməyəndə, yaxud heç bir şəbəkənin WireGuard-ı işləməyəndə baş verir. Bir neçə şəbəkədən yalnız biri dayanıbsa, siqnal getməyə davam edir; onu \"Şəbəkənin WireGuard-ı dayanır\" hadisəsi bildirir. Yeniləmə və yenidən başlatma da bir neçə dəqiqə çəkir, ona görə xidmətdə təxminən 5 dəqiqə gözləmə vaxtı qoyun. Bu açarı bağlamazdan əvvəl oradakı yoxlamanı dayandırın, yoxsa xidmət serveri sönmüş sayır."
+      "effect": "Sorğular kəsiləndə kənar xidmət sizə xəbər verir. Bu, server sönəndə, internetsiz qalanda, control plane və ya baza işləməyəndə, yaxud heç bir şəbəkənin WireGuard-ı işləməyəndə baş verir. Yalnız bu veb panel dayanıbsa, siqnal getməyə davam edir; bunun üçün yuxarıda ayrıca hadisə var. Bir neçə şəbəkədən yalnız biri dayanıbsa, siqnal getməyə davam edir; onu \"Şəbəkənin WireGuard-ı dayanır\" hadisəsi bildirir. Yeniləmə və yenidən başlatma da bir neçə dəqiqə çəkir, ona görə xidmətdə təxminən 5 dəqiqə gözləmə vaxtı qoyun. Bu açarı bağlamazdan əvvəl oradakı yoxlamanı dayandırın, yoxsa xidmət serveri sönmüş sayır."
     },
     "heartbeatUrl": {
       "what": "Kənar xidmətin verdiyi ünvan, məsələn https://hc-ping.com/… və ya Uptime Kuma-dan https://…/api/push/…",
@@ -122,7 +122,7 @@
     "serverEvents": {
       "what": "VPN serverinin öz problemləri. Server hər dəqiqə, yeniləmələr hər saat yoxlanılır.",
       "who": "Serverə baxan şəxs: WireGuard olmadan heç bir cihaz qoşulmur, dolmuş disk bazanı və VPN panelini dayandırır.",
-      "effect": "Hər problem bir dəfə, hələ də qalırsa bir gündən sonra (yeniləmə və yenidən başlatma: bir həftədən sonra) yenə bildirilir. WireGuard, disk, yaddaş və CPU üçün ikinci mesaj hər şeyin düzəldiyini deyir. Dayanan WireGuard yarım dəqiqə ərzində özü yenidən başladılır; mesaj bu alınmayanda gəlir. Yaddaş 5 dəqiqə, CPU 10 dəqiqə yüksək qalmalıdır. Yeniləmələr və yenidən başlatma yalnız Debian və Ubuntu-da bilinir. Server tam sönübsə, heç nə göndərə bilmir: bunun üçün aşağıdakı kənar yoxlamanı qurun."
+      "effect": "Hər problem bir dəfə, hələ də qalırsa bir gündən sonra (yeniləmə və yenidən başlatma: bir həftədən sonra) yenə bildirilir. WireGuard, veb panel, disk, yaddaş və CPU üçün ikinci mesaj hər şeyin düzəldiyini deyir. Dayanan WireGuard yarım dəqiqə ərzində özü yenidən başladılır; mesaj bu alınmayanda gəlir. Veb panel 3 dəqiqə cavab verməməlidir; VPN onsuz da işləyir. Yaddaş 5 dəqiqə, CPU 10 dəqiqə yüksək qalmalıdır. Yeniləmələr və yenidən başlatma yalnız Debian və Ubuntu-da bilinir. Server tam sönübsə, heç nə göndərə bilmir: bunun üçün aşağıdakı kənar yoxlamanı qurun."
     },
     "threshold": {
       "what": "İstifadənin problem sayıldığı hədd, faizlə: 50-dən 99-a qədər.",

@@ -239,6 +239,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	go (&notify.HealthWatcher{
 		Notifier: notifier,
 		Hubs:     apiServer.Hubs,
+		Panel:    func(ctx context.Context) error { return notify.PanelAnswers(ctx, notify.PanelURL) },
 		Disks:    func() ([]hostadmin.Disk, error) { return hostadmin.Disks(host) },
 		Memory:   notify.MemoryUse,
 		CPU:      notify.CPUCounters,

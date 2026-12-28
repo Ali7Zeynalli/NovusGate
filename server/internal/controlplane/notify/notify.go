@@ -31,6 +31,8 @@ const (
 	SecurityUpdates Kind = "security_updates"
 	// WireGuardDown: the VPN interface of a network does not run.
 	WireGuardDown Kind = "wireguard_down"
+	// WebDown: the web panel does not answer.
+	WebDown Kind = "web_down"
 	// Test is the message behind "Send test message".
 	Test Kind = "test"
 )
@@ -323,6 +325,8 @@ func wanted(s models.NotificationSettings, k Kind) bool {
 		return s.SecurityUpdates
 	case WireGuardDown:
 		return s.WireGuardDown
+	case WebDown:
+		return s.WebDown
 	}
 	return false
 }

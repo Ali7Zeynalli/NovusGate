@@ -134,6 +134,7 @@
       "firewall_change": "Firewall dəyişdirilir",
       "quota_exceeded": "Cihaz trafik kvotasının 80%-ni və ya hamısını istifadə edir",
       "wireguard_down": "Şəbəkənin WireGuard-ı dayanır",
+      "web_down": "Bu veb panel işləmir",
       "disk_full": "Disk bu həddə dolur:",
       "memory_high": "Yaddaş istifadəsi bu həddə qalır:",
       "cpu_high": "CPU istifadəsi bu həddə qalır:",

@@ -33,6 +33,7 @@ const base = {
   reboot_required: true,
   security_updates: true,
   wireguard_down: true,
+  web_down: true,
   disk_threshold: '85',
   memory_threshold: '90',
   cpu_threshold: ' 95 ',
@@ -158,6 +159,12 @@ test('the port follows the encryption until one is typed', () => {
 test('recipients are split at commas, semicolons, spaces and lines', () => {
   assert.deepEqual(recipients(' a@x.az;b@x.az\nc@x.az  d@x.az, '), ['a@x.az', 'b@x.az', 'c@x.az', 'd@x.az'])
   assert.deepEqual(recipients(' '), [])
+})
+
+// The control plane looks for this to know that the panel answers
+// (panelMark in server/internal/controlplane/notify/panel.go).
+test('the page has the mark the server looks for', () => {
+  assert.match(readFileSync('index.html', 'utf8').slice(0, 64 * 1024), /id="root"/)
 })
 
 // Codes PUT /notifications/settings and the test message answer with.

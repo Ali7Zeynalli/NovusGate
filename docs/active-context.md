@@ -7,8 +7,14 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-28: veb panel dayananda xəbər
+- **Nəticə:** yeni hadisə `web_down` (miqrasiya 031, standart açıq): control plane dəqiqədə bir dəfə `https://127.0.0.1:3007/`-ı açır (`notify.PanelAnswers`), 3 ardıcıl uğursuzluqda səbəblə mesaj, düzələndə ikinci mesaj. 200 cavabı kifayət deyil: səhifədə `id="root"` olmalıdır (portu başqa proqram tuta bilər); `index.html`-dəki nişanı web testi qoruyur.
+- **Yol boyu:** `Notifier.Repeat` (30 dəq) düzəlişdən az sonra qayıdan nasazlığı susdururdu, son mesaj "yenidən işləyir" qalırdı. `HealthWatcher.outage` (WireGuard, veb panel) hər nasazlığı bildirir, "düzəldi" isə eyni sayda uğurlu yoxlamadan sonra gedir.
+- **Fərziyyələr:** kənar siqnal kəsilmir (VPN işləyir); control plane konteyneri özü başlatmır, mesajda əmr verir.
+- **Yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/notifications.md`.
+
 ### 2026-12-28: WireGuard dayananda xəbər
-- **Nəticə:** yeni hadisə `wireguard_down` (miqrasiya 030, standart açıq): şəbəkənin interfeysi 2 ardıcıl yoxlamada işləmirsə, səbəblə mesaj, düzələndə ikinci mesaj. `rest.Server.Hubs` → `HealthWatcher.checkHubs`, `Notifier.Hubs`. `HealthWatcher.level`-dən `problem` və `keepOnly` ayrıldı.
+- **Nəticə:** yeni hadisə `wireguard_down` (miqrasiya 030, standart açıq): şəbəkənin interfeysi 2 ardıcıl yoxlamada işləmirsə, səbəblə mesaj, düzələndə ikinci mesaj. `rest.Server.Hubs` → `HealthWatcher.checkHubs`, `Notifier.Hubs`. `HealthWatcher`-də `outage` və `keepOnly`.
 - **Kənar izləmə:** heç bir şəbəkənin interfeysi işləmirsə, siqnal göndərilmir (`Notifier.vpnRuns`). Biri işləyirsə göndərilir — əks halda daimi xarab bir şəbəkə izləməni kor edərdi.
 - **Fərziyyə:** 30 saniyədə özü düzələn dayanma xəbər deyil.
 - **Yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/notifications.md`.
@@ -16,7 +22,7 @@
 ### 2026-12-28: kənar izləmə — server tam sönəndə xəbər (7-ci addım)
 - **Yol:** panel hər dəqiqə kənar xidmətə (Healthchecks.io, Uptime Kuma "Push") siqnal göndərir, siqnal kəsiləndə xəbəri həmin xidmət göndərir. Center uyğun deyil: istifadəçinin kompüteri bağlı olanda işləmir.
 - **Nəticə:** `notify/heartbeat.go` (`Heartbeat`, `Notifier.Beat`, `RunHeartbeat`); `ChannelHeartbeat` ayrıca kanaldır, `ChannelNames`-də deyil, yəni hadisə mesajı ora getmir, amma test və status onu tanıyır; `webhook.go`-nun ünvan yoxlaması ümumiləşdi (`ValidateURL`, `outboundAddr`, `outboundClient`); miqrasiya 029; paneldə **If the server or the VPN goes down** bölməsi (öz mətnləri `<açar>_heartbeat`).
-- **Fərziyyələr:** standart olaraq bağlıdır; interval sabitdir (1 dəqiqə); siqnalı control plane göndərir, ona görə veb panelin ayrıca nasazlığını tutmur (WireGuard: yuxarıdakı addım).
+- **Fərziyyələr:** standart olaraq bağlıdır; interval sabitdir (1 dəqiqə); siqnalı control plane göndərir, WireGuard və veb panel üçün: yuxarıdakı addımlar.
 - **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/notifications.md`.
 
 ### 2026-12-28: bildirişlər — email, webhook və serverin özü (6-cı addım)
@@ -201,6 +207,7 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-28 | Veb panel dayananda mesaj, miqrasiya 031 | server/internal/controlplane/{notify,store,api/rest}, cmd/control-plane, web `NotificationsCard`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-28 | WireGuard dayananda mesaj və kənar siqnalın kəsilməsi, miqrasiya 030 | server/internal/controlplane/{notify,store,api/rest}, cmd/control-plane, web `NotificationsCard`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-28 | Kənar izləmə: hər dəqiqə "işləyirəm" siqnalı (Healthchecks.io, Uptime Kuma), miqrasiya 029 | server/internal/controlplane/{notify,store,api/rest}, cmd/control-plane, web `NotificationsCard`, `lib/notifications.ts`, locales, sənədlər | istifadəçi tapşırığı: sönmüş server özü xəbər verə bilmir |
 | 2026-12-28 | Bildirişlər: email və webhook kanalları, serverin özü haqqında hadisələr (disk, yaddaş, CPU, reboot, yeniləmələr), miqrasiya 028 | server/internal/controlplane/{notify,hostadmin,store,api/rest}, cmd/control-plane, web `NotificationsCard`, `lib/notifications.ts`, locales, bələdçilər | istifadəçi tapşırığı |

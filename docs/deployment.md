@@ -100,7 +100,7 @@ Update-dən sonra paneldə yaradılmış drop/reject VPN qaydaları iptables rej
 
 ## Bildirişlər (P8; 2026-12-28)
 - Panel → Settings → System → **Notifications** bölməsində qurulur, env dəyişəni lazım deyil. Serverdən çıxış imkanı olmalıdır: `https://api.telegram.org`, poçt serverinin portu (587 və ya 465; 25-i çox hostinq bağlayır), webhook və kənar izləmə ünvanı (məsələn `https://hc-ping.com`).
-- Miqrasiya `028_notification_channels.sql` yeniləmədə avtomatik tətbiq olunur. **Telegram artıq açıqdırsa**, yeni server hadisələri (WireGuard, disk, yaddaş, CPU, reboot, yeniləmələr) yeniləmədən sonra ora gəlir; paneldə söndürülür. İlk yoxlama: `docs/runbooks/notifications.md`.
+- Miqrasiya `028_notification_channels.sql` yeniləmədə avtomatik tətbiq olunur. **Telegram artıq açıqdırsa**, yeni server hadisələri (WireGuard, veb panel, disk, yaddaş, CPU, reboot, yeniləmələr) yeniləmədən sonra ora gəlir; paneldə söndürülür. İlk yoxlama: `docs/runbooks/notifications.md`.
 - **Server tam sönəndə xəbər** üçün həmin kartda **If the server or the VPN goes down** bölməsini qurun (miqrasiya `029_heartbeat.sql`). Serveri qəsdən uzun müddətə söndürməzdən və ya silməzdən əvvəl xidmətdəki yoxlamanı dayandırın.
 - Miqrasiya `011_notification_settings.sql` yeniləmədə avtomatik tətbiq olunur.
 - **Qeyd:** `/etc/fail2ban/fail2ban.local`-da operatorun öz `logtarget`-i varsa (məsələn SYSLOG), NovusGate drop-in-i onu əvəz edir. Uninstall log-u `/var/log/fail2ban.log`-a qaytarır, əvvəlki dəyərə yox.
