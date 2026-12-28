@@ -304,6 +304,9 @@ Başqa Docker konteynerləri olan serverdə: nftables ilə öz Docker şəbəkə
 
 iptables-ə geri qayıdış serverdə edilir və Docker-i yenidən başladır: [`docs/runbooks/p3b2-firewall-cutover.md`](./docs/runbooks/p3b2-firewall-cutover.md), "Geri qayıdış".
 
+### Təhlükəsizlik icmalı
+Center → **🛡️ Security overview** hər server üçün nəyin qoruduğunu, nəyin qorumadığını göstərir: firewall (IPv4 və IPv6), Fail2ban, SSH girişi və yeniləmələr. **Check** serverdə heç nə dəyişmir; hər bəndin onu düzəldən yeri açan düyməsi var. Ətraflı: [`NovusGate Center/USER_GUIDE_AZ.md`](./NovusGate%20Center/USER_GUIDE_AZ.md).
+
 ### Server quraşdırması
 Yeni quraşdırma serverin baxımsız işləməsi üçün lazım olan üç şeyi də qurur: **avtomatik təhlükəsizlik yeniləmələri**, **vaxt sinxronu** və **Docker logları üçün ölçü limiti** (hər konteynerə 10 MB × 3 fayl). Əvvəl quraşdırılmış server üçün: Center → serverin səhifəsi → **Server setup → Open…**. Yoxlama heç nə dəyişmir; **Set up** yalnız işarələdiyinizi qurur. Docker log limiti Docker-i bir dəfə yenidən başladır. Ətraflı: [`NovusGate Center/USER_GUIDE_AZ.md`](./NovusGate%20Center/USER_GUIDE_AZ.md).
 

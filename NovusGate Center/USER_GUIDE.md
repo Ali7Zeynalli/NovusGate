@@ -171,6 +171,31 @@ VPN connections stay up during the switch; the control plane restarts once. If o
 
 The way back to iptables is not in the Center; it is done on the server and restarts Docker (`docs/runbooks/p3b2-firewall-cutover.md`).
 
+### 🛡️ Security overview
+
+One page for all servers: what protects each of them and what does not. Open it with **🛡️ Security overview** above the list of servers, or with **Security → Open…** on the page of a server.
+
+1. **Check all servers** (or **Check** on one) asks about the four groups below. Nothing is changed on the server.
+2. Start with the red lines. **Fix…**, **Switch…**, **Update…** or **Terminal…** opens the place that repairs the point, on the page of that server; that place shows its own warnings and asks before it changes anything.
+3. **Check** again.
+
+| Group | What is checked |
+|---|---|
+| **Firewall** | Is it loaded, for IPv4 and (when the server has a public address) IPv6; does it come back after a reboot; which engine. The iptables engine closes only the ports of NovusGate over IPv6; nftables filters both. |
+| **Fail2ban** | Does it run, does its SSH jail really ban, and on every port SSH listens on; does it start after a reboot. |
+| **SSH** | Password login, root login, and how the Center itself logs in. |
+| **Updates** | Do security updates install by themselves, how many wait, does a reboot wait, is the clock kept right. |
+
+Red (**not protected**) means there is no protection, yellow (**attention**) that something should be done, blue (**note**) is good to know. What is fine is folded away under **Show what is fine**.
+
+What you should know:
+
+- The page shows the last check and its time. It does not ask the servers by itself. After an install, update, uninstall or firewall switch it says that the server changed since.
+- A change made in **SSH access** or **Server setup** shows here at once.
+- "None" under waiting updates counts what the server knows from its last look. When that was a week ago or more, the page says so instead.
+- It covers the server itself. Users of the panel, their two-step login and your VPN rules are in the panel.
+- A server without NovusGate (one that only joined the VPN) can be checked too; what is missing there is set up in its terminal, and the line names the command.
+
 ### 🧩 Server setup
 
 Three things a server needs to run for months without anyone looking at it. A new installation sets them up by itself. For a server installed earlier, its page shows **Server setup** with what the last check found (for example **2 of 3 set up**) and **Open…**.

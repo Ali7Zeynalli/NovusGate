@@ -22,10 +22,12 @@ const {
   SSH_ACCESS_SCRIPT,
   EXIT_SSH_NO_CHANGE,
   SSH_ACCESS_CONFIRM_SECONDS,
+  SECURITY_CHECK_SCRIPT,
   shellQuote,
 } = require('./lib/scripts');
 const { parseState: parseHostSetup, componentsProblem } = require('./lib/hostsetup');
 const sshAccess = require('./lib/sshaccess');
+const security = require('./lib/security');
 const { endWithError } = require('./lib/sse');
 const { runScript, streamCommand, doneMessage } = require('./lib/run');
 const { createJobLogs, teeSSE } = require('./lib/joblog');
@@ -106,9 +108,11 @@ function logJob(server, action, result) {
 }
 
 // addHistory records an action on a server (newest first, last 50 kept).
+// After some of them the last security check no longer describes the server.
 function addHistory(id, entry, change = () => {}) {
   return store.updateServer(id, (s) => {
     change(s);
+    if (s.security && security.CHANGED_BY.includes(entry.action)) s.security.stale = true;
     s.history = [{ ...entry, timestamp: new Date().toISOString() }, ...(s.history || [])].slice(0, 50);
   });
 }
@@ -387,6 +391,7 @@ app.get('/api/servers', (req, res) => {
     hostKey: s.hostKey || null, // fingerprint of the remembered SSH host key
     hostSetup: s.hostSetup || null, // the last host setup check
     sshAccess: s.sshAccess || null, // the last SSH access check
+    security: security.securityOf(s), // the security overview, judged from the last checks
     history: s.history
   }));
   res.json(servers);
@@ -533,6 +538,8 @@ app.get('/api/servers/:id/status', async (req, res) => {
       hostSetup: server.hostSetup || null,
       // What the last SSH access check found (not asked again here).
       sshAccess: server.sshAccess || null,
+      // The security overview from the last checks (not asked again here).
+      security: security.securityOf(server),
       lastCheck: server.lastCheck,
       // Read again: the first connection has just remembered it.
       hostKey: (loadServers().servers.find((s) => s.id === server.id) || {}).hostKey || null
@@ -1317,6 +1324,95 @@ app.post('/api/servers/:id/host-setup', async (req, res) => {
   }
 });
 
+// readSshAccess asks a server how it lets people in: the report of
+// ssh-access.sh (run(args) runs it) and, from outside, the login methods the
+// server offers. as is the saved server with the login in use. After a
+// refused login the question from outside is left out (outside = false):
+// where the server refuses the account itself, it counts that question as
+// well. null when the script gave no report.
+async function readSshAccess(run, as, sendLog, outside = true) {
+  const report = sshAccess.parseReport((await run(`check ${shellQuote(as.username)}`)).output);
+  if (!report) return null;
+  const centerKey = sshAccess.keyFingerprint(as.privateKey, as.passphrase);
+  const methods = outside ? await loginMethods(as) : null;
+  if (methods) sendLog(`[INFO] Login methods this server offers the Center: ${methods.join(', ') || 'none'}`);
+  return {
+    ...report,
+    keys: report.keys.map((key) => ({ ...key, center: key.fingerprint === centerKey })),
+    methods,
+    centerAuth: as.privateKey ? 'key' : 'password',
+    centerKey,
+    checkedAt: new Date().toISOString(),
+  };
+}
+
+// POST /api/servers/:id/security-check - asks a server everything the
+// security overview shows (lib/security.js): firewall, fail2ban, SSH access,
+// updates. Three checks over one login; nothing is changed. What they find
+// is remembered, also for the SSH access and Server setup windows.
+app.post('/api/servers/:id/security-check', async (req, res) => {
+  const server = loadServers().servers.find(s => s.id === req.params.id);
+  if (!server) {
+    return res.status(404).json({ error: 'Server not found' });
+  }
+  const release = startJob(res, server, 'security-check');
+  if (!release) return;
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+  teeSSE(res, jobLogs.start(server.id, 'security-check', server));
+  const sendLog = (text) => res.write(`data: ${JSON.stringify({ text: text + '\n' })}\n\n`);
+  const uploaded = [];
+  let conn = null;
+  let failure = null;
+  const found = { facts: null, sshAccess: null, hostSetup: null };
+  // The Center cannot name such an account to a script; the rest is asked.
+  const sshReadable = sshAccess.validUser(server.username);
+  try {
+    sendLog(`[INFO] Connecting to ${server.host}...`);
+    conn = await createSSHConnection(server);
+    // script uploads one check and returns the function that runs it.
+    const script = async (name, text) => {
+      const remotePath = `/tmp/novusgate-${name}-${crypto.randomBytes(6).toString('hex')}.sh`;
+      uploaded.push(remotePath);
+      await uploadText(conn, remotePath, text, 0o700);
+      return (args) => streamCommand(conn, `bash ${remotePath} ${args}`.trim(), res);
+    };
+    found.facts = security.parseFacts((await (await script('security-check', SECURITY_CHECK_SCRIPT))('')).output);
+    const setup = parseHostSetup((await (await script('host-setup', HOST_SETUP_SCRIPT))('check')).output);
+    if (setup) found.hostSetup = { ...setup, checkedAt: new Date().toISOString() };
+    if (sshReadable) {
+      found.sshAccess = await readSshAccess(await script('ssh-access', SSH_ACCESS_SCRIPT), server, sendLog);
+    }
+  } catch (err) {
+    failure = err;
+  }
+  if (conn) {
+    await execSSH(conn, `rm -f ${uploaded.join(' ')}`).catch(() => {});
+    conn.end();
+  }
+  release();
+  if (failure) return endWithError(res, failure);
+
+  // A part that gave no answer leaves the overview as it was: old and new
+  // results must not be shown as one check.
+  const complete = !!found.facts && !!found.hostSetup && (!!found.sshAccess || !sshReadable);
+  const saved = store.updateServer(server.id, (s) => {
+    if (found.hostSetup) s.hostSetup = found.hostSetup;
+    if (found.sshAccess) s.sshAccess = found.sshAccess;
+    if (complete) s.security = { facts: found.facts, checkedAt: new Date().toISOString() };
+  });
+  res.write(`data: ${JSON.stringify({
+    done: true,
+    success: complete,
+    message: complete ? '' : 'The check did not finish. Its log is under Job logs on the page of the server.',
+    security: saved ? security.securityOf(saved) : null,
+  })}\n\n`);
+  res.end();
+});
+
 // POST /api/servers/:id/ssh-access - how people get into the server over
 // SSH (scripts/ssh-access.sh). { action }:
 //   check         the settings and the keys of the account the Center logs
@@ -1377,25 +1473,8 @@ app.post('/api/servers/:id/ssh-access', async (req, res) => {
     return conn;
   };
   const relogin = (as) => loginAgain(() => login(as), sendLog);
-  // readState asks the server where it stands now: the script's report, and
-  // from outside the login methods the server offers. After a refused login
-  // the question from outside is left out (outside = false): where the
-  // server refuses the account itself, it counts that question as well.
-  const readState = async (conn, as, outside = true) => {
-    const report = sshAccess.parseReport((await run(conn, `check ${user}`)).output);
-    if (!report) return null;
-    const centerKey = sshAccess.keyFingerprint(as.privateKey, as.passphrase);
-    const methods = outside ? await loginMethods(as) : null;
-    if (methods) sendLog(`[INFO] Login methods this server offers the Center: ${methods.join(', ') || 'none'}`);
-    return {
-      ...report,
-      keys: report.keys.map((key) => ({ ...key, center: key.fingerprint === centerKey })),
-      methods,
-      centerAuth: as.privateKey ? 'key' : 'password',
-      centerKey,
-      checkedAt: new Date().toISOString(),
-    };
-  };
+  // readState asks the server where it stands now.
+  const readState = (conn, as, outside = true) => readSshAccess((args) => run(conn, args), as, sendLog, outside);
   // putKey uploads one public key line and adds it to the account's keys.
   const putKey = async (conn, line) => {
     const keyPath = `/tmp/novusgate-ssh-key-${token()}.pub`;

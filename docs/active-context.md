@@ -7,6 +7,15 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-28: təhlükəsizlik icmalı səhifəsi (5-ci addım) və nftables keçidində təkrar
+- **Əvvəlcə (istifadəçinin sırası):** `firewall-engine` marşrutu rədd edilən yeni girişi təkrarlamır (`loginAgain`, hər iki marşrut üçün bir funksiya).
+- **Fərziyyə:** icmal Center-dədir (paneldə yox) — düzəldən düymələrin demək olar hamısı oradadır.
+- **Nəticə:** yeni `scripts/security-check.sh` (yalnız oxuyur, `[FACTS]`), `lib/security.js` (`parseFacts`, `assess`, `securityOf`, `CHANGED_BY`), `POST /api/servers/:id/security-check` (SSE, üç yoxlama bir girişlə), `security` siyahıda və statusda; `server.js` `readSshAccess` ssh-access marşrutundan ayrıldı; `public/index.html` — yan paneldə **Security overview**, bütün serverlərin səhifəsi, serverin səhifəsində "Security" sətri.
+- **Yol boyu:** (1) iptables mühərriki IPv6 INPUT-u süzmür — açıq IPv6 ünvanı olan server açıqdır; icmal göstərir, mühərrik dəyişdirilməyib. (2) apt siyahı faylının vaxtı `apt update` vaxtı deyil → `lists/partial`. (3) serverin gecikən status cavabı açılmış başqa səhifənin üstünə yazılırdı → `refreshStatus` yoxlayır (köhnə yarış, serverlər arasında da vardı).
+- **Yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/security-overview.md`.
+- **Açıq:** server siyahısı (`renderServerList`) server adını və ünvanını HTML kimi yazır (əvvəldən; adı istifadəçi özü verir) — düzəldilməyib; iptables rejimində IPv6; Center-də yeniləmə/yenidən başlatma düyməsi yoxdur (terminal əmri göstərilir).
+- **Sonrakı addım:** server bildirişləri (disk, yaddaş, CPU, reboot, yeniləmə; email/webhook).
+
 ### 2026-12-24: SSH giriş idarəsi Center-də (4-cü addım)
 - **Qərar (istifadəçi):** Center-də (paneldə yox): Center SSH girişini özü sınaya bilir, alınmasa dəyişiklik geri qayıdır.
 - **Nəticə:** yeni `NovusGate Center/scripts/ssh-access.sh` (`check` / `add-key` / `remove-key` / `password-off` / `confirm` / `undo` / `password-on`; yoxlama `[KEY]` sətirləri + `[STATE] password=… kbd=… pubkey=… root=… ports=… managed=… pending=…` ilə bitir); `lib/sshaccess.js` (`parseReport`, `publicKey`, `keyFingerprint`, `newKeyPair`, `generateCenterKey`, `requestProblem`); `lib/ssh.js` `loginMethods` ("none" sorğusu); `lib/run.js` `streamCommand`; `server.js` — `POST /api/servers/:id/ssh-access` (SSE), `sshAccess` siyahıda və statusda; `public/index.html` — "🔐 SSH access" sətri və pəncərəsi (hər sətirdə və sahədə "?", pəncərənin öz "?"-i), tarixçədə dəyişikliyin adı.
@@ -171,6 +180,8 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-28 | Təhlükəsizlik icmalı səhifəsi: firewall (IPv4/IPv6/boot), fail2ban, SSH, yeniləmələr — bütün serverlər | NovusGate Center: `scripts/security-check.sh`, `lib/security.js`, `server.js`, `public/index.html`, testlər, bələdçilər | istifadəçi tapşırığı (təklifin son addımı) |
+| 2026-12-28 | nftables keçidində rədd edilən giriş təkrarlanmır | NovusGate Center: `server.js` | fail2ban Center-i ban edə bilərdi |
 | 2026-12-24 | SSH giriş idarəsi Center-də: parolu bağlama (taymer + yeni girişlə təsdiq), Center-in öz açarı, hesabın açarları; rədd edilən giriş təkrarlanmır | NovusGate Center/{scripts/ssh-access.sh,lib/sshaccess.js,lib/ssh.js,lib/run.js,lib/scripts.js,server.js,public/index.html,test/ssh-access*.test.js,test/sshd.js,test/helpers.js,test/scripts.test.js}, bələdçilər, README(_AZ), CHANGELOG, docs/{security.md,runbooks/ssh-access.md} | Parolla SSH girişi botların əsas hədəfidir; dəyişiklik Center-i çöldə qoymamalıdır |
 | 2026-12-24 | Host quraşdırması: avtomatik təhlükəsizlik yeniləmələri, vaxt sinxronu, Docker log limiti — quraşdırıcıda və Center-də Server setup | NovusGate Center/{scripts/host-setup.sh,scripts/host-setup-run.sh,scripts/install.sh,scripts/uninstall.sh,lib/scripts.js,lib/hostsetup.js,server.js,public/index.html,test/host-setup*.test.js,*GUIDE*.md}, README(_AZ).md, CHANGELOG.md, docs/{deployment,security}.md, docs/runbooks/host-setup.md | Server yamaqsız, səhv saatla və limitsiz loglarla qalırdı; dockgate prinsipi: aşkarla → qur → təsdiqlə |
 | 2026-12-23 | nft standartdır; Center-də yoxlamalı keçid düyməsi, avtomatik geri qaytarma | NovusGate Center/{scripts/firewall-engine.sh,scripts/install.sh,lib/scripts.js,server.js,public/index.html,test/firewall-engine*.test.js,test/sshd.js}, README(_AZ).md, bələdçilər, docs | Qoruyucu mexanizmlər yalnız nft-də idi, standart isə iptables |

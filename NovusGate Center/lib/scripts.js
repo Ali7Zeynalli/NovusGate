@@ -179,6 +179,11 @@ const SSH_ACCESS_SCRIPT = template('ssh-access.sh')({
   CONFIRM_SECONDS: SSH_ACCESS_CONFIRM_SECONDS,
 });
 
+// The part of the security overview no other check covers: firewall,
+// fail2ban, waiting updates and reboot. It changes nothing (lib/security.js
+// reads its [FACTS] line).
+const SECURITY_CHECK_SCRIPT = template('security-check.sh')({ SHELL_HELPERS });
+
 module.exports = {
   render,
   shellQuote,
@@ -198,6 +203,7 @@ module.exports = {
   UPDATE_SCRIPT,
   DATABASE_MIGRATE_SCRIPT,
   FIREWALL_ENGINE_SCRIPT,
+  SECURITY_CHECK_SCRIPT,
   EXIT_ALREADY_NFT,
   EXIT_NOTHING_TO_CONFIRM,
   FIREWALL_CONFIRM_SECONDS,

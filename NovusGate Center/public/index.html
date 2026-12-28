@@ -799,6 +799,46 @@
     @media (max-width: 600px) {
       .host-setup-row:has(.ssh-access-value) { flex-direction: column; align-items: flex-start; }
     }
+    /* Security overview: one card per server, one line per check */
+    .overview-btn {
+      margin: 12px 12px 0;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+    }
+    .overview-btn:hover { background: var(--bg-hover); }
+    .overview-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .sec-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .sec-toolbar p { color: var(--text-muted); font-size: 0.9rem; }
+    .sec-toolbar .btn, .sec-head .btn { margin-right: 0; }
+    .sec-toolbar .btn:disabled, .sec-head .btn:disabled, .sec-fix:disabled { opacity: 0.45; cursor: not-allowed; }
+    .card[id^="sec-"] { scroll-margin-top: 90px; } /* below the sticky header */
+    .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .sec-name { font-weight: 600; overflow-wrap: anywhere; }
+    .sec-host, .sec-when { font-size: 0.8rem; color: var(--text-muted); overflow-wrap: anywhere; }
+    .sec-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sec-note { margin-top: 10px; font-size: 0.85rem; overflow-wrap: anywhere; }
+    .sec-group { margin-top: 14px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+    .sec-check { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+    .sec-check:last-child { border-bottom: none; }
+    .sec-check .badge { flex-shrink: 0; min-width: 104px; justify-content: center; text-align: center; }
+    .sec-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .sec-text span { color: var(--text-muted); }
+    .sec-fix { flex-shrink: 0; margin-right: 0; padding: 4px 12px; font-size: 0.8rem; white-space: nowrap; }
+    .sec-more { margin-top: 12px; padding: 0; border: none; background: none; color: var(--accent); font-size: 0.85rem; cursor: pointer; }
+    @media (max-width: 600px) {
+      .sec-check { flex-wrap: wrap; }
+      .sec-text { flex-basis: 100%; }
+    }
     .help-tip-panel > span { display: block; }
     .help-tip-panel > span + span { margin-top: 6px; }
     .help-tip-panel b { color: var(--accent); font-weight: 600; }
@@ -815,7 +855,8 @@
     <!-- Sidebar -->
     <aside class="sidebar">
       <div class="logo">🌐 NovusGate Center</div>
-      <div class="server-list-title">Servers</div>
+      <button type="button" class="overview-btn" id="overviewBtn" onclick="showSecurityOverview()">🛡️ Security overview</button>
+      <div class="server-list-title" style="margin-top: 8px;">Servers</div>
       <div class="server-list" id="serverList">
         <!-- Server items rendered here -->
       </div>
@@ -1565,6 +1606,7 @@
         if (!res.ok) return;
         servers = await res.json();
         renderServerList();
+        renderSecurityOverview();
       } catch (err) {
         console.error('Error loading servers:', err);
       }
@@ -1578,7 +1620,7 @@
       }
       
       list.innerHTML = servers.map(s => `
-        <div class="server-item ${selectedServer?.id === s.id ? 'active' : ''}" onclick="selectServer('${s.id}')">
+        <div class="server-item ${!securityOpen && selectedServer?.id === s.id ? 'active' : ''}" onclick="selectServer('${s.id}')">
           <div class="server-status ${s.status || 'unknown'}"></div>
           <div class="server-info">
             <div class="server-name">${s.name}</div>
@@ -1592,6 +1634,7 @@
     async function selectServer(id) {
       if (pollingInterval) clearInterval(pollingInterval);
       
+      leaveSecurityOverview();
       selectedServer = servers.find(s => s.id === id);
       renderServerList();
       document.getElementById('serverTitle').textContent = selectedServer.name;
@@ -1605,6 +1648,10 @@
     
     async function refreshStatus(silent = false) {
       if (!selectedServer) return;
+      // Another page may be opened before the answer comes: it must not be
+      // drawn over then.
+      const asked = selectedServer.id;
+      const left = () => !selectedServer || selectedServer.id !== asked;
       
       const content = document.getElementById('mainContent');
       // Save scroll position
@@ -1621,6 +1668,7 @@
       try {
         const res = await fetch(`/api/servers/${selectedServer.id}/status`);
         const status = await res.json();
+        if (left()) return false;
         
         if (!res.ok) {
           const failure = new Error(status.error);
@@ -1631,7 +1679,7 @@
         // The Server setup window starts from what the last check found.
         hostSetupState = status.hostSetup || null;
         if (!sshAccessBusy) sshAccessState = status.sshAccess || null;
-        renderServerDashboard(status);
+        renderServerDashboard(status, left);
         
         // Restore scroll and reset button
         content.scrollTop = scrollPos;
@@ -1639,6 +1687,7 @@
         if(btn) btn.textContent = '↻ Refresh';
         
       } catch (err) {
+        if (left()) return false;
         // The server shows another SSH host key than the remembered one:
         // this is shown also during the silent refresh, it must not be missed.
         // The refresh goes on (a refused server gets no password), so the
@@ -1670,7 +1719,7 @@
       }
     }
     
-    async function renderServerDashboard(status) {
+    async function renderServerDashboard(status, left) {
       // Get docker containers
       let containers = [];
       try {
@@ -1679,6 +1728,7 @@
         // Filter out invalid containers (no name or empty)
         containers = Array.isArray(data) ? data.filter(c => c && c.name) : [];
       } catch {}
+      if (left()) return;
       
       const content = document.getElementById('mainContent');
       content.innerHTML = `
@@ -1770,6 +1820,14 @@
                   <span id="sshAccessValue" style="display: flex; align-items: center; gap: 8px;">
                     <b>${sshAccessSummary(status.sshAccess)}</b>
                     <button class="btn btn-info" style="padding: 2px 10px; font-size: 0.75rem;" onclick="openSshAccess()">Open…</button>
+                  </span>
+                </div>
+                <!-- Security overview: what the last check found -->
+                <div style="border-top: 1px solid var(--border); padding-top: 10px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                  <span style="color: var(--text-muted);">🛡️ Security <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> How this server is protected, in one line: firewall, Fail2ban, SSH and updates together. The value is what the last check found.</span><span><b>Who needs it:</b> Every server that is reachable from the internet.</span><span><b>If you change it:</b> Open goes to the Security overview, which lists every point and where to fix it. Opening it changes nothing on the server.</span></span></span>
+                  <span id="securityValue" style="display: flex; align-items: center; gap: 8px;">
+                    <b>${securitySummary(status.security)}</b>
+                    <button class="btn btn-info" style="padding: 2px 10px; font-size: 0.75rem;" onclick="showSecurityOverview('${selectedServer.id}')">Open…</button>
                   </span>
                 </div>
                 <!-- SSH host key: remembered at the first connection -->
@@ -2101,6 +2159,213 @@
       }
       // The dashboard behind the window shows the new engine.
       if (switched) refreshStatus(true);
+    }
+
+    // ---- Security overview: every server on one page, from the results of
+    // the last checks (lib/security.js judges them, the page only shows).
+    let securityOpen = false;
+    // What this page knows besides the saved results: servers whose check
+    // runs, the error of the last one, and the lists that are unfolded.
+    const securityBusy = new Set();
+    const securityErrors = new Map();
+    const securityUnfolded = new Set();
+    let securityAll = false;
+    const SECURITY_LEVELS = {
+      bad: ['not protected', 'badge-danger'],
+      warn: ['attention', 'badge-warning'],
+      info: ['note', 'badge-info'],
+      ok: ['✓ fine', 'badge-success']
+    };
+    const SECURITY_FIXES = {
+      'firewall-engine': ['Switch…', () => openFirewallEngine()],
+      'host-setup': ['Fix…', () => openHostSetup()],
+      'ssh-access': ['Fix…', () => openSshAccess()],
+      'update': ['Update…', () => updateServer()],
+      'terminal': ['Terminal…', () => openTerminal()]
+    };
+
+    // securitySummary is the short value in the Resources card.
+    function securitySummary(security) {
+      if (!security) return 'not checked yet';
+      const { bad, warn } = security.counts;
+      const parts = [];
+      if (bad) parts.push(`${bad} not protected`);
+      if (warn) parts.push(`${warn} to look at`);
+      return (parts.join(', ') || '✓ nothing to fix') + (security.stale ? ' (changed since)' : '');
+    }
+
+    // showSecurityOverview opens the page; with a server id it scrolls to it.
+    function showSecurityOverview(id) {
+      if (pollingInterval) clearInterval(pollingInterval);
+      pollingInterval = null;
+      securityOpen = true;
+      selectedServer = null;
+      document.getElementById('overviewBtn').classList.add('active');
+      document.getElementById('serverTitle').innerHTML = '🛡️ Security overview <span><button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What this is for:</b> One look at how well every server is protected, without opening each window on its own.</span><span><b>What it does:</b> Check asks a server about its firewall, Fail2ban, SSH access and updates, over one login. It judges every answer and names the place that fixes it. Nothing is changed on the server.</span><span><b>Rules:</b> The page shows what the last check found, with its time; servers are asked only when you press Check. Red means no protection, yellow needs attention, blue is good to know. It covers the server itself, not the panel&#x27;s users or VPN rules.</span><span><b>How to use it:</b> Press Check all servers, then start with the red lines. Fix… opens the window or terminal of that server; afterwards check again.</span></span></span>';
+      document.getElementById('refreshBtn').style.display = 'none';
+      renderServerList();
+      renderSecurityOverview();
+      loadServers().then(() => {
+        const card = id && document.getElementById('sec-' + id);
+        if (card) card.scrollIntoView({ block: 'start' });
+      });
+    }
+
+    function leaveSecurityOverview() {
+      securityOpen = false;
+      document.getElementById('overviewBtn').classList.remove('active');
+    }
+
+    // el makes one element; text is set as text: names and messages come
+    // from the user and from servers.
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function renderSecurityOverview() {
+      if (!securityOpen) return;
+      const content = document.getElementById('mainContent');
+      const scroll = content.scrollTop;
+      const page = document.createDocumentFragment();
+      const toolbar = el('div', 'sec-toolbar');
+      toolbar.append(el('p', '', 'What the last check of each server found. A check changes nothing.'));
+      const all = el('button', 'btn btn-primary', securityAll ? 'Checking…' : 'Check all servers');
+      all.id = 'securityCheckAll';
+      all.disabled = securityAll || servers.length === 0;
+      all.onclick = checkAllSecurity;
+      toolbar.append(all);
+      page.append(toolbar);
+      if (servers.length === 0) page.append(el('div', 'card', 'No servers yet. Add one with “+ New Server”.'));
+      for (const server of servers) page.append(securityCard(server));
+      content.replaceChildren(page);
+      content.scrollTop = scroll;
+    }
+
+    function securityCard(server) {
+      const { security } = server;
+      const busy = securityBusy.has(server.id);
+      const card = el('div', 'card');
+      card.id = 'sec-' + server.id;
+      const head = el('div', 'sec-head');
+      const who = el('div');
+      who.append(el('div', 'sec-name', server.name), el('div', 'sec-host', server.host));
+      const side = el('div', 'sec-side');
+      if (security) {
+        const { bad, warn } = security.counts;
+        if (bad) side.append(el('span', 'badge badge-danger', `${bad} not protected`));
+        if (warn) side.append(el('span', 'badge badge-warning', `${warn} to look at`));
+        if (!bad && !warn) side.append(el('span', 'badge badge-success', '✓ nothing to fix'));
+      } else {
+        side.append(el('span', 'badge badge-info', 'not checked yet'));
+      }
+      const check = el('button', 'btn btn-info', busy ? 'Checking…' : 'Check');
+      check.style.padding = '6px 14px';
+      check.disabled = busy || securityAll;
+      check.onclick = () => checkSecurity(server.id);
+      side.append(check);
+      head.append(who, side);
+      card.append(head);
+
+      if (security) card.append(el('div', 'sec-when', 'Last checked: ' + new Date(security.checkedAt).toLocaleString() + (security.installed ? '' : ' · NovusGate is not installed here')));
+      const error = securityErrors.get(server.id);
+      if (error) {
+        const note = el('div', 'sec-note', 'The check failed: ' + error);
+        note.style.color = 'var(--danger)';
+        card.append(note);
+      }
+      if (!security) return card;
+      if (security.stale) {
+        const note = el('div', 'sec-note', 'This server was changed after the last check: check it again.');
+        note.style.color = 'var(--warning)';
+        card.append(note);
+      }
+      // What needs attention is always shown; what is fine unfolds.
+      const unfolded = securityUnfolded.has(server.id);
+      let group = '';
+      let list = null;
+      for (const item of security.checks) {
+        if (item.level === 'ok' && !unfolded) continue;
+        if (item.group !== group) {
+          group = item.group;
+          list = el('div');
+          card.append(el('div', 'sec-group', group), list);
+        }
+        list.append(securityLine(server, item));
+      }
+      if (security.counts.ok) {
+        const more = el('button', 'sec-more', unfolded ? 'Hide what is fine' : `Show what is fine (${security.counts.ok})`);
+        more.type = 'button';
+        more.setAttribute('aria-expanded', String(unfolded));
+        more.onclick = () => {
+          if (unfolded) securityUnfolded.delete(server.id);
+          else securityUnfolded.add(server.id);
+          renderSecurityOverview();
+        };
+        card.append(more);
+      }
+      return card;
+    }
+
+    function securityLine(server, item) {
+      const [label, style] = SECURITY_LEVELS[item.level] || SECURITY_LEVELS.info;
+      const line = el('div', 'sec-check');
+      const text = el('div', 'sec-text');
+      text.append(el('b', '', item.title + ': '), el('span', '', item.text));
+      line.append(el('span', 'badge ' + style, label), text);
+      const fix = item.level === 'ok' ? null : SECURITY_FIXES[item.fix];
+      if (fix) {
+        const button = el('button', 'btn btn-info sec-fix', fix[0]);
+        button.disabled = securityBusy.has(server.id);
+        button.onclick = () => fixSecurity(server.id, fix[1]);
+        line.append(button);
+      }
+      return line;
+    }
+
+    // fixSecurity goes to the page of the server and opens the place there
+    // that repairs the point: that place shows its own warnings and asks.
+    async function fixSecurity(id, open) {
+      await selectServer(id);
+      if (selectedServer && selectedServer.id === id) open();
+    }
+
+    // checkSecurity asks one server; its result is saved by the Center, so
+    // the list of servers is read again afterwards.
+    async function checkSecurity(id) {
+      if (securityBusy.has(id)) return;
+      securityBusy.add(id);
+      securityErrors.delete(id);
+      renderSecurityOverview();
+      try {
+        const res = await fetch(`/api/servers/${id}/security-check`, { method: 'POST' });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `Request failed (${res.status})`);
+        }
+        const events = (await res.text()).split('\n\n').filter((ev) => ev.startsWith('data: ')).map((ev) => JSON.parse(ev.slice(6)));
+        const done = events.find((ev) => ev.done);
+        if (!done || !done.success) throw new Error((done && done.message) || 'The connection ended before the check did.');
+      } catch (err) {
+        securityErrors.set(id, err.message);
+      }
+      securityBusy.delete(id);
+      await loadServers();
+    }
+
+    // checkAllSecurity asks every server, a few at a time.
+    async function checkAllSecurity() {
+      if (securityAll) return;
+      securityAll = true;
+      const waiting = servers.map((s) => s.id);
+      const worker = async () => {
+        while (waiting.length && vaultState === 'unlocked') await checkSecurity(waiting.shift());
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      securityAll = false;
+      renderSecurityOverview();
     }
 
     // ---- Server setup: automatic security updates, time sync and the
@@ -3599,6 +3864,7 @@
       closeModal('hostSetupModal');
       closeModal('sshAccessModal');
       closeModal('addServerModal');
+      leaveSecurityOverview();
       selectedServer = null;
       servers = [];
       renderServerList();

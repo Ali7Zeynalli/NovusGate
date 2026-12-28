@@ -173,6 +173,31 @@ Keçid zamanı VPN bağlantıları qalır; control plane bir dəfə yenidən ba�
 
 iptables-ə geri qayıdış Center-də yoxdur; serverdə edilir və Docker-i yenidən başladır (`docs/runbooks/p3b2-firewall-cutover.md`).
 
+### 🛡️ Security overview
+
+Bütün serverlər bir səhifədə: hər birini nə qoruyur, nə qorumur. Server siyahısının üstündəki **🛡️ Security overview** ilə və ya serverin səhifəsində **Security → Open…** ilə açılır.
+
+1. **Check all servers** (və ya bir serverdə **Check**) aşağıdakı dörd qrupu soruşur. Serverdə heç nə dəyişmir.
+2. Qırmızı sətirlərdən başlayın. **Fix…**, **Switch…**, **Update…** və ya **Terminal…** həmin serverin səhifəsində məsələni düzəldən yeri açır; həmin yer öz xəbərdarlıqlarını göstərir və dəyişməzdən əvvəl soruşur.
+3. Yenidən **Check** edin.
+
+| Qrup | Nə yoxlanılır |
+|---|---|
+| **Firewall** | IPv4 üçün və (serverin açıq ünvanı varsa) IPv6 üçün yüklənibmi; yenidən başlatmadan sonra qayıdırmı; hansı mühərrikdir. iptables mühərriki IPv6-da yalnız NovusGate-in portlarını bağlayır; nftables hər ikisini süzür. |
+| **Fail2ban** | İşləyirmi, SSH jail-i həqiqətən ban edirmi və SSH-ın dinlədiyi hər portda; yenidən başlatmadan sonra işə düşürmü. |
+| **SSH** | Parolla giriş, root girişi və Center-in özünün necə girdiyi. |
+| **Updates** | Təhlükəsizlik yeniləmələri özü qurulurmu, neçəsi gözləyir, yenidən başlatma gözləyirmi, saat düzgün saxlanılırmı. |
+
+Qırmızı (**not protected**) — qoruma yoxdur; sarı (**attention**) — nəsə edilməlidir; mavi (**note**) — bilmək yaxşıdır. Qaydasında olanlar **Show what is fine** altında yığılıb.
+
+Bilməli olduğunuz:
+
+- Səhifə sonuncu yoxlamanı və onun vaxtını göstərir, serverləri özü soruşmur. Quraşdırma, yeniləmə, silmə və ya firewall keçidindən sonra serverin dəyişdiyini yazır.
+- **SSH access** və ya **Server setup**-da edilən dəyişiklik burada dərhal görünür.
+- Gözləyən yeniləmələrdə "None" serverin sonuncu baxışda bildiyidir. Baxış bir həftə və daha əvvəl olubsa, səhifə bunu yazır.
+- Serverin özünü əhatə edir. Panelin istifadəçiləri, onların iki addımlı girişi və VPN qaydalarınız paneldədir.
+- NovusGate olmayan server də (yalnız VPN-ə qoşulmuş) yoxlanıla bilər; orada çatışmayan onun terminalında qurulur, sətir əmri göstərir.
+
 ### 🧩 Server setup
 
 Serverin aylarla baxımsız işləməsi üçün lazım olan üç şey. Yeni quraşdırma bunları özü qurur. Əvvəl quraşdırılmış serverin səhifəsində **Server setup** sətri son yoxlamanın nəticəsini (məsələn **2 of 3 set up**) və **Open…** düyməsini göstərir.
