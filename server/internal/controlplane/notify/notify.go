@@ -245,6 +245,9 @@ func (n *Notifier) Deliver(ctx context.Context, e Event) Outcome {
 		}
 		slog.Warn("notification not sent", "channel", channels[i], "kind", e.Kind, "error", err)
 	}
+	if outcome == Sent {
+		slog.Info("notification sent", "kind", e.Kind, "text", e.Text)
+	}
 	if outcome == Failed { // nobody saw it: the same event may be sent again
 		n.mu.Lock()
 		delete(n.last, key)

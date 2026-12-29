@@ -829,6 +829,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/monitoring/logs/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test line to the saved log service (admin; on or off; 502 logs_failed with the reason) */
+        post: operations["post_monitoring_logs_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monitoring/otlp/test": {
         parameters: {
             query?: never;
@@ -838,7 +855,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send the numbers once to the saved OpenTelemetry service, on or off (admin; 502 otlp_failed with the reason) */
+        /** Send the numbers once to the saved OpenTelemetry service (admin; on or off; 502 otlp_failed with the reason) */
         post: operations["post_monitoring_otlp_test"];
         delete?: never;
         options?: never;
@@ -872,7 +889,7 @@ export interface paths {
         };
         /** Monitoring modules and how the last reads went (admin) */
         get: operations["get_monitoring_settings"];
-        /** Switch the modules and the numbers of single devices (admin; 400 monitoring_token_required before a token exists, otlp_url_required, invalid_otlp_url, invalid_otlp_headers, otlp_headers_required when the service changed) */
+        /** Change the monitoring settings (admin; 400 monitoring_token_required before a token exists, otlp_url_required, invalid_otlp_url, invalid_otlp_headers, otlp_headers_required when the service changed, and the same for logs) */
         put: operations["put_monitoring_settings"];
         post?: never;
         delete?: never;
@@ -2284,6 +2301,9 @@ export interface components {
         };
         MonitoringRequest: {
             device_metrics?: boolean;
+            logs_enabled?: boolean;
+            logs_headers?: string | null;
+            logs_url?: string;
             otlp_enabled?: boolean;
             otlp_headers?: string | null;
             otlp_url?: string;
@@ -2300,6 +2320,17 @@ export interface components {
             last_refused?: string;
             /** Format: date-time */
             last_refused_at?: string | null;
+            logs_enabled: boolean;
+            logs_header_names: string[] | null;
+            logs_headers_set: boolean;
+            /** Format: date-time */
+            logs_last_failed_at?: string | null;
+            logs_last_failure?: string;
+            /** Format: date-time */
+            logs_last_sent_at?: string | null;
+            logs_lost: number;
+            logs_url: string;
+            logs_waiting: number;
             otlp_enabled: boolean;
             otlp_header_names: string[] | null;
             otlp_headers_set: boolean;
@@ -4773,6 +4804,35 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_monitoring_logs_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusMessageResponse"];
                 };
             };
             /** @description Error */

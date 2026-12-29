@@ -311,7 +311,7 @@
   },
   "monitoring": {
     "title": "Monitorinq",
-    "description": "Bu serverin rəqəmləri (şəbəkələr, cihazlar, trafik, Fail2Ban) öz monitorinq sisteminizdə, bir və ya bir neçə serverdən. Sisteminizə uyğun yolu seçin, ikisi birlikdə də işləyə bilər.",
+    "description": "Bu serverin rəqəmləri (şəbəkələr, cihazlar, trafik, Fail2Ban) və log-u öz monitorinq sisteminizdə, bir və ya bir neçə serverdən. Sisteminizin qəbul etdiyini açın: modullar bir-birindən asılı deyil.",
     "prometheus": {
       "title": "Prometheus rəqəmləri oxuyur",
       "description": "Öz Prometheus-unuz hər dəqiqə VPN-dən gəlib oxuyur, Grafana tarixçəni qrafikdə göstərir."
@@ -319,26 +319,47 @@
     "otlp": {
       "title": "Rəqəmləri göndər (OpenTelemetry)",
       "description": "Server onları hər dəqiqə OpenTelemetry qəbul edən xidmətə özü göndərir: Grafana Cloud, New Relic və ya öz kollektorunuz.",
-      "state": {
-        "off": "Bağlı",
-        "waiting": "Hələ göndərilməyib",
-        "sending": "Göndərilir",
-        "failed": "Qəbul edilmədi"
-      },
       "enabled": "Bu serverin rəqəmlərini hər dəqiqə göndər",
       "url": "Xidmətin ünvanı (HTTP üzərindən OTLP)",
-      "headers": "Xidmətin açarı olan başlıqlar",
       "urlPlaceholder": "https://otlp.example.com/v1/metrics",
-      "headersPlaceholder": "Authorization: Basic …\napi-key: …",
-      "headersStored": "Saxlanılıb ({{names}}). Qalması üçün boş buraxın.",
-      "headersRemove": "Saxlanılmış başlıqları sil",
       "hint": "Bu server orada «{{name}}» adı ilə görünür. Datadog sayğacları bu formada xəta vermədən atır: araya OpenTelemetry Collector qoyun.",
       "status": {
         "waiting": "Server proqramı başlayandan və ya bu ayarlar dəyişəndən bəri hələ heç nə göndərilməyib. Hər dəqiqə göndərilir.",
         "sending": "Son göndərilmə: {{time}}.",
         "failed": "Göndərilmədi ({{time}}): {{error}}"
       },
-      "test": "İndi göndər",
+      "test": "İndi göndər"
+    },
+    "logs": {
+      "title": "Log-u göndər (Loki)",
+      "description": "Server log sətirlərini bir neçə saniyə içində Grafana Loki-yə və ya OpenTelemetry qəbul edən başqa xidmətə özü göndərir: girişlər, dəyişikliklər, banlar, qoşulub-ayrılan cihazlar, problemlər.",
+      "enabled": "Bu serverin log-unu göndər",
+      "url": "Loki-nin və ya başqa log xidmətinin ünvanı",
+      "urlPlaceholder": "http://10.10.0.5:3100",
+      "hint": "Loki-də sətirlər {service_name=\"novusgate\"} ilə tapılır, bu server orada «{{name}}» adı ilə görünür (service_instance_id). Loki onları 3.0 versiyasından qəbul edir.",
+      "status": {
+        "waiting": "Server proqramı başlayandan və ya bu ayarlar dəyişəndən bəri hələ heç nə göndərilməyib. Yeni sətirlər bir neçə saniyəyə göndərilir.",
+        "sending": "Son göndərilmə: {{time}}.",
+        "failed": "Göndərilmədi ({{time}}): {{error}}"
+      },
+      "waiting_one": "{{count}} sətir gözləyir, xidmət yenidən qəbul edəndə göndəriləcək.",
+      "waiting_other": "{{count}} sətir gözləyir, xidmət yenidən qəbul edəndə göndəriləcək.",
+      "lost_one": "{{count}} sətir çatmayıb.",
+      "lost_other": "Ən çoxu {{count}} sətir çatmayıb.",
+      "test": "Sınaq sətri göndər",
+      "dashboardHint": "Grafana-da: Connections → Data sources bölməsində Loki-ni ünvanı ilə əlavə edin. Sonra Dashboards → New → Import, faylı seçin və səhifənin yuxarısında öz Loki-nizi."
+    },
+    "service": {
+      "state": {
+        "off": "Bağlı",
+        "waiting": "Hələ göndərilməyib",
+        "sending": "Göndərilir",
+        "failed": "Qəbul edilmədi"
+      },
+      "headers": "Xidmətin açarı olan başlıqlar",
+      "headersPlaceholder": "Authorization: Basic …\napi-key: …",
+      "headersStored": "Saxlanılıb ({{names}}). Qalması üçün boş buraxın.",
+      "headersRemove": "Saxlanılmış başlıqları sil",
       "saveFirst": "Əvvəlcə ünvanı yadda saxlayın: saxlanılmış ayarlar işlədilir."
     },
     "state": {

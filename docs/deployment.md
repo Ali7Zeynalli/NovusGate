@@ -115,8 +115,8 @@ Update-dən sonra paneldə yaradılmış drop/reject VPN qaydaları iptables rej
 
 ## Monitorinq (2026-12-29)
 - Panel → Settings → System → **Monitoring**; standart olaraq sönülüdür, env dəyişəni, yeni port və yeni konteyner yoxdur. Miqrasiya `032_monitoring.sql` yeniləmədə avtomatik tətbiq olunur.
-- Göndərən modul (OpenTelemetry, miqrasiya `033_monitoring_otlp.sql`) üçün serverdən xidmətin ünvanına çıxış olmalıdır (adətən 443).
-- Prometheus və Grafana başqa kompüterdə qurulur və VPN cihazı kimi qoşulur: `docs/runbooks/monitoring.md`.
+- Göndərən modullar (OpenTelemetry, miqrasiya `033_monitoring_otlp.sql`; log, miqrasiya `034_monitoring_logs.sql`) üçün serverdən xidmətin ünvanına çıxış olmalıdır (adətən 443, VPN-dəki Loki üçün 3100).
+- Prometheus, Loki və Grafana başqa kompüterdə qurulur və VPN cihazı kimi qoşulur: `docs/runbooks/monitoring.md`.
 
 ## Limit profilləri və saat qurşağı (P9b)
 - Boot unit-də (`novusgate-firewall.service`) `Environment=TZ=UTC` var. Center Update `setup-firewall.sh`-ı yenidən işlədir və unit yenilənir.

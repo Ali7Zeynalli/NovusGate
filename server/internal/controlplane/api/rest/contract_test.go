@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	"github.com/novusgate/novusgate/internal/controlplane/logs"
 	"github.com/novusgate/novusgate/internal/controlplane/store"
 	"github.com/novusgate/novusgate/internal/shared/models"
 	"github.com/novusgate/novusgate/internal/wireguard"
@@ -115,7 +116,7 @@ func newContractServer(t *testing.T) (*Server, *store.Store, *hostStub) {
 	})
 
 	s := &Server{store: st, router: mux.NewRouter(), managers: map[string]*wireguard.Manager{},
-		peerActivity: map[string]*PeerActivity{}}
+		peerActivity: map[string]*PeerActivity{}, logs: logs.New()}
 	s.setupRoutes()
 	adminToken = testSession(t, st, "contract-user")
 	origLimit := loginLimit

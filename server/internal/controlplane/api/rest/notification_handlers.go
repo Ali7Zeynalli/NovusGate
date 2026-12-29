@@ -360,12 +360,8 @@ func (s *Server) firewallChangeMiddleware(next http.Handler) http.Handler {
 		if rec.status < 200 || rec.status > 299 {
 			return
 		}
-		who := "API key"
-		if user, _ := sessionFrom(r); user != nil {
-			who = user.Username
-		}
 		// Every change is news: the key is unique, so none is deduplicated.
 		s.notifier.Notify(notify.Event{Kind: notify.FirewallChange, Key: strconv.FormatInt(time.Now().UnixNano(), 10),
-			Text: fmt.Sprintf("🛡️ NovusGate: firewall changed by %s — %s %s", who, r.Method, r.URL.Path)})
+			Text: fmt.Sprintf("🛡️ NovusGate: firewall changed by %s — %s %s", actor(r), r.Method, r.URL.Path)})
 	})
 }

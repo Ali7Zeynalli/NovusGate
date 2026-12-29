@@ -92,6 +92,8 @@
 - Bağlantı HTTP-dir, amma WireGuard tunelinin içindədir.
 - Cavabda açar və ünvan yoxdur. Cihaz adları yalnız admin **device_metrics**-i yandıranda verilir.
 - **Göndərmə (OpenTelemetry):** başlıqlar (xidmətin açarı) bazada möhürlüdür, API yalnız adlarını qaytarır. Xidmət (sxem və host) dəyişəndə başlıqlar yenidən istənilir: ələ keçmiş sessiya saxlanılmış açarı öz serverinə göndərə bilməz. Ünvan webhook qaydaları ilə qoşulma anında yoxlanılır (serverin özü və link-local qadağan, `http://` yalnız daxili ünvana, yönləndirmə izlənmir). Xidmətin cavabından yalnız OTLP formasındakı səbəb göstərilir, qısaldılıb və açar `[key]` ilə gizlədilib.
+- **Log-un göndərilməsi (Loki):** standart sönülü; ünvan və başlıq qaydaları yuxarıdakı kimidir (Loki-nin `text/plain` cavabı da göstərilir). Göndərilən serverin öz log-udur: içində istifadəçi və cihaz adları, girişin edildiyi IP və banlanan IP var. Göndərilməmişdən əvvəl WireGuard açarına oxşayan hər mətn `[key]` olur; sorğu sətirləri (yalnız 5xx göndərilir) göndərənin ünvanı olmadan gedir.
+- **Uğursuz girişdə ad:** bazada olmayan ad log-a `unknown` yazılır, çünki insanlar ad sahəsinə səhvən parol yazır. Paneldəki audit jurnalında cəhd edilən ad əvvəlki kimi görünür.
 - Rədd edilən oxunma paneldə səbəbi və ünvanı ilə görünür. Uğurlu oxunmalar log-a `debug` səviyyəsində yazılır (dəqiqədə bir sətir jurnalı doldurmasın), token heç vaxt yazılmır.
 
 ## VPN qaydaları iptables rejimində (2026-10-15)

@@ -95,6 +95,8 @@
 - **Request log-u (`LoggingMiddleware`):** hər sorğu üçün bir `http request` sətri yazılır: `method`, `path`, `status`, `bytes`, `duration_ms`, `remote`.
   - Query, header və body heç vaxt log-a düşmür.
   - `/health` `debug` səviyyəsində, 5xx cavablar `error` səviyyəsində yazılır.
+- **Hadisə sətirləri (2026-12-29):** `login`, `login failed`, `change` (hər dəyişiklik, audit ilə bir yerdə: `Server.audit`), `device online` / `device offline`, `fail2ban ban`, `traffic quota`, `notification sent`.
+- **Log-un surəti (2026-12-29):** `main.go` logger-i `logs.Queue.Handler` ilə bükür: `info`-dan yuxarı hər sətir yaddaşdakı növbəyə də düşür (`LOG_LEVEL`-dən asılı olmayaraq), monitorinqin log modulu onu Loki-yə göndərir. Modul sönülüdürsə, növbə boşdur. Bax: `docs/runbooks/monitoring.md`.
 - **`RecoverMiddleware`:** panic 500 (`{"error":"internal server error"}`) cavabına çevrilir və stack ilə log-a yazılır. `http.ErrAbortHandler` yenidən panic edilir.
 - **Middleware sırası:** Logging → Recover → API key → Auth. Hər biri bir dəfə işləyir; `main.go`-dakı ikiqat bükmə silindi.
 - **`http.Server.ErrorLog`** (accept xətaları, net/http panic-ləri) `slog`-a Error səviyyəsində yönləndirilir.

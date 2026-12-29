@@ -1,4 +1,4 @@
-import { Activity, Copy, Download } from 'lucide-react'
+import { Activity, Copy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -13,26 +13,19 @@ import { HelpTip } from '@/components/HelpTip'
 import { Button, Card, Input, Select } from '@/components/ui'
 import { formatDateTime } from '@/i18n'
 import {
-  type PushState,
+  logService,
+  newHeaders,
+  numbersService,
   prometheusConfig,
   pushState,
-  type ReadState,
   readState,
+  type ServiceForm,
+  serviceChanged,
 } from '@/lib/monitoring'
 import { hubAddress, isAdminInterface, networkLabel } from '@/lib/networkDisplay'
-import { ModuleStatus, MonitoringSection } from './MonitoringSection'
-
-const BADGE: Record<ReadState | PushState, 'default' | 'success' | 'warning' | 'danger'> = {
-  off: 'default',
-  waiting: 'warning',
-  reading: 'success',
-  silent: 'warning',
-  refused: 'danger',
-  failed: 'danger',
-  sending: 'success',
-}
-
-const DASHBOARD = '/grafana-novusgate.json'
+import { LogSection } from './LogSection'
+import { DashboardLink, ModuleStatus, MonitoringSection } from './MonitoringSection'
+import { ServiceHeaders, ServiceTest } from './ServiceFields'
 
 const CopyButton = ({ text }: { text: string }) => {
   const { t } = useTranslation('settings')
@@ -54,10 +47,26 @@ const CopyButton = ({ text }: { text: string }) => {
   )
 }
 
-// MonitoringCard: the server's numbers in the user's own monitoring system.
-// Prometheus comes and reads them; to an OpenTelemetry service the server
-// sends them. One form, because the modules share the switch for the numbers
-// of single devices.
+// useServiceForm holds what is typed for a module that sends; it starts with
+// what is stored.
+function useServiceForm(enabled?: boolean, url?: string) {
+  const [form, setForm] = useState<ServiceForm>({
+    enabled: false,
+    url: '',
+    headers: '',
+    removeHeaders: false,
+  })
+  const change = (c: Partial<ServiceForm>) => setForm((f) => ({ ...f, ...c }))
+  useEffect(() => {
+    if (enabled !== undefined && url !== undefined) setForm((f) => ({ ...f, enabled, url }))
+  }, [enabled, url])
+  return [form, change] as const
+}
+
+// MonitoringCard: the server's numbers and its log in the user's own
+// monitoring system. Prometheus comes and reads the numbers; to an
+// OpenTelemetry service the server sends them, and the log to Loki. One form,
+// because the first two share the switch for the numbers of single devices.
 export const MonitoringCard = () => {
   const { t } = useTranslation('settings')
   const ask = useConfirm()
@@ -66,37 +75,29 @@ export const MonitoringCard = () => {
   const save = useUpdateMonitoring()
   const newToken = useNewPrometheusToken()
   const test = useTestOTLP()
-  const [open, setOpen] = useState<{ prometheus?: boolean; otlp?: boolean }>({})
+  const [open, setOpen] = useState<{ prometheus?: boolean; otlp?: boolean; logs?: boolean }>({})
   const [on, setOn] = useState(false)
   const [devices, setDevices] = useState(false)
-  const [otlp, setOtlp] = useState(false)
-  const [url, setUrl] = useState('')
-  const [headers, setHeaders] = useState('') // write-only: the server returns the names
-  const [removeHeaders, setRemoveHeaders] = useState(false)
+  const [otlp, changeOtlp] = useServiceForm(data?.otlp_enabled, data?.otlp_url)
+  const [logs, changeLogs] = useServiceForm(data?.logs_enabled, data?.logs_url)
   const [token, setToken] = useState('') // shown once, right after it was made
   const [networkId, setNetworkId] = useState('')
   const enabled = data?.prometheus_enabled
   const deviceMetrics = data?.device_metrics
-  const otlpEnabled = data?.otlp_enabled
-  const otlpUrl = data?.otlp_url
   useEffect(() => {
     if (enabled !== undefined) setOn(enabled)
     if (deviceMetrics !== undefined) setDevices(deviceMetrics)
-    if (otlpEnabled !== undefined) setOtlp(otlpEnabled)
-    if (otlpUrl !== undefined) setUrl(otlpUrl)
-  }, [enabled, deviceMetrics, otlpEnabled, otlpUrl])
+  }, [enabled, deviceMetrics])
   if (!data) return null
 
   const reads = readState(data, Date.now())
-  const pushes = pushState(data)
-  const storedHeaders = (data.otlp_header_names ?? []).join(', ')
+  const numbers = numbersService(data)
+  const pushes = pushState(numbers)
   const dirty =
     on !== data.prometheus_enabled ||
     devices !== data.device_metrics ||
-    otlp !== data.otlp_enabled ||
-    url.trim() !== data.otlp_url ||
-    headers.trim() !== '' ||
-    removeHeaders
+    serviceChanged(otlp, numbers) ||
+    serviceChanged(logs, logService(data))
   const usable = (networks ?? []).filter((n) => hubAddress(n.cidr))
   // Prometheus needs no access to the panel: any network but the admin one is
   // the better first choice.
@@ -116,13 +117,16 @@ export const MonitoringCard = () => {
       const saved = await save.mutateAsync({
         prometheus_enabled: on,
         device_metrics: devices,
-        otlp_enabled: otlp,
-        otlp_url: url.trim(),
-        ...(removeHeaders ? { otlp_headers: '' } : headers.trim() && { otlp_headers: headers }),
+        otlp_enabled: otlp.enabled,
+        otlp_url: otlp.url.trim(),
+        otlp_headers: newHeaders(otlp),
+        logs_enabled: logs.enabled,
+        logs_url: logs.url.trim(),
+        logs_headers: newHeaders(logs),
       })
-      setUrl(saved.otlp_url) // completed by the server
-      setHeaders('')
-      setRemoveHeaders(false)
+      // The server completes the addresses.
+      changeOtlp({ url: saved.otlp_url, headers: '', removeHeaders: false })
+      changeLogs({ url: saved.logs_url, headers: '', removeHeaders: false })
     } catch {
       // the failed call shows its own message
     }
@@ -134,7 +138,7 @@ export const MonitoringCard = () => {
     makeToken().catch(() => {}) // the failed call shows its own message
   }
 
-  const toggle = (module: 'prometheus' | 'otlp') => setOpen((o) => ({ ...o, [module]: !o[module] }))
+  const toggle = (module: keyof typeof open) => setOpen((o) => ({ ...o, [module]: !o[module] }))
 
   return (
     <Card padding="lg" className="lg:col-span-2">
@@ -151,8 +155,8 @@ export const MonitoringCard = () => {
           id="monitoring-prometheus"
           title={t('monitoring.prometheus.title')}
           description={t('monitoring.prometheus.description')}
-          badge={BADGE[reads]}
-          badgeText={t(`monitoring.state.${reads}`)}
+          state={reads}
+          stateText={t(`monitoring.state.${reads}`)}
           open={!!open.prometheus}
           onToggle={() => toggle('prometheus')}
         >
@@ -172,7 +176,7 @@ export const MonitoringCard = () => {
           </div>
           {data.prometheus_enabled && (
             <>
-              <ModuleStatus bad={BADGE[reads] === 'danger'}>
+              <ModuleStatus bad={reads === 'refused' || reads === 'failed'}>
                 {reads === 'refused'
                   ? t(`monitoring.refused.${data.last_refused}`, {
                       time: formatDateTime(data.last_refused_at ?? ''),
@@ -236,14 +240,7 @@ export const MonitoringCard = () => {
                   <p className="text-gray-500 dark:text-gray-400">
                     {t('monitoring.steps.dashboardHint')}
                   </p>
-                  <a
-                    href={DASHBOARD}
-                    download="novusgate-dashboard.json"
-                    className="inline-flex items-center rounded-lg bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
-                  >
-                    <Download className="mr-1 h-4 w-4" aria-hidden="true" />
-                    {t('monitoring.dashboard')}
-                  </a>
+                  <DashboardLink file="grafana-novusgate.json" name="novusgate-dashboard.json" />
                 </li>
               </ol>
             </>
@@ -254,8 +251,8 @@ export const MonitoringCard = () => {
           id="monitoring-otlp"
           title={t('monitoring.otlp.title')}
           description={t('monitoring.otlp.description')}
-          badge={BADGE[pushes]}
-          badgeText={t(`monitoring.otlp.state.${pushes}`)}
+          state={pushes}
+          stateText={t(`monitoring.service.state.${pushes}`)}
           open={!!open.otlp}
           onToggle={() => toggle('otlp')}
         >
@@ -264,8 +261,8 @@ export const MonitoringCard = () => {
               data-help="helpSettings:monitoring.otlpEnabled"
               type="checkbox"
               id="monitoring-otlp-enabled"
-              checked={otlp}
-              onChange={(e) => setOtlp(e.target.checked)}
+              checked={otlp.enabled}
+              onChange={(e) => changeOtlp({ enabled: e.target.checked })}
               className="rounded"
             />
             <label htmlFor="monitoring-otlp-enabled" className="text-sm font-medium">
@@ -278,53 +275,16 @@ export const MonitoringCard = () => {
             help="helpSettings:monitoring.otlpUrl"
             autoComplete="off"
             placeholder={t('monitoring.otlp.urlPlaceholder')}
-            required={otlp}
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            required={otlp.enabled}
+            value={otlp.url}
+            onChange={(e) => changeOtlp({ url: e.target.value })}
           />
-          <div className="space-y-1">
-            <div className="flex items-center gap-1">
-              <label htmlFor="monitoring-otlp-headers" className="text-sm font-medium">
-                {t('monitoring.otlp.headers')}
-              </label>
-              <HelpTip k="helpSettings:monitoring.otlpHeaders" />
-            </div>
-            <textarea
-              data-help="helpSettings:monitoring.otlpHeaders"
-              id="monitoring-otlp-headers"
-              rows={3}
-              autoComplete="off"
-              spellCheck={false}
-              disabled={removeHeaders}
-              placeholder={
-                storedHeaders
-                  ? t('monitoring.otlp.headersStored', { names: storedHeaders })
-                  : t('monitoring.otlp.headersPlaceholder')
-              }
-              value={headers}
-              onChange={(e) => setHeaders(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 font-mono text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-            />
-          </div>
-          {data.otlp_headers_set && (
-            <div className="flex items-center gap-2">
-              <input
-                data-help="helpSettings:monitoring.otlpHeadersRemove"
-                type="checkbox"
-                id="monitoring-otlp-headers-remove"
-                checked={removeHeaders}
-                onChange={(e) => {
-                  setRemoveHeaders(e.target.checked)
-                  setHeaders('')
-                }}
-                className="rounded"
-              />
-              <label htmlFor="monitoring-otlp-headers-remove" className="text-sm">
-                {t('monitoring.otlp.headersRemove')}
-              </label>
-              <HelpTip k="helpSettings:monitoring.otlpHeadersRemove" />
-            </div>
-          )}
+          <ServiceHeaders
+            id="monitoring-otlp-headers"
+            form={otlp}
+            onChange={changeOtlp}
+            stored={numbers}
+          />
           <p className="text-sm text-gray-500 dark:text-gray-400">
             {t('monitoring.otlp.hint', { name: data.server_name })}
           </p>
@@ -332,28 +292,18 @@ export const MonitoringCard = () => {
             <ModuleStatus bad={pushes === 'failed'}>
               {t(`monitoring.otlp.status.${pushes}`, {
                 time: formatDateTime(
-                  (pushes === 'failed' ? data.otlp_last_failed_at : data.otlp_last_sent_at) ?? ''
+                  (pushes === 'failed' ? numbers.failedAt : numbers.sentAt) ?? ''
                 ),
-                error: data.otlp_last_failure,
+                error: numbers.failure,
               })}
             </ModuleStatus>
           )}
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              loading={test.isPending}
-              disabled={!data.otlp_url || dirty}
-              onClick={() => test.mutate()}
-            >
-              {t('monitoring.otlp.test')}
-            </Button>
-            {(!data.otlp_url || dirty) && (
-              <span className="text-sm text-gray-500 dark:text-gray-400">
-                {t('monitoring.otlp.saveFirst')}
-              </span>
-            )}
-          </div>
+          <ServiceTest
+            text={t('monitoring.otlp.test')}
+            ready={!!numbers.url && !dirty}
+            loading={test.isPending}
+            onTest={() => test.mutate()}
+          />
         </MonitoringSection>
 
         <div className="flex items-center gap-2">
@@ -370,6 +320,16 @@ export const MonitoringCard = () => {
           </label>
           <HelpTip k="helpSettings:monitoring.devices" />
         </div>
+
+        <LogSection
+          data={data}
+          form={logs}
+          onChange={changeLogs}
+          dirty={dirty}
+          open={!!open.logs}
+          onToggle={() => toggle('logs')}
+        />
+
         <Button type="submit" disabled={!dirty} loading={save.isPending}>
           {t('monitoring.save')}
         </Button>

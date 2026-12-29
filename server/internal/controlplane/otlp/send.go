@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/novusgate/novusgate/internal/controlplane/notify"
@@ -18,14 +20,25 @@ import (
 
 const (
 	contentType = "application/x-protobuf"
-	metricsPath = "/v1/metrics"
 	maxHeaders  = 10
 )
 
+// Signal is what a module sends: numbers, or lines of the log. Each has its
+// own path at the service and its own words in an error.
+type Signal struct{ path, name, unit string }
+
+var (
+	Metrics = Signal{"/v1/metrics", "metrics", "numbers"}
+	Logs    = Signal{"/v1/logs", "logs", "log lines"}
+)
+
+// String is what is sent, in words.
+func (s Signal) String() string { return s.unit }
+
 // Endpoint checks the address a user enters and completes it: most services
-// give the address without the /v1/metrics every program adds. It holds no
-// secret (those belong into the headers), so the panel can show it.
-func Endpoint(raw string) (string, error) {
+// give the address without the path every program adds. It holds no secret
+// (those belong into the headers), so the panel can show it.
+func (s Signal) Endpoint(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if err := notify.ValidateURL(raw); err != nil {
 		return "", err
@@ -34,11 +47,18 @@ func Endpoint(raw string) (string, error) {
 	if err != nil || u.RawQuery != "" || u.Fragment != "" {
 		return "", errors.New("the address must have no ? and no #; keys belong into the headers")
 	}
-	u.Path = strings.TrimRight(u.Path, "/")
-	if !strings.HasSuffix(u.Path, metricsPath) {
-		u.Path += metricsPath
+	path := strings.TrimRight(u.Path, "/")
+	for _, other := range []Signal{Metrics, Logs} { // copied from the other module
+		path = strings.TrimSuffix(path, other.path)
 	}
-	u.RawPath = ""
+	if s == Logs {
+		// Loki takes OpenTelemetry below /otlp. Its users know the address
+		// with nothing but the port, or the one for Loki's own protocol.
+		if base, ok := strings.CutSuffix(path, "/loki/api/v1/push"); ok || path == "" && u.Port() == "3100" {
+			path = base + "/otlp"
+		}
+	}
+	u.Path, u.RawPath = path+s.path, ""
 	return u.String(), nil
 }
 
@@ -116,14 +136,23 @@ func parseHeader(text string) (Header, error) {
 	return Header{name, value}, nil
 }
 
-// Exporter sends encoded numbers.
+// Refused is an answer that takes a message not at all, or not all of it.
+type Refused struct {
+	Final bool          // the same message would be refused again
+	Left  int           // what was not taken of a message that was
+	After time.Duration // how long the service asks to wait, 0 if it does not
+	text  string
+}
+
+func (r *Refused) Error() string { return r.text }
+
+// Exporter sends encoded messages.
 type Exporter struct {
 	loopback bool // tests listen on 127.0.0.1
 }
 
-// Send posts one message. There is no second try: the next minute's message
-// holds the counters' newer totals anyway.
-func (e *Exporter) Send(ctx context.Context, endpoint string, headers []Header, message []byte) error {
+// Send posts one message, once.
+func (e *Exporter) Send(ctx context.Context, s Signal, endpoint string, headers []Header, message []byte) error {
 	u, client, err := notify.Outbound(endpoint, e.loopback)
 	if err != nil {
 		return err
@@ -148,39 +177,57 @@ func (e *Exporter) Send(ctx context.Context, endpoint string, headers []Header, 
 	}
 	if err != nil {
 		why := notify.WithoutURL(err)
-		if strings.Contains(why, "malformed HTTP response") { // the greeting of a gRPC port
+		// The greeting of a gRPC port, read after the request was written or
+		// before it; Go has no words of its own for the second.
+		if strings.Contains(why, "malformed HTTP response") || strings.Contains(why, "readLoopPeekFailLocked: %!w(<nil>)") {
 			return errors.New("the address does not answer in HTTP: a collector usually takes HTTP on port 4318, 4317 is for gRPC")
 		}
 		return fmt.Errorf("not reachable: %s", why)
 	}
 	defer resp.Body.Close()
 	answer, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+	numbers, texts := map[int]uint64{}, map[int][]byte{}
 	// Only an answer in the protocol's own form is looked into; any other
-	// page behind the address is nobody's business here.
-	if !strings.HasPrefix(resp.Header.Get("Content-Type"), contentType) {
-		answer = nil
+	// page behind the address is nobody's business here. Loki 3.7 gives this
+	// form no name of its own, Loki 3.0 answers in plain text.
+	switch kind, _, _ := strings.Cut(resp.Header.Get("Content-Type"), ";"); {
+	case kind == contentType, s == Logs && kind == "application/octet-stream":
+		numbers, texts = fields(answer)
+	case s == Logs && kind == "text/plain":
+		texts[2] = answer
 	}
-	numbers, texts := fields(answer)
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return refusal(resp.StatusCode, reason(texts[2], headers)) // google.rpc.Status
+		r := s.refusal(resp.StatusCode, reason(texts[2], headers)) // google.rpc.Status
+		if after, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && after > 0 {
+			r.After = time.Duration(after) * time.Second
+		}
+		return r
 	}
 	if texts[1] != nil { // partial_success: taken, but not all of it
 		numbers, texts = fields(texts[1])
-		if n := numbers[1]; n > 0 {
-			return fmt.Errorf("%d numbers were not accepted%s", n, reason(texts[2], headers))
+		if n := int(numbers[1]); n > 0 {
+			return &Refused{Final: true, Left: n, text: fmt.Sprintf("%d %s were not accepted%s", n, s.unit, reason(texts[2], headers))}
 		}
 	}
 	return nil
 }
 
-func refusal(status int, why string) error {
+func (s Signal) refusal(status int, why string) *Refused {
 	switch status {
 	case http.StatusUnauthorized, http.StatusForbidden:
-		return fmt.Errorf("refused (%d): check the key in the headers%s", status, why)
+		return &Refused{text: fmt.Sprintf("refused (%d): check the key in the headers%s", status, why)}
 	case http.StatusNotFound, http.StatusMethodNotAllowed:
-		return fmt.Errorf("nothing takes metrics at this address (%d): check the address%s", status, why)
+		check := "check the address"
+		if s == Logs {
+			check += "; Loki takes them from version 3.0 on, at /otlp/v1/logs"
+		}
+		return &Refused{text: fmt.Sprintf("nothing takes %s at this address (%d): %s%s", s.name, status, check, why)}
 	}
-	return fmt.Errorf("answered %d %s%s", status, http.StatusText(status), why)
+	return &Refused{
+		// Another 4xx is about the message; the rest is about the moment.
+		Final: status >= 400 && status < 500 && status != http.StatusRequestTimeout && status != http.StatusTooManyRequests,
+		text:  fmt.Sprintf("answered %d %s%s", status, http.StatusText(status), why),
+	}
 }
 
 // reason is the service's own explanation, short, on one line and without

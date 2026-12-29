@@ -280,14 +280,17 @@ Ayarlar yalnız admin üçündür. Qurulma və göstəricilərin siyahısı: `do
 | Method | Path | Cavab |
 |---|---|---|
 | GET | `/monitoring/settings` | `prometheus_enabled`, `prometheus_token_set`, `prometheus_token_at`, `device_metrics`; son oxunma `last_read_at`, `last_read_from`; ondan yenidirsə, rədd edilən oxunma `last_refused_at`, `last_refused` (`not_vpn` / `token`), `refused_from` və alınmayan oxunma `last_failed_at`, `last_failure`. Oxunmalar control plane başlayandan bəridir. |
-| PUT | `/monitoring/settings` | Bütün açarları əvəz edir: `{"prometheus_enabled","device_metrics","otlp_enabled","otlp_url","otlp_headers"}`; 200 yeni ayarlar. Token yoxdursa, Prometheus-u yandırmaq 400 `monitoring_token_required`. |
+| PUT | `/monitoring/settings` | Bütün açarları əvəz edir: `{"prometheus_enabled","device_metrics","otlp_enabled","otlp_url","otlp_headers","logs_enabled","logs_url","logs_headers"}`; 200 yeni ayarlar. Token yoxdursa, Prometheus-u yandırmaq 400 `monitoring_token_required`. |
 | POST | `/monitoring/prometheus/token` | 200 `{"token":"ngm_…"}`, yalnız bir dəfə. Köhnə token dərhal işləmir. |
 | POST | `/monitoring/otlp/test` | Saxlanılmış ayarlarla bir dəfə göndərir (modul sönülü olsa da). 200 `{"status":"sent"}`; 400 `otlp_url_required`; 502 `otlp_failed` səbəblə. |
+| POST | `/monitoring/logs/test` | Log xidmətinə saxlanılmış ayarlarla sınaq sətri göndərir (modul sönülü olsa da), gözləyən sətirlərdən sonra. 200 `{"status":"sent"}`; 400 `logs_url_required`; 502 `logs_failed` səbəblə. |
 | GET | `/metrics` | Prometheus mətn formatı. Panel sessiyası və API açarı lazım deyil: `Authorization: Bearer ngm_…`. Modul sönülüdürsə 404 `monitoring_disabled`; sorğu VPN şəbəkələrindən (və ya serverin özündən) deyilsə 403; token səhvdirsə 401; rəqəmlər yığılmayıbsa 500. |
 
 - **OpenTelemetry sahələri:** `otlp_url` (sirr deyil, qaytarılır; sonuna `/v1/metrics` əlavə olunur), `otlp_headers_set` və `otlp_header_names` (saxlanılmış başlıqların yalnız adları), `otlp_last_sent_at`, ondan yenidirsə `otlp_last_failed_at` və `otlp_last_failure`, `server_name` (serverin xidmətdəki adı). `otlp_headers` yalnız PUT-dadır: hər sətirdə `Ad: qiymət` və ya xidmətin `OTEL_EXPORTER_OTLP_HEADERS` üçün verdiyi sətir (`Ad=qiymət`, boşluq `%20`, vergüllə bir neçə), cəmi ≤10; sahə yoxdursa köhnəsi qalır, boş mətn silir. Ünvan, başlıq və ya açar dəyişəndə son nəticə sıfırlanır.
 - **400 kodları:** `otlp_url_required`, `invalid_otlp_url`, `invalid_otlp_headers`, `otlp_headers_required` (xidmət dəyişib, saxlanılmış başlıqlar ora göndərilmir).
-- **Göndərilən sorğu:** dəqiqədə bir `POST`, OTLP/HTTP protobuf, gzip; `service.name=novusgate`, `service.instance.id` = hostun adı; sayğaclar cumulative.
+- **Log sahələri:** `logs_*` eyni mənadadır (`logs_url`, `logs_headers_set`, `logs_header_names`, `logs_last_sent_at`, `logs_last_failed_at`, `logs_last_failure`; PUT-da `logs_headers`), 400 kodları da: `logs_url_required`, `invalid_logs_url`, `invalid_logs_headers`, `logs_headers_required`. Əlavə: `logs_waiting` (hələ göndərilməyən sətirlər) və `logs_lost` (ən çoxu neçəsi çatmayıb, başlayandan və ya ayar dəyişəndən bəri). Ünvana `/v1/logs`, 3100 portunda və `/loki/api/v1/push`-un yerinə `/otlp/v1/logs` əlavə olunur.
+- **Göndərilən rəqəmlər:** dəqiqədə bir `POST`, OTLP/HTTP protobuf, gzip; `service.name=novusgate`, `service.instance.id` = hostun adı; sayğaclar cumulative.
+- **Göndərilən log:** yeni sətir varsa, 5 saniyədən bir `POST …/v1/logs`, eyni `service.name` və `service.instance.id`; sətrin mətni `body`-də, sahələri atributlarda, səviyyə `severity_text`-də (`INFO`, `WARN`, `ERROR`). 5xx, 401, 403, 404, 408, 429 və şəbəkə xətasında sətirlər gözləyir (`Retry-After` nəzərə alınır), başqa 4xx-də atılır.
 - Rəqəmlər 5 saniyə saxlanılır: bir neçə oxuyan hostdan bir dəfə soruşur.
 
 ## `GET /api/v1/firewall/policy-matrix` (2026-10-15)

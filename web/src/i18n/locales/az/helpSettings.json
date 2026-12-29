@@ -225,7 +225,7 @@
     "devices": {
       "what": "Hər cihazın öz adı, vəziyyəti və trafiki ilə ayrıca görünməsi.",
       "who": "VPN-i hansı cihazın nə vaxt işlətdiyini Grafana-da görmək istəyən adminlər.",
-      "effect": "Bağlı olanda serverdən yalnız şəbəkələrin cəmi çıxır. Açıq olanda Grafana-nı görən hər kəs cihazların adlarını və nə vaxt qoşulduqlarını görür. Cihazların açarları və ünvanları heç vaxt verilmir."
+      "effect": "Bağlı olanda rəqəm verən iki modul yalnız şəbəkələrin cəmini verir. Açıq olanda Grafana-nı görən hər kəs cihazların adlarını və nə vaxt qoşulduqlarını görür. Cihazların açarları və ünvanları heç vaxt verilmir. Log bundan asılı deyil: onun sətirlərində cihaz və istifadəçi adları olur."
     },
     "otlpEnabled": {
       "what": "Serverin rəqəmlərini monitorinq xidmətinə özünün göndərməsi.",
@@ -237,15 +237,25 @@
       "who": "Xidməti quran şəxs: ünvan orada OpenTelemetry və ya OTLP bölməsində yazılır.",
       "effect": "Rəqəmlər ora gedir. Ünvan https:// olmalıdır, http:// yalnız daxili ünvan üçün qəbul olunur (məsələn VPN-dəki kollektor). Serverin özü qəbul edilmir: kollektor onun üzərindədirsə, VPN ünvanını yazın. Xidmət dəyişəndə başlıqlar yenidən yazılmalıdır."
     },
-    "otlpHeaders": {
-      "what": "Xidmətin tələb etdiyi adlar və qiymətlər, hər sətirdə biri, məsələn «api-key: …». Xidmətin OTEL_EXPORTER_OTLP_HEADERS üçün göstərdiyi sətri olduğu kimi yapışdırmaq olar.",
-      "who": "Açar tələb edən xidmətin adminləri. Öz kollektorunuza çox vaxt lazım olmur.",
+    "logsEnabled": {
+      "what": "Serverin öz log sətirlərini log xidmətinə özünün göndərməsi.",
+      "who": "Bir və ya bir neçə serverdə nə baş verdiyini bir yerdə axtarmaq istəyən adminlər: kim daxil olub və ya ola bilməyib, kim nəyi dəyişib, hansı ünvan banlanıb, hansı cihaz ayrılıb.",
+      "effect": "Yeni sətirlər bir neçə saniyəyə aşağıdakı ünvana gedir, açılmazdan əvvəlkilər göndərilmir. Sətirlərdə istifadəçi və cihaz adları, həmçinin ünvanlar olur: girişin haradan edildiyi və Fail2Ban-ın nəyi banladığı. Parollar, açarlar və cihazların VPN-ə qoşulduğu ünvanlar göndərilmir. Xidmət cavab verməyəndə sətirlər yaddaşda üç günə qədər gözləyir."
+    },
+    "logsUrl": {
+      "what": "Loki-nin ünvanı, məsələn http://10.10.0.5:3100, və ya başqa xidmətin HTTP üzərindən OTLP üçün verdiyi ünvan. Yol yazılmayıbsa, əlavə olunur: Loki-nin öz portunda (3100) /otlp/v1/logs, qalanlarında /v1/logs.",
+      "who": "Loki-ni və ya xidməti quran şəxs. Loki 3.0 və ya daha yeni olmalıdır; Grafana Cloud ünvanı OpenTelemetry bölməsində göstərir.",
+      "effect": "Sətirlər ora gedir. Ünvan https:// olmalıdır, http:// yalnız daxili ünvan üçün qəbul olunur (məsələn VPN-dəki Loki). Serverin özü qəbul edilmir: Loki onun üzərindədirsə, VPN ünvanını yazın. Xidmət dəyişəndə başlıqlar yenidən yazılmalıdır."
+    },
+    "serviceHeaders": {
+      "what": "Xidmətin tələb etdiyi adlar və qiymətlər, hər sətirdə biri, məsələn «api-key: …». Xidmətin OTEL_EXPORTER_OTLP_HEADERS üçün göstərdiyi sətri olduğu kimi yapışdırmaq olar. Bir neçə müştəriyə bölünmüş Loki X-Scope-OrgID istəyir.",
+      "who": "Açar tələb edən xidmətin adminləri. Öz kollektorunuza və ya Loki-nizə çox vaxt lazım olmur.",
       "effect": "Hər göndərişdə ötürülür və şifrələnmiş saxlanılır. Panel sonra yalnız adlarını göstərir. Boş sahə saxlanılanları dəyişmir."
     },
-    "otlpHeadersRemove": {
+    "serviceHeadersRemove": {
       "what": "Yadda saxlayanda köhnə başlıqları silir.",
       "who": "Açar tələb etməyən xidmətə keçən adminlər.",
-      "effect": "Bundan sonra rəqəmlər açarsız göndərilir, açar tələb edən xidmət onları qəbul etməz."
+      "effect": "Bundan sonra bu modul açarsız göndərir, açar tələb edən xidmət qəbul etməz."
     },
     "network": {
       "what": "Prometheus kompüterinin cihaz kimi əlavə olunduğu şəbəkə.",

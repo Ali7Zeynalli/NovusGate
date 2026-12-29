@@ -1642,6 +1642,16 @@
           "device_metrics": {
             "type": "boolean"
           },
+          "logs_enabled": {
+            "type": "boolean"
+          },
+          "logs_headers": {
+            "nullable": true,
+            "type": "string"
+          },
+          "logs_url": {
+            "type": "string"
+          },
           "otlp_enabled": {
             "type": "boolean"
           },
@@ -1686,6 +1696,41 @@
             "format": "date-time",
             "nullable": true,
             "type": "string"
+          },
+          "logs_enabled": {
+            "type": "boolean"
+          },
+          "logs_header_names": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "logs_headers_set": {
+            "type": "boolean"
+          },
+          "logs_last_failed_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "logs_last_failure": {
+            "type": "string"
+          },
+          "logs_last_sent_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "logs_lost": {
+            "type": "integer"
+          },
+          "logs_url": {
+            "type": "string"
+          },
+          "logs_waiting": {
+            "type": "integer"
           },
           "otlp_enabled": {
             "type": "boolean"
@@ -1736,6 +1781,12 @@
         },
         "required": [
           "device_metrics",
+          "logs_enabled",
+          "logs_header_names",
+          "logs_headers_set",
+          "logs_lost",
+          "logs_url",
+          "logs_waiting",
           "otlp_enabled",
           "otlp_header_names",
           "otlp_headers_set",
@@ -6438,6 +6489,37 @@
         ]
       }
     },
+    "/api/v1/monitoring/logs/test": {
+      "post": {
+        "operationId": "post_monitoring_logs_test",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusMessageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send a test line to the saved log service (admin; on or off; 502 logs_failed with the reason)",
+        "tags": [
+          "monitoring"
+        ]
+      }
+    },
     "/api/v1/monitoring/otlp/test": {
       "post": {
         "operationId": "post_monitoring_otlp_test",
@@ -6463,7 +6545,7 @@
             "description": "Error"
           }
         },
-        "summary": "Send the numbers once to the saved OpenTelemetry service, on or off (admin; 502 otlp_failed with the reason)",
+        "summary": "Send the numbers once to the saved OpenTelemetry service (admin; on or off; 502 otlp_failed with the reason)",
         "tags": [
           "monitoring"
         ]
@@ -6564,7 +6646,7 @@
             "description": "Error"
           }
         },
-        "summary": "Switch the modules and the numbers of single devices (admin; 400 monitoring_token_required before a token exists, otlp_url_required, invalid_otlp_url, invalid_otlp_headers, otlp_headers_required when the service changed)",
+        "summary": "Change the monitoring settings (admin; 400 monitoring_token_required before a token exists, otlp_url_required, invalid_otlp_url, invalid_otlp_headers, otlp_headers_required when the service changed, and the same for logs)",
         "tags": [
           "monitoring"
         ]

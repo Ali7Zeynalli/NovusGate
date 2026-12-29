@@ -19,6 +19,7 @@ import (
 	"github.com/novusgate/novusgate/internal/controlplane/dnsfwd"
 	"github.com/novusgate/novusgate/internal/controlplane/firewall"
 	"github.com/novusgate/novusgate/internal/controlplane/hostadmin"
+	"github.com/novusgate/novusgate/internal/controlplane/logs"
 	"github.com/novusgate/novusgate/internal/controlplane/notify"
 	"github.com/novusgate/novusgate/internal/controlplane/quota"
 	"github.com/novusgate/novusgate/internal/controlplane/reconciler"
@@ -146,7 +147,9 @@ func runServer(cmd *cobra.Command, args []string) error {
 	if logErr != nil {
 		logger, _ = logging.New(os.Stdout, "", "")
 	}
-	slog.SetDefault(logger)
+	// The monitoring module for logs gets a copy of every line from the start.
+	lines := logs.New()
+	slog.SetDefault(slog.New(lines.Handler(logger.Handler())))
 	if logErr != nil {
 		slog.Warn(logErr.Error() + "; using LOG_FORMAT=json LOG_LEVEL=info")
 	}
@@ -200,6 +203,20 @@ func runServer(cmd *cobra.Command, args []string) error {
 	// the hub; the interface check binds each address once it is up.
 	apiServer.EnableDNS(dnsfwd.New(2 * time.Second))
 	go apiServer.SyncDNS(context.Background())
+
+	// The log goes to the monitoring service, if the panel has switched that
+	// on, until everything else has stopped.
+	apiServer.SetLogs(lines)
+	logCtx, stopLogs := context.WithCancel(context.Background())
+	logsSent := make(chan struct{})
+	go func() { apiServer.RunLogPush(logCtx); close(logsSent) }()
+	defer func() {
+		stopLogs()
+		select {
+		case <-logsSent:
+		case <-time.After(5 * time.Second):
+		}
+	}()
 
 	// WireGuard reconciler: off | shadow (default: report only) | enforce.
 	wgMode, err := reconciler.ParseMode(os.Getenv("WG_RECONCILER"))

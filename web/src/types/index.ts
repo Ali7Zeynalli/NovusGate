@@ -194,7 +194,7 @@ export type NotificationSettings = S['NotificationSettings']
 export type NotificationChannelStatus = S['ChannelStatus']
 
 // Monitoring modules: Prometheus reads /api/v1/metrics, and the server sends
-// the numbers to an OpenTelemetry service (2026-12-29).
+// the numbers to an OpenTelemetry service and its log to Loki (2026-12-29).
 export type MonitoringSettings = S['MonitoringResponse']
 export type MonitoringUpdate = S['MonitoringRequest']
 

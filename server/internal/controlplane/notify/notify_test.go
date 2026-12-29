@@ -1,10 +1,13 @@
 package notify
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -155,7 +158,19 @@ func TestNotifyIsAsynchronous(t *testing.T) {
 	}
 }
 
+// captureLog collects what the server writes into its own log.
+func captureLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var out bytes.Buffer
+	orig := slog.Default()
+	origOut, origFlags := log.Writer(), log.Flags() // slog.SetDefault changes the log package too
+	slog.SetDefault(slog.New(slog.NewTextHandler(&out, nil)))
+	t.Cleanup(func() { slog.SetDefault(orig); log.SetOutput(origOut); log.SetFlags(origFlags) })
+	return &out
+}
+
 func TestPeerWatcherReportsTransitions(t *testing.T) {
+	own := captureLog(t)
 	n, fs, _ := newNotifier(models.NotificationSettings{Enabled: true, ChatID: "42", NodeOffline: true})
 	now := time.Date(2026, 10, 15, 12, 0, 0, 0, time.UTC)
 	hs := now.Add(-30 * time.Second).Unix()
@@ -181,9 +196,28 @@ func TestPeerWatcherReportsTransitions(t *testing.T) {
 	if len(got) != 2 || !strings.Contains(got[0], "laptop-01") || !strings.Contains(got[0], "offline") || !strings.Contains(got[1], "back online") {
 		t.Fatalf("sent = %v", got)
 	}
+
+	// The log tells the same, and what was sent; the devices also when
+	// nobody is notified.
+	n.Settings = func(context.Context) (models.NotificationSettings, models.NotificationSecrets, error) {
+		return models.NotificationSettings{}, models.NotificationSecrets{}, nil
+	}
+	hs = now.Add(-6 * time.Minute).Unix()
+	w.RunOnce(ctx)
+	for line, times := range map[string]int{
+		`msg="device offline" node=laptop-01 network=branch`:                                        2,
+		`msg="device online" node=laptop-01 network=branch`:                                         1,
+		`msg="notification sent" kind=node_offline text="⚠️ NovusGate: node laptop-01 (branch) is `: 1,
+		`msg="notification sent"`: 2,
+	} {
+		if strings.Count(own.String(), line) != times {
+			t.Errorf("%s: want it %d times in\n%s", line, times, own)
+		}
+	}
 }
 
 func TestFail2BanWatcherReportsNewBansOnly(t *testing.T) {
+	own := captureLog(t)
 	n, fs, _ := newNotifier(models.NotificationSettings{Enabled: true, ChatID: "42", Fail2BanBan: true})
 	log := filepath.Join(t.TempDir(), "fail2ban.log")
 	os.WriteFile(log, []byte("2026-10-15 11:00:00,000 fail2ban.actions [1]: NOTICE [sshd] Ban 198.51.100.9\n"), 0o600)
@@ -198,6 +232,9 @@ func TestFail2BanWatcherReportsNewBansOnly(t *testing.T) {
 	got := fs.messages()
 	if len(got) != 1 || !strings.Contains(got[0], "203.0.113.7") || !strings.Contains(got[0], "sshd") {
 		t.Fatalf("sent = %v", got)
+	}
+	if s := own.String(); !strings.Contains(s, `msg="fail2ban ban" ip=203.0.113.7 jail=sshd`) || strings.Count(s, "fail2ban ban") != 1 {
+		t.Errorf("own log: %s", s)
 	}
 	// log rotation: a shorter file starts over
 	os.WriteFile(log, []byte("2026-10-15 12:05:00,000 fail2ban.actions [1]: NOTICE [recidive] Ban 192.0.2.50\n"), 0o600)
@@ -267,11 +304,15 @@ func TestDeliverUsesEveryChannelThatIsOn(t *testing.T) {
 // An event nobody got is not a repeat when it comes again.
 func TestFailedEventMayBeSentAgain(t *testing.T) {
 	ctx := context.Background()
+	own := captureLog(t)
 	n, fs, _ := newNotifier(models.NotificationSettings{Enabled: true, ChatID: "42", NodeOffline: true})
 	e := Event{Kind: NodeOffline, Key: "a", Text: "x"}
 	fs.fail(errors.New("down"))
 	if got := n.Deliver(ctx, e); got != Failed {
 		t.Fatalf("outcome = %v", got)
+	}
+	if s := own.String(); !strings.Contains(s, "notification not sent") || strings.Contains(s, "notification sent") {
+		t.Errorf("own log: %s", s)
 	}
 	fs.fail(nil)
 	if got := n.Deliver(ctx, e); got != Sent {

@@ -8,6 +8,10 @@ import (
 	"strings"
 )
 
+// Request is the message of the line every HTTP request gets. The monitoring
+// module knows the line by it and leaves it out.
+const Request = "http request"
+
 // New returns a logger writing JSON (format "" or "json") or logfmt-style
 // text ("text") at level debug, info (default), warn or error.
 func New(w io.Writer, format, level string) (*slog.Logger, error) {

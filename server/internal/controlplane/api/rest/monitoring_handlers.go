@@ -23,6 +23,7 @@ import (
 // (metrics_collect.go) on to one kind of tool. Prometheus comes and reads
 // them from metricsPath with a token of its own, from the VPN only; to an
 // OpenTelemetry service the server sends them itself (monitoring_push.go).
+// The third one sends the server's log (monitoring_logs.go).
 
 // metricsPath is public for the API key and the panel session: its handler
 // checks the module's own token.
@@ -66,7 +67,18 @@ type MonitoringResponse struct {
 	OTLPLastSentAt   *time.Time `json:"otlp_last_sent_at,omitempty"`
 	OTLPLastFailedAt *time.Time `json:"otlp_last_failed_at,omitempty"` // newer than the last sending that worked
 	OTLPLastFailure  string     `json:"otlp_last_failure,omitempty"`
-	ServerName       string     `json:"server_name"` // the server's name in the monitoring service
+
+	LogsEnabled      bool       `json:"logs_enabled"`
+	LogsURL          string     `json:"logs_url"`
+	LogsHeadersSet   bool       `json:"logs_headers_set"`
+	LogsHeaderNames  []string   `json:"logs_header_names"` // the stored headers without their values
+	LogsLastSentAt   *time.Time `json:"logs_last_sent_at,omitempty"`
+	LogsLastFailedAt *time.Time `json:"logs_last_failed_at,omitempty"` // newer than the last sending that worked
+	LogsLastFailure  string     `json:"logs_last_failure,omitempty"`
+	LogsWaiting      int        `json:"logs_waiting"` // lines that were not sent yet
+	LogsLost         int        `json:"logs_lost"`    // at most so many did not get through since the start or the last change
+
+	ServerName string `json:"server_name"` // the server's name in the monitoring service
 }
 
 // MonitoringRequest replaces the switches; the token has its own endpoint.
@@ -77,8 +89,12 @@ type MonitoringRequest struct {
 	OTLPEnabled bool   `json:"otlp_enabled"`
 	OTLPURL     string `json:"otlp_url"`
 	// OTLPHeaders: one "Name: value" per line. Missing keeps the stored
-	// ones, an empty string removes them.
+	// ones, an empty string removes them. LogsHeaders is the same.
 	OTLPHeaders *string `json:"otlp_headers,omitempty"`
+
+	LogsEnabled bool    `json:"logs_enabled"`
+	LogsURL     string  `json:"logs_url"`
+	LogsHeaders *string `json:"logs_headers,omitempty"`
 }
 
 // PrometheusTokenResponse carries a new token, once.
@@ -91,6 +107,7 @@ func (s *Server) registerMonitoringRoutes(api *mux.Router) {
 	api.HandleFunc("/monitoring/settings", s.handleUpdateMonitoring).Methods("PUT")
 	api.HandleFunc("/monitoring/prometheus/token", s.handleNewPrometheusToken).Methods("POST")
 	api.HandleFunc("/monitoring/otlp/test", s.handleTestOTLP).Methods("POST")
+	api.HandleFunc("/monitoring/logs/test", s.handleTestLogs).Methods("POST")
 	api.HandleFunc("/metrics", s.handleMetrics).Methods("GET")
 }
 
@@ -98,36 +115,37 @@ func (s *Server) monitoringResponse(m store.MonitoringSettings) MonitoringRespon
 	out := MonitoringResponse{
 		PrometheusEnabled: m.PrometheusEnabled, PrometheusTokenSet: m.PrometheusTokenHash != "",
 		PrometheusTokenAt: m.PrometheusTokenAt, DeviceMetrics: m.DeviceMetrics,
-		OTLPEnabled: m.OTLPEnabled, OTLPURL: m.OTLPURL, OTLPHeaderNames: []string{}, ServerName: serverName(),
-		OTLPHeadersSet: m.OTLPHeaders != "" || m.OTLPHeadersLost,
+		OTLPEnabled: m.OTLP.Enabled, OTLPURL: m.OTLP.URL, LogsEnabled: m.Logs.Enabled, LogsURL: m.Logs.URL,
+		ServerName: serverName(),
 	}
-	headers, _ := otlp.ParseHeaders(m.OTLPHeaders) // checked when it was stored
-	for _, h := range headers {
-		out.OTLPHeaderNames = append(out.OTLPHeaderNames, h.Name)
-	}
+	out.OTLPHeadersSet, out.OTLPHeaderNames = headerNames(m.OTLP)
+	out.LogsHeadersSet, out.LogsHeaderNames = headerNames(m.Logs)
+	out.OTLPLastSentAt, out.OTLPLastFailedAt, out.OTLPLastFailure = s.pushes.status()
+	out.LogsLastSentAt, out.LogsLastFailedAt, out.LogsLastFailure = s.logPushes.status()
+	out.LogsWaiting, out.LogsLost = s.logs.Waiting()
 	l := &s.reads
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	at := func(t time.Time) *time.Time { t = t.UTC(); return &t }
 	if !l.readAt.IsZero() {
-		out.LastReadAt, out.LastReadFrom = at(l.readAt), l.readFrom
+		out.LastReadAt, out.LastReadFrom = utc(l.readAt), l.readFrom
 	}
 	if l.refusedAt.After(l.readAt) {
-		out.LastRefusedAt, out.LastRefused, out.RefusedFrom = at(l.refusedAt), l.refusedReason, l.refusedFrom
+		out.LastRefusedAt, out.LastRefused, out.RefusedFrom = utc(l.refusedAt), l.refusedReason, l.refusedFrom
 	}
 	if l.failedAt.After(l.readAt) {
-		out.LastFailedAt, out.LastFailure = at(l.failedAt), l.failedWhy
-	}
-	p := &s.pushes
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if !p.sentAt.IsZero() {
-		out.OTLPLastSentAt = at(p.sentAt)
-	}
-	if p.failedAt.After(p.sentAt) {
-		out.OTLPLastFailedAt, out.OTLPLastFailure = at(p.failedAt), p.failedWhy
+		out.LastFailedAt, out.LastFailure = utc(l.failedAt), l.failedWhy
 	}
 	return out
+}
+
+// headerNames tells what is stored without the values.
+func headerNames(m store.MonitoringService) (set bool, names []string) {
+	names = []string{}
+	headers, _ := otlp.ParseHeaders(m.Headers) // checked when it was stored
+	for _, h := range headers {
+		names = append(names, h.Name)
+	}
+	return m.Headers != "" || m.HeadersLost, names
 }
 
 func (s *Server) handleGetMonitoring(w http.ResponseWriter, r *http.Request) {
@@ -146,13 +164,15 @@ func (s *Server) handleUpdateMonitoring(w http.ResponseWriter, r *http.Request) 
 		errorWithCode(w, http.StatusBadRequest, "invalid_request_body", "invalid request body")
 		return
 	}
+	s.monitoringMu.Lock()
+	defer s.monitoringMu.Unlock()
 	current, err := s.store.MonitoringSettings(r.Context())
 	if err != nil {
 		slog.Error("monitoring settings not read", "error", err)
 		errorResponse(w, http.StatusInternalServerError, "failed to read the monitoring settings")
 		return
 	}
-	change, bad := otlpChange(req, current)
+	change, bad := monitoringChange(req, current)
 	if bad != nil {
 		errorWithCode(w, http.StatusBadRequest, bad.code, bad.message)
 		return
@@ -167,10 +187,18 @@ func (s *Server) handleUpdateMonitoring(w http.ResponseWriter, r *http.Request) 
 		errorResponse(w, http.StatusInternalServerError, "failed to save the monitoring settings")
 		return
 	}
-	if change.OTLPEnabled != current.OTLPEnabled || change.OTLPURL != current.OTLPURL || change.OTLPHeaders != nil {
+	if serviceChanged(change.OTLP, current.OTLP) {
 		s.pushes.forget()
 	}
+	if serviceChanged(change.Logs, current.Logs) {
+		s.logPushes.forget()
+		s.logs.Keep(change.Logs.Enabled)
+	}
 	s.handleGetMonitoring(w, r)
+}
+
+func serviceChanged(c store.ServiceChange, current store.MonitoringService) bool {
+	return c.Enabled != current.Enabled || c.URL != current.URL || c.Headers != nil
 }
 
 // handleNewPrometheusToken creates the module's token or replaces it; the

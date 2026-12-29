@@ -7,13 +7,22 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-29: monitorinq, 3-cü mərhələ — log modulu (Loki)
+- **Nəticə:** `controlplane/logs` (`Queue`, slog-u köçürən `Handler`), `otlp` (`EncodeLogs`, `Signal`, `Refused`), `rest/monitoring_logs.go` (`RunLogPush`, 5 saniyədən bir), miqrasiya 034, `POST /monitoring/logs/test`; web `LogSection`, `ServiceFields` (göndərən iki modulun ortaq hissəsi), `public/grafana-novusgate-logs.json`.
+- **Nə göndərilir:** serverin öz log-u. Orada olmayan hadisələr əlavə edildi: `login`, `login failed`, `change`, `device online/offline`, `fail2ban ban`, `traffic quota`, `notification sent`. Bu sətirlər `docker logs`-da da görünür.
+- **Audit:** bütün dəyişikliklər `Server.audit`-dən keçir (panelin audit-i və log sətri); giriş haqqında handler `loginNote` ilə xəbər verir.
+- **Fərziyyələr:** növbə yaddaşdadır (4 MB, 3 gün), control plane dayananda gözləyənlər itə bilər; keçmiş sətirlər göndərilmir; sətirlərdə istifadəçi və cihaz adları, girişin və banın IP-si var; SSH və nginx log-ları daxil deyil (runbook: Grafana Alloy).
+- **Yol boyu tapılıb düzəldilən:** gRPC portu sorğudan əvvəl cavab verəndə kartda `readLoopPeekFailLocked…` yazılırdı (2-ci mərhələdən; Go-nun öz mətni, vaxtdan asılı); dashboard-da ünvan və istifadəçi zolaqları bir zolağa yığılırdı, OTLP sahələri hər sətirdə təkrar görünürdü, dar ekranda plitə başlıqları və IPv6 ünvanı kəsilirdi (indi testlə qorunur).
+- **Açıq:** iki addımlı girişin birinci sorğusu (401 `two_factor_required`) panelin audit səhifəsində uğursuz giriş kimi görünür (əvvəldən; log-a düşmür).
+- **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/monitoring.md`.
+
 ### 2026-12-29: monitorinq, 2-ci mərhələ — OpenTelemetry ilə göndərmə
 - **Nəticə:** `controlplane/otlp` (`Encode`, `Endpoint`, `ParseHeaders`, `Exporter`), `rest/monitoring_push.go` (`RunMetricsPush`, dəqiqədə bir), miqrasiya 033, `POST /monitoring/otlp/test`, `MonitoringCard` iki bölmə (`MonitoringSection`). Ünvan yoxlaması webhook ilə ortaqdır (`notify.Outbound`).
 - **Yeni paket yoxdur:** OTLP protobuf əl ilə yazılıb; test baytları rəsmi `opentelemetry-proto` kitabxanasının yazdığı ilə tutuşdurur.
 - **Dashboard:** "cavab verir" sorğusu `up` və ya təzə `novusgate_build_info`-dur (göndərəndə `up` yoxdur). Server susanda qutular son məlum rəqəmi yox, "No data" göstərir (1-ci mərhələdən qalan qüsur: "Devices online" bir gün köhnə rəqəmdə qalırdı).
 - **Fərziyyələr:** interval sabitdir (1 dəqiqə); sayğaclar cumulative (Datadog üçün araya kollektor); server hostun adı ilə görünür; ilk göndərilmə başlayandan bir dəqiqə sonradır (interfeyslər qalxana qədər "sönülü" görünməsin).
 - **Yol boyu tapılıb düzəldilən:** sınağın vaxt həddi API-nin cavab həddindən (15 s) uzun idi, səbəb görünmürdü → 12 s; sınaq zamanı brauzer bağlananda xidmətin xətası kimi qalırdı; başqa master açarla möhürlənmiş başlıqlar bütün monitorinq ayarlarını 500 edirdi → `OTLPHeadersLost`; `OTEL_EXPORTER_OTLP_HEADERS` sətrində vergüllə iki başlıq bir səhv başlığa çevrilirdi; ünvan dəyişəndə kart köhnə ünvanın nəticəsini göstərirdi → `pushLog.forget`.
-- **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/monitoring.md`. **Sonrakı mərhələ (başlanmayıb):** log modulu (Loki).
+- **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/monitoring.md`. **Sonrakı mərhələ (edildi):** log modulu, yuxarıda.
 
 ### 2026-12-29: monitorinq, 1-ci mərhələ — Prometheus modulu və Grafana dashboard
 - **Qərar (istifadəçi):** modul-modul. Mərhələlər: 1 Prometheus + Grafana; 2 göndərən modul (OpenTelemetry/OTLP); 3 log modulu (Loki).
@@ -232,6 +241,7 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-29 | Monitorinq: serverin log-unun Loki-yə göndərilməsi, girişlər və dəyişikliklər serverin log-unda, ikinci dashboard, miqrasiya 034 | server/internal/controlplane/{logs,otlp,store,api/rest,notify,quota}, cmd/control-plane, web `LogSection`, `ServiceFields`, `MonitoringCard`, `public/grafana-novusgate-logs.json`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | Monitorinq: rəqəmlərin OpenTelemetry ilə göndərilməsi, miqrasiya 033 | server/internal/controlplane/{otlp,store,api/rest,notify}, cmd/control-plane, web `MonitoringCard`, `MonitoringSection`, `public/grafana-novusgate.json`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | Monitorinq modulu: Prometheus üçün `/api/v1/metrics`, Grafana dashboard, paneldə Monitoring kartı, miqrasiya 032 | server/internal/controlplane/{metrics,store,api/rest}, web `MonitoringCard`, `lib/monitoring.ts`, `public/grafana-novusgate.json`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | WireGuard xətasında əsl səbəb: jurnaldan 10 sətir, onlardan alınmayan əmr və xətası | server/internal/wireguard/{cause,manager}.go, server/internal/controlplane/notify/health.go, web `NetworkStatus`, sənədlər | istifadəçi tapşırığı |

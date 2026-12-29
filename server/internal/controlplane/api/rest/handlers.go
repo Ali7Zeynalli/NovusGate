@@ -23,6 +23,7 @@ import (
 	"github.com/novusgate/novusgate/internal/controlplane/dnsfwd"
 	"github.com/novusgate/novusgate/internal/controlplane/firewall"
 	"github.com/novusgate/novusgate/internal/controlplane/hostadmin"
+	"github.com/novusgate/novusgate/internal/controlplane/logs"
 	"github.com/novusgate/novusgate/internal/controlplane/notify"
 	"github.com/novusgate/novusgate/internal/controlplane/reconciler"
 	"github.com/novusgate/novusgate/internal/controlplane/store"
@@ -74,6 +75,11 @@ type Server struct {
 	metrics metricsCache      // last reading for the monitoring modules
 	reads   readerLog         // how Prometheus' last reads went
 	pushes  pushLog           // how the last sendings to an OpenTelemetry service went
+
+	monitoringMu sync.Mutex  // one change of the monitoring settings at a time
+	logs         *logs.Queue // lines of the server's log for a log service
+	logPushes    pushLog     // how sending them went
+	logSend      sync.Mutex  // one message at a time: the lines arrive in their order
 }
 
 // NewServer creates a new REST API server
@@ -83,6 +89,7 @@ func NewServer(store *store.Store) *Server {
 		router:       mux.NewRouter(),
 		managers:     make(map[string]*wireguard.Manager),
 		peerActivity: make(map[string]*PeerActivity),
+		logs:         logs.New(),
 	}
 	s.setupRoutes()
 	// Initialize existing networks from DB
@@ -472,9 +479,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	noteLoginUsername(r, req.Username)
+	note := noteLogin(r)
+	note.username = req.Username[:min(len(req.Username), 64)]
 	// Validate credentials against DB
 	user, err := s.store.GetUserByUsername(r.Context(), req.Username)
+	note.known = user != nil
 	if err != nil {
 		errorResponse(w, http.StatusInternalServerError, "failed to check user")
 		return
@@ -497,6 +506,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if user.TwoFactor {
 		if strings.TrimSpace(req.Code) == "" {
 			loginLimit.succeed(key)
+			note.codeAsked = true
 			errorWithCode(w, http.StatusUnauthorized, "two_factor_required", "enter the code from your authenticator app")
 			return
 		}

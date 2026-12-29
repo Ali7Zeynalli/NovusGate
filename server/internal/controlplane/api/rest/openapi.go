@@ -164,9 +164,10 @@ var docOps = []docOp{
 	{"PUT", "/api/v1/settings/vpn", "Change the address pool (admin); devices need their config once more", "settings", VPNSettingsRequest{}, 200, VPNSettingsResponse{}, false},
 	{"POST", "/api/v1/notifications/test", "Send a test message through one saved channel, on or off", "notifications", NotificationTestRequest{}, 200, StatusMessageResponse{}, false},
 	{"GET", "/api/v1/monitoring/settings", "Monitoring modules and how the last reads went (admin)", "monitoring", nil, 200, MonitoringResponse{}, false},
-	{"PUT", "/api/v1/monitoring/settings", "Switch the modules and the numbers of single devices (admin; 400 monitoring_token_required before a token exists, otlp_url_required, invalid_otlp_url, invalid_otlp_headers, otlp_headers_required when the service changed)", "monitoring", MonitoringRequest{}, 200, MonitoringResponse{}, false},
+	{"PUT", "/api/v1/monitoring/settings", "Change the monitoring settings (admin; 400 monitoring_token_required before a token exists, otlp_url_required, invalid_otlp_url, invalid_otlp_headers, otlp_headers_required when the service changed, and the same for logs)", "monitoring", MonitoringRequest{}, 200, MonitoringResponse{}, false},
 	{"POST", "/api/v1/monitoring/prometheus/token", "Create or replace the token Prometheus reads with (admin); shown once, the old one stops working", "monitoring", nil, 200, PrometheusTokenResponse{}, false},
-	{"POST", "/api/v1/monitoring/otlp/test", "Send the numbers once to the saved OpenTelemetry service, on or off (admin; 502 otlp_failed with the reason)", "monitoring", nil, 200, StatusMessageResponse{}, false},
+	{"POST", "/api/v1/monitoring/otlp/test", "Send the numbers once to the saved OpenTelemetry service (admin; on or off; 502 otlp_failed with the reason)", "monitoring", nil, 200, StatusMessageResponse{}, false},
+	{"POST", "/api/v1/monitoring/logs/test", "Send a test line to the saved log service (admin; on or off; 502 logs_failed with the reason)", "monitoring", nil, 200, StatusMessageResponse{}, false},
 	{"GET", "/api/v1/metrics", "The server's numbers in the Prometheus text format. Needs no session and no API key but the module's token (Authorization: Bearer), from an address in the VPN; 404 monitoring_disabled while the module is off", "monitoring", nil, 200, mediaType("text/plain"), true},
 	{"GET", "/api/v1/debug/wireguard/{networkId}", "Compare DB nodes with live peers", "networks", nil, 200, DebugWireGuardResponse{}, false},
 	{"GET", "/api/v1/stats/overview", "Dashboard counters", "system", nil, 200, StatsOverviewResponse{}, false},
@@ -335,6 +336,27 @@ func (g *schemaGen) structSchema(t reflect.Type) map[string]any {
 		s["required"] = required
 	}
 	return s
+}
+
+// routeSummary is a route's documented summary, up to its first details.
+func routeSummary(method, path string) string {
+	for _, op := range docOps {
+		if op.Method == method && op.Path == path {
+			return op.Summary[:shortest(op.Summary, " (", ": ", "; ")]
+		}
+	}
+	return ""
+}
+
+// shortest is where the first of the marks stands, or the end of the text.
+func shortest(text string, marks ...string) int {
+	end := len(text)
+	for _, m := range marks {
+		if i := strings.Index(text[:end], m); i >= 0 {
+			end = i
+		}
+	}
+	return end
 }
 
 // openAPIDocument builds the OpenAPI 3.0.3 document from docOps.

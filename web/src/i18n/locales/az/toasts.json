@@ -115,5 +115,7 @@
   "monitoringSaved": "Monitorinq parametrləri yadda saxlanıldı",
   "numbersSent": "Xidmət rəqəmləri qəbul etdi",
   "numbersNotSent": "Rəqəmlər göndərilmədi",
+  "linesSent": "Xidmət sətirləri qəbul etdi",
+  "linesNotSent": "Sətirlər göndərilmədi",
   "failedToCreateToken": "Token yaradılmadı"
 }

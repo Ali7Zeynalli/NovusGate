@@ -115,5 +115,7 @@
   "monitoringSaved": "Monitoring settings saved",
   "numbersSent": "The service took the numbers",
   "numbersNotSent": "The numbers were not sent",
+  "linesSent": "The service took the lines",
+  "linesNotSent": "The lines were not sent",
   "failedToCreateToken": "Failed to create the token"
 }

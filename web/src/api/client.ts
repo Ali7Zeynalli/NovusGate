@@ -821,6 +821,10 @@ class ApiClient {
     await this.client.post('/monitoring/otlp/test')
   }
 
+  async testLogs(): Promise<void> {
+    await this.client.post('/monitoring/logs/test')
+  }
+
   async newPrometheusToken(): Promise<{ token: string }> {
     const { data } = await this.client.post<{ token: string }>('/monitoring/prometheus/token')
     return data
@@ -1092,6 +1096,16 @@ export function useTestOTLP() {
     meta: { errorTitle: 'toasts:numbersNotSent', successTitle: 'toasts:numbersSent' },
     mutationFn: () => api.testOTLP(),
     // The status line shows this sending, also when it failed.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['monitoring'] }),
+  })
+}
+
+// Sends a test line to the saved log service, after the lines that wait.
+export function useTestLogs() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: { errorTitle: 'toasts:linesNotSent', successTitle: 'toasts:linesSent' },
+    mutationFn: () => api.testLogs(),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['monitoring'] }),
   })
 }

@@ -52,5 +52,9 @@
   "invalid_otlp_url": "The address is not accepted. It must be https:// (http:// only for a private address), without a user name, ? and #, and not the server itself.",
   "invalid_otlp_headers": "The headers are not accepted. Write one per line in the form Name: value, at most 10; Content-Type and Host are set by the server.",
   "otlp_headers_required": "The service changed. Enter its headers, or remove the stored ones.",
+  "logs_url_required": "Enter the address of Loki or the log service.",
+  "invalid_logs_url": "The address of the log service is not accepted. It must be https:// (http:// only for a private address), without a user name, ? and #, and not the server itself.",
+  "invalid_logs_headers": "The headers of the log service are not accepted. Write one per line in the form Name: value, at most 10; Content-Type and Host are set by the server.",
+  "logs_headers_required": "The log service changed. Enter its headers, or remove the stored ones.",
   "monitoring_disabled": "The Prometheus module is off."
 }

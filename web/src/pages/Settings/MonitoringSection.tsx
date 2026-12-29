@@ -1,14 +1,26 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Download } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui'
+import type { PushState, ReadState } from '@/lib/monitoring'
+
+const BADGE: Record<ReadState | PushState, 'default' | 'success' | 'warning' | 'danger'> = {
+  off: 'default',
+  waiting: 'warning',
+  reading: 'success',
+  silent: 'warning',
+  refused: 'danger',
+  failed: 'danger',
+  sending: 'success',
+}
 
 // MonitoringSection: one monitoring module, closed until it is needed.
 export const MonitoringSection = ({
   id,
   title,
   description,
-  badge,
-  badgeText,
+  state,
+  stateText,
   open,
   onToggle,
   children,
@@ -16,8 +28,8 @@ export const MonitoringSection = ({
   id: string
   title: string
   description: string
-  badge: 'default' | 'success' | 'warning' | 'danger'
-  badgeText: string
+  state: ReadState | PushState
+  stateText: string
   open: boolean
   onToggle: () => void
   children: ReactNode
@@ -34,7 +46,7 @@ export const MonitoringSection = ({
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2 text-sm font-semibold">
             {title}
-            <Badge variant={badge}>{badgeText}</Badge>
+            <Badge variant={BADGE[state]}>{stateText}</Badge>
           </span>
           <span className="mt-0.5 block text-sm text-gray-500 dark:text-gray-400">
             {description}
@@ -65,3 +77,18 @@ export const ModuleStatus = ({ bad, children }: { bad: boolean; children: ReactN
     {children}
   </p>
 )
+
+// DashboardLink: a dashboard for Grafana, as a file to import there.
+export const DashboardLink = ({ file, name }: { file: string; name: string }) => {
+  const { t } = useTranslation('settings')
+  return (
+    <a
+      href={`/${file}`}
+      download={name}
+      className="inline-flex items-center rounded-lg bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+    >
+      <Download className="mr-1 h-4 w-4" aria-hidden="true" />
+      {t('monitoring.dashboard')}
+    </a>
+  )
+}

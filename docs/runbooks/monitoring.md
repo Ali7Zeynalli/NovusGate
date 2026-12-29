@@ -1,15 +1,16 @@
-# Monitorinq: Prometheus, Grafana, OpenTelemetry
+# Monitorinq: Prometheus, Grafana, OpenTelemetry, Loki
 
-Panel: **Settings → System → Monitoring**. İki modul var, ikisi də standart olaraq sönülüdür və birlikdə işləyə bilər:
+Panel: **Settings → System → Monitoring**. Üç modul var, hamısı standart olaraq sönülüdür və birlikdə işləyə bilər:
 
 | Modul | Kim başlayır | Nə vaxt |
 |---|---|---|
 | **Prometheus reads the numbers** | Prometheus VPN-dən gəlib oxuyur | öz Prometheus-unuz var |
 | **Send the numbers (OpenTelemetry)** | server dəqiqədə bir dəfə göndərir | bulud xidməti (Grafana Cloud, New Relic) və ya öz kollektorunuz; sistem VPN-ə gələ bilmir |
+| **Send the log (Loki)** | server yeni sətirləri 5 saniyədən bir göndərir | kim daxil olub, kim nəyi dəyişib, nə banlanıb: bir yerdə axtarmaq üçün |
 
-Rəqəmlər eynidir. Bir neçə NovusGate serveri bir Grafana səhifəsində görünür. Eyni server eyni Prometheus-a hər iki yolla verilməməlidir: iki ayrı server kimi sayılar.
+İlk iki modulun rəqəmləri eynidir. Bir neçə NovusGate serveri bir Grafana səhifəsində görünür. Eyni server eyni Prometheus-a hər iki yolla verilməməlidir: iki ayrı server kimi sayılar.
 
-Kod: `server/internal/controlplane/metrics/` (rəqəmlərin ümumi forması, sonrakı modullar üçün də), `api/rest/metrics_collect.go` (yığılması), `api/rest/monitoring_handlers.go` (ayarlar, token, oxunma), `api/rest/monitoring_push.go` və `controlplane/otlp/` (göndərmə), `web/public/grafana-novusgate.json` (dashboard).
+Kod: `server/internal/controlplane/metrics/` (rəqəmlərin ümumi forması, sonrakı modullar üçün də), `api/rest/metrics_collect.go` (yığılması), `api/rest/monitoring_handlers.go` (ayarlar, token, oxunma), `api/rest/monitoring_push.go` və `controlplane/otlp/` (göndərmə), `controlplane/logs/` və `api/rest/monitoring_logs.go` (log), `web/public/grafana-novusgate.json` və `grafana-novusgate-logs.json` (dashboard-lar).
 
 ## Prometheus: qurulma
 
@@ -63,7 +64,42 @@ scrape_configs:
 - **Göndərilmə alınmayanda** növbəti dəqiqə təkrar olunur. Sayğaclar yığılan olduğuna görə trafik itmir, yalnız aradakı nöqtələr boş qalır.
 - **Sönmüş server** göndərmir: Grafana səhifəsində 5 dəqiqədən sonra **Servers silent** artır, başqa server yoxdursa, qutularda **No data** yazılır; server siyahıda bir gün qalır. Mesaj üçün: `notifications.md`, kənar izləmə.
 
-## Nə verilir
+## Log (Loki): qurulma
+
+1. Loki **3.0 və ya daha yeni** olmalıdır və başqa kompüterdə (Grafana ilə bir yerdə ola bilər). Həmin kompüteri VPN-ə cihaz kimi əlavə edin.
+2. Paneldə **Send the log (Loki)** bölməsinə ünvanı yazın, məsələn `http://10.10.0.5:3100`, **Save** basın. `/otlp/v1/logs` yazılmayıbsa, əlavə olunur (köhnə `/loki/api/v1/push` ünvanı da çevrilir).
+3. **Send a test line.** Xəta varsa, səbəb orada yazılır.
+4. Grafana-da Loki-ni məlumat mənbəyi kimi əlavə edin, bölmədən yüklənən faylı Dashboards → New → Import ilə idxal edin.
+
+| Xidmət | Ünvan | Başlıq |
+|---|---|---|
+| Öz Loki | `http://<VPN ünvanı>:3100` | lazım deyil; `auth_enabled: true` olan Loki üçün `X-Scope-OrgID: <tenant>` |
+| Öz Loki başqa portda və ya https proksisi arxasında | sonunda `/otlp` ilə: `https://loki.example.com/otlp` | proksinin ayarına görə |
+| Grafana Cloud, New Relic, Dynatrace | rəqəmlərin göndərildiyi ünvan (yuxarıdakı cədvəl) | eyni; Dynatrace tokeninə `openpipeline:logs:ingest` icazəsi də lazımdır |
+| Öz OpenTelemetry Collector | `http://<VPN ünvanı>:4318` | kollektorun ayarına görə |
+
+**Nə göndərilir.** Serverin öz log-u, yəni `docker logs novusgate-control-plane` ilə görünən sətirlər. Hər sətir mətndir, sahələri ayrıca da ötürülür:
+
+| Sətir | Nə vaxt |
+|---|---|
+| `login user=… ip=…` | giriş |
+| `login failed user=… ip=… status=…` | uğursuz giriş. Bazada olmayan ad `unknown` yazılır: insanlar o sahəyə səhvən parol yazır |
+| `change what="…" user=… ip=… action=… path=…` | paneldə və ya API ilə edilən hər dəyişiklik |
+| `fail2ban ban ip=… jail=…` | Fail2Ban ünvan bağlayıb |
+| `device online` / `device offline` `node=… network=…` | cihaz qoşulub / 5 dəqiqədir səssizdir |
+| `traffic quota node=… text="…"` | trafik kvotasının 80%-i və ya hamısı |
+| `notification sent kind=… text="…"` | göndərilmiş bildiriş. Disk, yaddaş və CPU xəbərdarlıqları log-a yalnız belə düşür, yəni bildirişlər açıqdırsa |
+| qalanları | proqramın öz sətirləri: firewall, WireGuard, DNS, xətalar |
+
+**Nə göndərilmir:** panelə gələn hər sorğunun sətri (yalnız 5xx xətaları, ünvansız), `debug` sətirləri, WireGuard açarları (`[key]` yazılır), parollar, cihazların VPN-ə qoşulduğu ünvanlar. Hostun jurnalı (SSH) və nginx log-u da yox: onlar üçün serverdə Grafana Alloy qurun.
+
+- **Sətirlərdə adlar və ünvanlar var:** istifadəçi və cihaz adları, girişin edildiyi IP, banlanan IP. Loki-ni görən hər kəs onları görür.
+- **Axtarış (LogQL):** `{service_name="novusgate"} |~ "^login failed "`; bir istifadəçi: `{service_name="novusgate"} | user="admin"`; bir server: `{service_name="novusgate"} | service_instance_id="vpn1"`.
+- **Loki cavab verməyəndə** sətirlər yaddaşda gözləyir: 4 MB (təxminən 10 000 sətir), ən çoxu 3 gün; artıq gələndə ən köhnələri atılır və kartda sayılır. Xəta olandan sonra növbəti cəhd bir dəqiqə sonradır.
+- **Control plane dayananda** son sətirlər göndərilir (5 saniyəyə qədər). O anda Loki cavab vermirsə, gözləyən sətirlər itir, amma `docker logs`-da qalır.
+- Modul açılandan əvvəlki sətirlər göndərilmir. `LOG_LEVEL=warn` və ya `error` olsa da, `info` sətirləri göndərilir.
+
+## Nə verilir (rəqəmlər)
 
 | Göstərici | Mənası |
 |---|---|
@@ -87,6 +123,10 @@ scrape_configs:
 | Not accepted, `not reachable: …` və ya `no answer in time` | ünvan cavab vermir və ya hostinq serverdən çıxışı bağlayıb; `http://` yalnız daxili ünvana icazəlidir |
 | Not accepted, `the address does not answer in HTTP` | port səhvdir: kollektorda HTTP üçün 4318-dir, 4317 gRPC-dir |
 | Not accepted, `N numbers were not accepted: …` | xidmət bir hissəsini götürməyib, səbəb onun sözləridir |
+| Not accepted, `nothing takes logs at this address (404)` | Loki 3.0-dan köhnədir və ya ünvan səhvdir. Loki 3100-dən başqa portdadırsa, ünvanın sonunda `/otlp` olmalıdır |
+| Not accepted, `answered 503 …` / `answered 500 …` (`empty ring`) | Loki yenicə başlayır: sətirlər gözləyir, bir dəqiqədən sonra göndərilir |
+| Not accepted, `answered 400 …` (`entry too far behind`) | Loki eyni serverdən gələn, bir saatdan köhnə sətri götürmür: adətən serverin saatı irəli gedib geri qayıdanda. Həmin sətirlər itir, yeniləri göndərilir |
+| `N lines did not get through` | növbəyə sığmayan və ya xidmətin qəbul etmədiyi sətirlər, control plane başlayandan və ya ayar dəyişəndən bəri |
 | Not accepted, `the stored headers cannot be opened …` | baza başqa master açarla bərpa olunub: başlıqları yenidən yazın |
 | Not sent yet | control plane yenicə başlayıb: ilk göndərilmə bir dəqiqədən sonradır |
 | Nobody reads yet | Prometheus hələ gəlməyib: VPN bağlantısını və `targets` ünvanını yoxlayın. Oxunmalar yaddaşdadır, control plane yenidən başlayanda bir dəqiqə bu yazı görünür |
@@ -98,6 +138,25 @@ scrape_configs:
 Prometheus tərəfdə: `http://<prometheus>:9090/targets`.
 
 **Söndürmək:** açarı götürüb **Save**: ünvan dərhal 404 verir. Token yalnız **New token** ilə ləğv olunur.
+
+## Yoxlanılıb: log modulu (2026-12-29)
+
+Məhsul image-ləri, real WireGuard, VPN cihazı kimi ayrıca konteynerdə Loki 3.7.11, kirayəçi (tenant) tələb edən ikinci Loki, OpenTelemetry Collector contrib 0.167.0, Grafana 13.4.1:
+
+- **sətirlər serverin öz log-u ilə tutuşduruldu** (vaxt, səviyyə, sıra): Loki dayandırılıb-başladılanda 25, VPN bağlantısı 4 dəqiqə kəsiləndə 11, control plane yenidən başlayanda 53 sətir; itən və təkrarlanan yoxdur;
+- Loki qayıdandan təxminən bir dəqiqə sonra gözləyən sətirlər özü getdi;
+- control plane dayananda son `Server stopped` sətri də çatdı;
+- real hadisələr: giriş, uğursuz giriş, olmayan ad (`unknown`), cihazın yaradılması və silinməsi, `fail2ban-client` ilə real ban (13 saniyəyə), cihazın ayrılması və qayıtması;
+- Loki-dəki 195 sətirdə WireGuard açarı, parol, səhvən ad sahəsinə yazılan mətn, başlıqdakı açar və cihazın VPN-dən kənar ünvanı yoxdur; bazanın dump-ında başlıqların açarı açıq görünmür;
+- kartda aydın səbəb: səhv açar, kirayəçisiz sorğu, gRPC portu, `http`/`https` qarışıqlığı, bağlı port, olmayan cihaz, Loki olmayan xidmət;
+- başqa xidmətin ünvanı başlıqlar yenidən yazılmadan saxlanılmadı; serverin öz ünvanı rədd edildi;
+- OpenTelemetry Collector-dan keçən sətirlər Loki-yə eyni sahələrlə çatdı;
+- dəstəklənən ən köhnə versiyaya, Loki 3.0.0-a da göndəriş işləyir;
+- dashboard: bütün sorğular Loki 3.7.11 və 3.0.0-da; Grafana-da bir neçə serverlə, bir serverlə və məlumat olmayanda; 390, 1280 (menyu açıq), 1440 və 1920 px-də kəsilən başlıq və ünvan yoxdur;
+- miqrasiya 034-ün rollback-i bazanın surətində: log sütunları silindi, digər iki modulun ayarları qaldı;
+- kart: az/en, işıqlı və qaranlıq, 1280 və 390 px.
+
+**Yoxlanılmayıb:** bulud xidmətlərinin özü (Grafana Cloud, New Relic, Dynatrace, Datadog); real internet serveri; günlərlə işləmə; növbənin 4 MB həddi canlı serverdə (testdə yoxlanılıb).
 
 ## Yoxlanılıb: OpenTelemetry modulu (2026-12-29)
 

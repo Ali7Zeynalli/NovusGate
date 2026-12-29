@@ -25,7 +25,7 @@ func newMonitoringServer(t *testing.T) (*Server, contractSeed, *hostStub) {
 	ctx := context.Background()
 	reset := func() {
 		st.SetPrometheusToken(ctx, "")
-		st.SaveMonitoringSettings(ctx, store.MonitoringChange{OTLPHeaders: new(string)})
+		st.SaveMonitoringSettings(ctx, store.MonitoringChange{OTLP: store.ServiceChange{Headers: new(string)}, Logs: store.ServiceChange{Headers: new(string)}})
 	}
 	reset()
 	// The stored status is online although its interface is down.
@@ -182,7 +182,7 @@ func TestMetricsAccess(t *testing.T) {
 func TestMonitoringIsForAdmins(t *testing.T) {
 	s, st, _ := newContractServer(t)
 	operator := roleSession(t, st, "contract-mon-op", "operator")
-	for _, c := range [][3]string{{"GET", settings, ""}, {"PUT", settings, `{}`}, {"POST", "/api/v1/monitoring/prometheus/token", ""}, {"POST", "/api/v1/monitoring/otlp/test", ""}} {
+	for _, c := range [][3]string{{"GET", settings, ""}, {"PUT", settings, `{}`}, {"POST", "/api/v1/monitoring/prometheus/token", ""}, {"POST", "/api/v1/monitoring/otlp/test", ""}, {"POST", "/api/v1/monitoring/logs/test", ""}} {
 		if rec := callWith(t, s, operator, c[0], c[1], c[2]); rec.Code != http.StatusForbidden {
 			t.Errorf("operator %s %s: %d", c[0], c[1], rec.Code)
 		}
@@ -328,13 +328,16 @@ func TestMetricsPush(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
 	metricsNow = func() time.Time { return now }
-	origSend, origName := sendMetrics, serverName
-	t.Cleanup(func() { sendMetrics, serverName = origSend, origName })
+	origSend, origName := sendOTLP, serverName
+	t.Cleanup(func() { sendOTLP, serverName = origSend, origName })
 	serverName = func() string { return "vpn1" }
 	var fail error
 	sent, to, message := 0, "", ""
 	var with []otlp.Header
-	sendMetrics = func(_ context.Context, url string, h []otlp.Header, m []byte) error {
+	sendOTLP = func(_ context.Context, signal otlp.Signal, url string, h []otlp.Header, m []byte) error {
+		if signal != otlp.Metrics {
+			t.Errorf("the numbers go out as %+v", signal)
+		}
 		sent, to, with, message = sent+1, url, h, string(m)
 		return fail
 	}
@@ -393,15 +396,15 @@ func TestMetricsPush(t *testing.T) {
 	if got := show(); got.OTLPLastFailure != "" || got.OTLPLastSentAt != nil {
 		t.Errorf("a new address shows how the old one answered: %+v", got)
 	}
-	send := sendMetrics
-	sendMetrics = func(context.Context, string, []otlp.Header, []byte) error {
+	send := sendOTLP
+	sendOTLP = func(context.Context, otlp.Signal, string, []otlp.Header, []byte) error {
 		change(`{"otlp_enabled":true,"otlp_url":"https://new.example","otlp_headers":"api-key: k3"}`)
 		return fail
 	}
 	if tick(); show().OTLPLastFailure != "" {
 		t.Error("the new key shows the answer to the old one")
 	}
-	sendMetrics = send
+	sendOTLP = send
 	if tick(); show().OTLPLastFailure == "" {
 		t.Error("the next failure is not shown")
 	}
@@ -417,7 +420,7 @@ func TestMetricsPush(t *testing.T) {
 	var cut error
 	var left time.Duration
 	gone, closeBrowser := context.WithCancel(ctx)
-	sendMetrics = func(ctx context.Context, _ string, _ []otlp.Header, _ []byte) error {
+	sendOTLP = func(ctx context.Context, _ otlp.Signal, _ string, _ []otlp.Header, _ []byte) error {
 		closeBrowser()
 		until, _ := ctx.Deadline()
 		cut, left = ctx.Err(), time.Until(until)
@@ -428,19 +431,19 @@ func TestMetricsPush(t *testing.T) {
 	if cut != nil || left <= 0 || left >= 15*time.Second {
 		t.Errorf("test with a closed browser: %v, %v left", cut, left)
 	}
-	sendMetrics = func(context.Context, string, []otlp.Header, []byte) error { sent++; return nil }
+	sendOTLP = func(context.Context, otlp.Signal, string, []otlp.Header, []byte) error { sent++; return nil }
 
 	// Headers sealed with another master key: nothing is sent without them.
 	before := sent
-	if err := s.PushMetrics(ctx, store.MonitoringSettings{OTLPURL: "https://otlp.example.com", OTLPHeadersLost: true}); !errors.Is(err, errHeadersLost) || sent != before {
+	if err := s.PushMetrics(ctx, store.MonitoringSettings{OTLP: store.MonitoringService{URL: "https://otlp.example.com", HeadersLost: true}}); !errors.Is(err, errHeadersLost) || sent != before {
 		t.Errorf("sent without the headers that were lost: %v", err)
 	}
-	if got := s.monitoringResponse(store.MonitoringSettings{OTLPHeadersLost: true}); !got.OTLPHeadersSet || len(got.OTLPHeaderNames) != 0 {
+	if got := s.monitoringResponse(store.MonitoringSettings{OTLP: store.MonitoringService{HeadersLost: true}}); !got.OTLPHeadersSet || len(got.OTLPHeaderNames) != 0 {
 		t.Errorf("lost headers: %+v", got)
 	}
 
-	if _, bad := otlpChange(MonitoringRequest{OTLPURL: "https://other.example"},
-		store.MonitoringSettings{OTLPURL: "https://otlp.example.com/v1/metrics", OTLPHeadersLost: true}); bad == nil || bad.code != "otlp_headers_required" {
+	if _, bad := monitoringChange(MonitoringRequest{OTLPURL: "https://other.example"},
+		store.MonitoringSettings{OTLP: store.MonitoringService{URL: "https://otlp.example.com/v1/metrics", HeadersLost: true}}); bad == nil || bad.code != "otlp_headers_required" {
 		t.Errorf("another service gets the lost headers once they can be opened again: %+v", bad)
 	}
 

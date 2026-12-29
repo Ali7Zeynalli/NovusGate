@@ -1,7 +1,10 @@
 package quota
 
 import (
+	"bytes"
 	"context"
+	"log"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -102,6 +105,10 @@ func (h *harness) sample(at time.Duration, rx int64) {
 // Only nodes whose profile has a quota are counted; crossing 80% and 100%
 // notifies once each, and exceeding re-applies the firewall.
 func TestTrackerCountsWarnsAndBlocks(t *testing.T) {
+	var own bytes.Buffer // the server's log
+	orig, origOut, origFlags := slog.Default(), log.Writer(), log.Flags()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&own, nil)))
+	t.Cleanup(func() { slog.SetDefault(orig); log.SetOutput(origOut); log.SetFlags(origFlags) })
 	h := newHarness(t)
 	h.sample(0, 0)
 	h.sample(5*time.Minute, 8_000_000)
@@ -121,6 +128,17 @@ func TestTrackerCountsWarnsAndBlocks(t *testing.T) {
 	h.sample(5*time.Minute, 11_000_000)
 	if h.applied != 1 || len(h.notes) != 2 {
 		t.Fatal("nothing new past 100%")
+	}
+	if s := own.String(); strings.Count(s, `msg="traffic quota" node=laptop-n1 text="`) != 2 || strings.Contains(s, "NovusGate") {
+		t.Errorf("own log: %s", s)
+	}
+	own.Reset()
+	quiet := newHarness(t)
+	quiet.tracker.Notify = nil // the log tells it without notifications too
+	quiet.sample(0, 0)
+	quiet.sample(5*time.Minute, 8_000_000)
+	if s := own.String(); strings.Count(s, `msg="traffic quota"`) != 1 {
+		t.Errorf("own log without notifications: %s", s)
 	}
 }
 

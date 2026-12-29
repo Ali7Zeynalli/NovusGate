@@ -152,6 +152,7 @@
     "monitoring": {
       "settings": "{{user}} changed the monitoring settings",
       "test": "{{user}} sent the numbers to the monitoring service by hand",
+      "testLog": "{{user}} sent a test line to the log service",
       "token": "{{user}} made a new Prometheus token"
     },
     "fallback": {

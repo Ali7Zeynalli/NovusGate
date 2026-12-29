@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"runtime/debug"
 	"time"
+
+	"github.com/novusgate/novusgate/internal/shared/logging"
 )
 
 // statusRecorder captures the response status and size for the request log.
@@ -50,7 +52,7 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 		case r.URL.Path == "/health", r.URL.Path == metricsPath && rec.status < 400:
 			level = slog.LevelDebug // polled; keep it out of info logs
 		}
-		slog.Log(r.Context(), level, "http request",
+		slog.Log(r.Context(), level, logging.Request,
 			"method", r.Method, "path", r.URL.Path, "status", rec.status, "bytes", rec.bytes,
 			"duration_ms", time.Since(start).Milliseconds(), "remote", r.RemoteAddr)
 	})

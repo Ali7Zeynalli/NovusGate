@@ -311,7 +311,7 @@
   },
   "monitoring": {
     "title": "Monitoring",
-    "description": "This server's numbers (networks, devices, traffic, Fail2Ban) in your own monitoring system, from one or many servers. Choose the way your system works; both can be on.",
+    "description": "This server's numbers (networks, devices, traffic, Fail2Ban) and its log in your own monitoring system, from one or many servers. Switch on what your system can take: the modules do not depend on each other.",
     "prometheus": {
       "title": "Prometheus reads the numbers",
       "description": "Your own Prometheus comes every minute through the VPN; Grafana draws the history."
@@ -319,26 +319,47 @@
     "otlp": {
       "title": "Send the numbers (OpenTelemetry)",
       "description": "This server sends them every minute to a service that takes OpenTelemetry: Grafana Cloud, New Relic, or your own collector.",
-      "state": {
-        "off": "Off",
-        "waiting": "Not sent yet",
-        "sending": "Is sent",
-        "failed": "Not accepted"
-      },
       "enabled": "Send the numbers of this server every minute",
       "url": "Address of the service (OTLP over HTTP)",
-      "headers": "Headers with the key of the service",
       "urlPlaceholder": "https://otlp.example.com/v1/metrics",
-      "headersPlaceholder": "Authorization: Basic …\napi-key: …",
-      "headersStored": "Stored ({{names}}). Leave empty to keep them.",
-      "headersRemove": "Remove the stored headers",
       "hint": "This server appears there as \"{{name}}\". Datadog drops counters in this form without an error: put an OpenTelemetry Collector in between.",
       "status": {
         "waiting": "Nothing has been sent yet since the server software started or these settings changed. It is sent every minute.",
         "sending": "Last sent {{time}}.",
         "failed": "Not sent ({{time}}): {{error}}"
       },
-      "test": "Send now",
+      "test": "Send now"
+    },
+    "logs": {
+      "title": "Send the log (Loki)",
+      "description": "This server sends the lines of its log within seconds to Grafana Loki or another service that takes OpenTelemetry: logins, changes, bans, devices that come and go, problems.",
+      "enabled": "Send the log of this server",
+      "url": "Address of Loki or another log service",
+      "urlPlaceholder": "http://10.10.0.5:3100",
+      "hint": "In Loki the lines are found with {service_name=\"novusgate\"}; this server is \"{{name}}\" there (service_instance_id). Loki takes them from version 3.0 on.",
+      "status": {
+        "waiting": "Nothing has been sent yet since the server software started or these settings changed. New lines are sent within seconds.",
+        "sending": "Last sent {{time}}.",
+        "failed": "Not sent ({{time}}): {{error}}"
+      },
+      "waiting_one": "{{count}} line waits and is sent when the service takes it again.",
+      "waiting_other": "{{count}} lines wait and are sent when the service takes them again.",
+      "lost_one": "{{count}} line did not get through.",
+      "lost_other": "Up to {{count}} lines did not get through.",
+      "test": "Send a test line",
+      "dashboardHint": "In Grafana: Connections → Data sources → add Loki with its address. Then Dashboards → New → Import, choose the file, and your Loki at the top of the dashboard."
+    },
+    "service": {
+      "state": {
+        "off": "Off",
+        "waiting": "Not sent yet",
+        "sending": "Is sent",
+        "failed": "Not accepted"
+      },
+      "headers": "Headers with the key of the service",
+      "headersPlaceholder": "Authorization: Basic …\napi-key: …",
+      "headersStored": "Stored ({{names}}). Leave empty to keep them.",
+      "headersRemove": "Remove the stored headers",
       "saveFirst": "Save the address first: the saved settings are used."
     },
     "state": {

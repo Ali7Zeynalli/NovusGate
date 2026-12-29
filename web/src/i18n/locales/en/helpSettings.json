@@ -225,7 +225,7 @@
     "devices": {
       "what": "Whether every device appears with its own name, state and traffic.",
       "who": "Admins who want to see in Grafana which device uses the VPN and when.",
-      "effect": "When it is off, only totals of each network leave the server. When it is on, whoever sees Grafana sees the devices' names and when they were connected. Keys and addresses of devices are never given."
+      "effect": "When it is off, the two modules for numbers give only totals of each network. When it is on, whoever sees Grafana sees the devices' names and when they were connected. Keys and addresses of devices are never given. The log does not depend on it: its lines name devices and users."
     },
     "otlpEnabled": {
       "what": "Whether this server sends its numbers to a monitoring service by itself.",
@@ -237,15 +237,25 @@
       "who": "Whoever set up the service: it is shown there under OpenTelemetry or OTLP.",
       "effect": "The numbers go there. It must be https://; http:// is accepted only for a private address such as a collector in the VPN. The server itself is not accepted: use its VPN address for a collector on it. With another service the headers must be entered again."
     },
-    "otlpHeaders": {
-      "what": "The names and values the service asks for, one per line, for example \"api-key: …\". What the service shows for OTEL_EXPORTER_OTLP_HEADERS can be pasted as it is.",
-      "who": "Admins of a service that needs a key. Your own collector often needs none.",
+    "logsEnabled": {
+      "what": "Whether this server sends the lines of its log to a log service by itself.",
+      "who": "Admins who want to search in one place what happened on one or many servers: who logged in or failed to, who changed what, which address was banned, which device went offline.",
+      "effect": "New lines go to the address below within seconds, nothing from before the switch. They hold the names of users and devices, and addresses: where a login came from and what Fail2Ban banned. Passwords, keys and the addresses devices connect to the VPN from are left out. While the service does not answer, lines wait in memory for up to three days."
+    },
+    "logsUrl": {
+      "what": "The address of Loki, for example http://10.10.0.5:3100, or the one another service gives for OTLP over HTTP. The path is added when it is missing: /otlp/v1/logs on Loki's own port 3100, otherwise /v1/logs.",
+      "who": "Whoever set Loki or the service up. Loki must be version 3.0 or newer; Grafana Cloud shows the address under OpenTelemetry.",
+      "effect": "The lines go there. It must be https://; http:// is accepted only for a private address such as a Loki in the VPN. The server itself is not accepted: use its VPN address for a Loki on it. With another service the headers must be entered again."
+    },
+    "serviceHeaders": {
+      "what": "The names and values the service asks for, one per line, for example \"api-key: …\". What the service shows for OTEL_EXPORTER_OTLP_HEADERS can be pasted as it is. A Loki with several tenants wants X-Scope-OrgID.",
+      "who": "Admins of a service that needs a key. Your own collector or Loki often needs none.",
       "effect": "They are sent with every message and stored encrypted. The panel shows only their names afterwards. An empty field keeps the stored ones."
     },
-    "otlpHeadersRemove": {
+    "serviceHeadersRemove": {
       "what": "Deletes the stored headers when you save.",
       "who": "Admins who change to a service without a key.",
-      "effect": "From then on the numbers are sent without a key; a service that needs one refuses them."
+      "effect": "From then on this module sends without a key; a service that needs one refuses it."
     },
     "network": {
       "what": "The network in which the Prometheus machine is a device.",

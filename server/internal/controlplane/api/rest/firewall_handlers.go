@@ -1089,10 +1089,10 @@ func (s *Server) handleVPNFirewallCreateRule(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Create audit log
-	s.store.CreateFirewallAuditLog(r.Context(), "vpn_rule_created", map[string]interface{}{
+	s.audit(r, "vpn_rule_created", "VPN rule created", map[string]any{
 		"rule_id":   rule.ID,
 		"rule_name": rule.Name,
-	}, clientIP(r), sessionUserID(r))
+	})
 
 	// Fetch the rule with joined names
 	createdRule, _ := s.store.GetVPNFirewallRule(r.Context(), rule.ID)
@@ -1170,10 +1170,10 @@ func (s *Server) handleVPNFirewallUpdateRule(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Create audit log
-	s.store.CreateFirewallAuditLog(r.Context(), "vpn_rule_updated", map[string]interface{}{
+	s.audit(r, "vpn_rule_updated", "VPN rule changed", map[string]any{
 		"rule_id":   rule.ID,
 		"rule_name": rule.Name,
-	}, clientIP(r), sessionUserID(r))
+	})
 
 	// Fetch the rule with joined names
 	updatedRule, _ := s.store.GetVPNFirewallRule(r.Context(), rule.ID)
@@ -1211,10 +1211,10 @@ func (s *Server) handleVPNFirewallDeleteRule(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Create audit log
-	s.store.CreateFirewallAuditLog(r.Context(), "vpn_rule_deleted", map[string]interface{}{
+	s.audit(r, "vpn_rule_deleted", "VPN rule deleted", map[string]any{
 		"rule_id":   id,
 		"rule_name": existingRule.Name,
-	}, clientIP(r), sessionUserID(r))
+	})
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -1227,9 +1227,9 @@ func (s *Server) handleVPNFirewallApply(w http.ResponseWriter, r *http.Request) 
 	}
 
 	// Create audit log
-	s.store.CreateFirewallAuditLog(r.Context(), "vpn_rules_applied", map[string]interface{}{
+	s.audit(r, "vpn_rules_applied", "VPN rules applied again", map[string]any{
 		"action": "full_sync",
-	}, clientIP(r), sessionUserID(r))
+	})
 
 	jsonResponse(w, http.StatusOK, StatusMessageResponse{
 		Status:  "success",
