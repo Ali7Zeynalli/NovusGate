@@ -806,6 +806,24 @@ class ApiClient {
     await this.client.post('/notifications/test', { channel })
   }
 
+  // Monitoring modules: the switches, and the token Prometheus reads with.
+  async getMonitoring(): Promise<MonitoringSettings> {
+    const { data } = await this.client.get<MonitoringSettings>('/monitoring/settings')
+    return data
+  }
+
+  async updateMonitoring(
+    req: Pick<MonitoringSettings, 'prometheus_enabled' | 'device_metrics'>
+  ): Promise<MonitoringSettings> {
+    const { data } = await this.client.put<MonitoringSettings>('/monitoring/settings', req)
+    return data
+  }
+
+  async newPrometheusToken(): Promise<{ token: string }> {
+    const { data } = await this.client.post<{ token: string }>('/monitoring/prometheus/token')
+    return data
+  }
+
   async getNotificationStatus(): Promise<NotificationChannelStatus[]> {
     const { data } = await this.client.get<NotificationChannelStatus[]>('/notifications/status')
     return data
@@ -912,6 +930,7 @@ import type {
   BackupInfo,
   HostNetwork,
   HostSystem,
+  MonitoringSettings,
   NotificationChannelStatus,
   NotificationSettings,
   ServiceStatus,
@@ -1039,6 +1058,37 @@ export function useTestNotification(heartbeat = false) {
     mutationFn: (channel: NotificationChannel) => api.testNotification(channel),
     // The status line shows this delivery, also when it failed.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['notifications', 'status'] }),
+  })
+}
+
+// How Prometheus' last reads went is part of it; asked again while open.
+export function useMonitoring() {
+  return useQuery({
+    queryKey: ['monitoring'],
+    queryFn: () => api.getMonitoring(),
+    refetchInterval: 15 * 1000,
+  })
+}
+
+export function useUpdateMonitoring() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: {
+      errorTitle: 'toasts:failedToSaveMonitoring',
+      successTitle: 'toasts:monitoringSaved',
+    },
+    mutationFn: (req: Pick<MonitoringSettings, 'prometheus_enabled' | 'device_metrics'>) =>
+      api.updateMonitoring(req),
+    onSuccess: (data) => queryClient.setQueryData(['monitoring'], data),
+  })
+}
+
+export function useNewPrometheusToken() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: { errorTitle: 'toasts:failedToCreateToken' },
+    mutationFn: () => api.newPrometheusToken(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['monitoring'] }),
   })
 }
 

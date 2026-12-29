@@ -149,6 +149,10 @@
       "settings": "{{user}} changed the notification settings",
       "test": "{{user}} sent a test notification"
     },
+    "monitoring": {
+      "settings": "{{user}} changed the monitoring settings",
+      "token": "{{user}} made a new Prometheus token"
+    },
     "fallback": {
       "http": "{{user}} {{method}} {{path}}",
       "action": "{{user}}: {{action}}"

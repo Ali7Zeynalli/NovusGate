@@ -71,6 +71,8 @@ type Server struct {
 	dns     *dnsfwd.Forwarder // nil: configs name the DNS servers directly (P3)
 	dnsErrs sync.Map          // listen address -> last bind error ("" served)
 	dnsSync sync.Mutex        // one SyncDNS at a time
+	metrics metricsCache      // last reading for the monitoring modules
+	reads   readerLog         // how Prometheus' last reads went
 }
 
 // NewServer creates a new REST API server
@@ -289,6 +291,7 @@ func (s *Server) setupRoutes() {
 	api.HandleFunc("/nodes/{id}/traffic", s.handleNodeTraffic).Methods("GET")
 	s.registerBackupRoutes(api)
 	s.registerNotificationRoutes(api)
+	s.registerMonitoringRoutes(api)
 	s.registerAuditRoutes(api)
 	s.registerGroupRoutes(api)
 	s.registerLimitRoutes(api)
@@ -1571,14 +1574,18 @@ func runHostCommand(name string, args ...string) (string, error) {
 
 // Fail2Ban Status
 func (s *Server) handleFail2BanStatus(w http.ResponseWriter, r *http.Request) {
+	jsonResponse(w, http.StatusOK, fail2BanStatus())
+}
+
+// fail2BanStatus asks Fail2Ban on the host for its jails.
+func fail2BanStatus() Fail2BanStatusResponse {
 	result := Fail2BanStatusResponse{Jails: []Fail2BanJail{}}
 
 	// Check if fail2ban is installed (try host command)
 	_, err := execHostCommand("fail2ban-client", "--version")
 	if err != nil {
 		result.Error = "fail2ban not installed on host"
-		jsonResponse(w, http.StatusOK, result)
-		return
+		return result
 	}
 	result.Installed = true
 
@@ -1586,8 +1593,7 @@ func (s *Server) handleFail2BanStatus(w http.ResponseWriter, r *http.Request) {
 	statusOut, err := execHostCommand("fail2ban-client", "status")
 	if err != nil {
 		result.Error = "fail2ban service not responding"
-		jsonResponse(w, http.StatusOK, result)
-		return
+		return result
 	}
 	result.Running = true
 
@@ -1672,8 +1678,7 @@ func (s *Server) handleFail2BanStatus(w http.ResponseWriter, r *http.Request) {
 		jailDetails = append(jailDetails, jailInfo)
 	}
 	result.Jails = jailDetails
-
-	jsonResponse(w, http.StatusOK, result)
+	return result
 }
 
 // Fail2Ban Logs

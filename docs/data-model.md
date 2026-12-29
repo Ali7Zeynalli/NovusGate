@@ -73,6 +73,19 @@ Bildiriş ayarları. Cədvəldə tək sətir var (`id = 1`, `CHECK`).
 - **031 (2026-12-28)** `web_down` hadisəsini əlavə edir (default `true`).
 - Rollback: `migrations_rollback/031_web_down.down.sql`, `migrations_rollback/030_wireguard_down.down.sql`, `migrations_rollback/029_heartbeat.down.sql` (ünvan itir), `migrations_rollback/028_notification_channels.down.sql` (email və webhook sirləri itir, Telegram qalır), `migrations_rollback/011_notification_settings.down.sql`.
 
+## `monitoring_settings` (032, 2026-12-29)
+Monitorinq modulları. Cədvəldə tək sətir var (`id = 1`, `CHECK`); sətir yoxdursa hər şey sönülüdür.
+
+| Sütun | Tip | Qeyd |
+|---|---|---|
+| `prometheus_enabled` | BOOLEAN | default `false` |
+| `prometheus_token_hash` | TEXT | tokenin SHA-256-sı, `''` token yoxdur; tokenin özü saxlanılmır |
+| `prometheus_token_at` | TIMESTAMPTZ NULL | token nə vaxt yaradılıb |
+| `device_metrics` | BOOLEAN | default `false`; cihaz üzrə rəqəmlər, adları ilə |
+| `updated_at` | TIMESTAMPTZ | |
+
+- Rollback: `migrations_rollback/032_monitoring.down.sql` ayarları və tokeni silir, boş cədvəl qalır (köhnə versiya ondan istifadə etmir).
+
 ## `fw_history` (012, P3c)
 Firewall dəyişiklik tarixçəsi. Hər tətbiq olunmuş dəyişiklikdən sonrakı engine vəziyyəti bir sətirdə saxlanılır.
 

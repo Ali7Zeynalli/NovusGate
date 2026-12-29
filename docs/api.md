@@ -274,6 +274,18 @@ Hamısı yalnız admin üçündür.
   - `wireguard_down` (şəbəkənin interfeysi işləmir; 2026-12-28), `web_down` (veb panel cavab vermir; 2026-12-28), `disk_full`, `memory_high`, `cpu_high`, `reboot_required`, `security_updates`: serverin özü; şərtlər və təkrar qaydası `docs/runbooks/notifications.md`-də.
 - Eyni hadisə (eyni node, jail+IP) 30 dəqiqə ərzində bir dəfə göndərilir. Firewall dəyişikliklərinin hər biri ayrıca göndərilir.
 
+## Monitorinq — `/api/v1/monitoring`, `/api/v1/metrics` (2026-12-29)
+Ayarlar yalnız admin üçündür. Qurulma və göstəricilərin siyahısı: `docs/runbooks/monitoring.md`.
+
+| Method | Path | Cavab |
+|---|---|---|
+| GET | `/monitoring/settings` | `prometheus_enabled`, `prometheus_token_set`, `prometheus_token_at`, `device_metrics`; son oxunma `last_read_at`, `last_read_from`; ondan yenidirsə, rədd edilən oxunma `last_refused_at`, `last_refused` (`not_vpn` / `token`), `refused_from` və alınmayan oxunma `last_failed_at`, `last_failure`. Oxunmalar control plane başlayandan bəridir. |
+| PUT | `/monitoring/settings` | Body `{"prometheus_enabled","device_metrics"}`; 200 yeni ayarlar. Token yoxdursa, yandırmaq 400 `monitoring_token_required`. |
+| POST | `/monitoring/prometheus/token` | 200 `{"token":"ngm_…"}`, yalnız bir dəfə. Köhnə token dərhal işləmir. |
+| GET | `/metrics` | Prometheus mətn formatı. Panel sessiyası və API açarı lazım deyil: `Authorization: Bearer ngm_…`. Modul sönülüdürsə 404 `monitoring_disabled`; sorğu VPN şəbəkələrindən (və ya serverin özündən) deyilsə 403; token səhvdirsə 401; rəqəmlər yığılmayıbsa 500. |
+
+- Rəqəmlər 5 saniyə saxlanılır: bir neçə oxuyan hostdan bir dəfə soruşur.
+
 ## `GET /api/v1/firewall/policy-matrix` (2026-10-15)
 Şəbəkə×şəbəkə siyasət matrisi; bütün firewall rejimlərində işləyir.
 - **Cavab:**

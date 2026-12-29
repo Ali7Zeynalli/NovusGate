@@ -110,5 +110,8 @@
   "twoFactorReset": "İstifadəçi üçün iki addımlı giriş söndürüldü",
   "failedToResetTwoFactor": "İki addımlı girişi söndürmək alınmadı",
   "securitySaved": "Giriş təhlükəsizliyi saxlanıldı",
-  "failedToSaveSecurity": "Giriş təhlükəsizliyini saxlamaq alınmadı"
+  "failedToSaveSecurity": "Giriş təhlükəsizliyini saxlamaq alınmadı",
+  "failedToSaveMonitoring": "Monitorinq parametrləri yadda saxlanmadı",
+  "monitoringSaved": "Monitorinq parametrləri yadda saxlanıldı",
+  "failedToCreateToken": "Token yaradılmadı"
 }

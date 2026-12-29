@@ -86,6 +86,13 @@
 - **WireGuard xətalarında açar:** `wg` qəbul etmədiyi açarı və ya sətri olduğu kimi yazır. `wireguard.HideKeys` onu xəta yarananda gizlədir (`[key]`, `[hidden]`), ona görə control plane log-una, panelə və mesajlara açar düşmür. Serverin öz systemd jurnalında qalır.
 - Hostdan yalnız oxunur (`df`, `/proc`, `apt-get -s`); heç nə dəyişmir.
 
+## Monitorinq: rəqəmlərin oxunması (2026-12-29)
+- `GET /api/v1/metrics` `publicPaths`-dədir (panel sessiyası və API açarı istəmir), handler özü üç şərti yoxlayır: modul yandırılıb (standart: yox) → sorğu VPN şəbəkəsindən və ya serverin özündən gəlir (`clientIP`; 8080 internetə onsuz da bağlıdır) → token düzgündür (sabit vaxtlı müqayisə).
+- Token (`ngm_…`) bazada yalnız SHA-256 kimidir, bir dəfə göstərilir, başqa heç nəyi açmır; yenisi köhnəni dərhal ləğv edir. Onu Prometheus-un konfiq faylını oxuya bilən hər kəs görür.
+- Bağlantı HTTP-dir, amma WireGuard tunelinin içindədir.
+- Cavabda açar və ünvan yoxdur. Cihaz adları yalnız admin **device_metrics**-i yandıranda verilir.
+- Rədd edilən oxunma paneldə səbəbi və ünvanı ilə görünür. Uğurlu oxunmalar log-a `debug` səviyyəsində yazılır (dəqiqədə bir sətir jurnalı doldurmasın), token heç vaxt yazılmır.
+
 ## VPN qaydaları iptables rejimində (2026-10-15)
 - **Əvvəl:** VPN qaydaları `iptables -A FORWARD` ilə əlavə olunurdu, yəni WireGuard `PostUp`-un `-A FORWARD -i wgX -j ACCEPT` sətirlərindən sonraya düşürdü. Ona görə drop və reject qaydaları **heç vaxt işləmirdi**.
 - **İndi:**

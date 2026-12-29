@@ -308,5 +308,43 @@
     "require": "Require two-step login of every user",
     "requireConfirm": "Require two-step login of every user?\n\nUsers who have not set it up will see only its setup the next time they use the panel, and can do nothing else until it is on.",
     "ownFirst": "Turn two-step login on for your own account first (Settings → My account)."
+  },
+  "monitoring": {
+    "title": "Monitoring (Prometheus and Grafana)",
+    "description": "Prometheus reads this server's numbers and keeps their history; Grafana draws them. Networks, devices, traffic and Fail2Ban, from one or many servers.",
+    "state": {
+      "off": "Off",
+      "waiting": "Nobody reads yet",
+      "reading": "Is read",
+      "silent": "Reads stopped",
+      "refused": "Read refused",
+      "failed": "Reading failed"
+    },
+    "enabled": "Let Prometheus read the numbers of this server",
+    "devices": "Also give the numbers of every device, with its name",
+    "save": "Save",
+    "status": {
+      "waiting": "No read has arrived since the server software started. Follow the steps below.",
+      "reading": "Last read {{time}} by {{from}}.",
+      "silent": "The last read was {{time}} by {{from}}. Prometheus reads every minute, so it has stopped: check that it runs and that its VPN connection is up.",
+      "failed": "The numbers could not be collected ({{time}}): {{error}}"
+    },
+    "refused": {
+      "not_vpn": "A read by {{from}} was refused ({{time}}): this address is not in the VPN. Prometheus must reach the server through one of its networks.",
+      "token": "A read by {{from}} was refused ({{time}}): the token is missing or not the current one. Paste the configuration again with a new token."
+    },
+    "steps": {
+      "connect": "Connect Prometheus to the VPN",
+      "connectHint": "Add the machine Prometheus runs on as a device to one of the networks. It should be another machine than this server: a server that is down cannot report it.",
+      "config": "Paste this into prometheus.yml and restart Prometheus",
+      "dashboard": "Import the dashboard into Grafana",
+      "dashboardHint": "In Grafana: Dashboards → New → Import, choose the file, then your Prometheus at the top of the dashboard."
+    },
+    "network": "Network Prometheus is connected to",
+    "tokenOnce": "The token is shown only now. Copy the text before you leave this page.",
+    "tokenHidden": "The token was made {{time}} and cannot be shown again; it stands as <token> below. Make a new one if you no longer have it.",
+    "newToken": "New token",
+    "replaceConfirm": "Make a new token?\n\nPrometheus can no longer read with the old one until you paste the new configuration.",
+    "dashboard": "Download the dashboard"
   }
 }

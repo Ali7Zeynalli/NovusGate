@@ -7,6 +7,14 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-29: monitorinq, 1-ci mərhələ — Prometheus modulu və Grafana dashboard
+- **Qərar (istifadəçi):** modul-modul. Mərhələlər: 1 Prometheus + Grafana (edildi); 2 göndərən modul (OpenTelemetry/OTLP); 3 log modulu (Loki). 2 və 3 başlanmayıb.
+- **Nəticə:** `controlplane/metrics` (rəqəmlərin ümumi forması, sonrakı modullar da onu işlədəcək), `rest/metrics_collect.go`, `rest/monitoring_handlers.go`, miqrasiya 032, `MonitoringCard`, `web/public/grafana-novusgate.json`. Web testi dashboard-dakı hər göstəricinin Go kodunda olduğunu yoxlayır.
+- **Giriş:** `/api/v1/metrics` 8080-dən, hər VPN şəbəkəsinin hub ünvanında; nginx və firewall dəyişməyib.
+- **Fərziyyələr:** standart sönülü; cihaz adları ayrıca açarla; token hash kimi saxlanılır, bir dəfə göstərilir.
+- **Rollback-də** cədvəl boş qalır: onu silən SQL istifadəçinin deny qaydasına düşür.
+- **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/monitoring.md`.
+
 ### 2026-12-29: WireGuard xətasında əsl səbəb
 - **Nəticə:** jurnaldan 5 yox, 10 sətir oxunur (istifadəçi qərarı) və `wireguard.cause` onlardan yalnız alınmayan əmri və xətasını saxlayır: log, panel və mesaj üçün. Şəbəkə kartında səbəbə 3 yox, 8 sətir yer var.
 - **Niyə seçmə:** təkcə 10 sətir mesajı pisləşdirirdi — addımlar 300 simvolu doldurub səbəbi kəsirdi.
@@ -216,6 +224,7 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-29 | Monitorinq modulu: Prometheus üçün `/api/v1/metrics`, Grafana dashboard, paneldə Monitoring kartı, miqrasiya 032 | server/internal/controlplane/{metrics,store,api/rest}, web `MonitoringCard`, `lib/monitoring.ts`, `public/grafana-novusgate.json`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | WireGuard xətasında əsl səbəb: jurnaldan 10 sətir, onlardan alınmayan əmr və xətası | server/internal/wireguard/{cause,manager}.go, server/internal/controlplane/notify/health.go, web `NetworkStatus`, sənədlər | istifadəçi tapşırığı |
 | 2026-12-28 | Xarab WireGuard açarı log-da, paneldə və mesajda gizlədilir | server/internal/wireguard/{hidekeys,manager}.go, server/internal/controlplane/notify/health.go, sənədlər | real `wg` ilə yoxlama: kəsilmiş açar tanınmırdı |
 | 2026-12-28 | Veb panel dayananda mesaj, miqrasiya 031 | server/internal/controlplane/{notify,store,api/rest}, cmd/control-plane, web `NotificationsCard`, locales, sənədlər | istifadəçi tapşırığı |

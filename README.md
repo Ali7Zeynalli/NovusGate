@@ -114,6 +114,7 @@ You run it. You control it. Your network — your rules.
 - **Built-in help** — a **?** on every field, and one on every page and tab that says what it is for, what it does, its rules and how to use it.
 - **Server page** (admin only, asks for the password again) — services (docker, fail2ban, WireGuard), host network, kernel settings (undone after 90 seconds unless kept), host name, time zone/NTP, package upgrades and reboot.
 - **Backups** (made by hand with one button) and **notifications** by Telegram, email or webhook: devices, bans, and the server itself (WireGuard, the web panel, disk, memory, CPU, waiting reboot and security updates). A sign of life to an outside service (Healthchecks.io, Uptime Kuma) tells you when the server or the whole VPN is down.
+- **Monitoring with Prometheus and Grafana** (off by default) — networks, devices, traffic and Fail2Ban over time, from one or many servers, with a ready Grafana dashboard. Read only from the VPN, with a token of its own.
 - **Panel in two languages** (English / Azerbaijani) and **a "?" beside every field** explaining what it is, who needs it and what changing it does.
 
 **NovusGate Center**

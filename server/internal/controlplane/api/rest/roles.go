@@ -78,6 +78,8 @@ var sensitiveReads = map[string]string{
 	"GET /api/v1/server/network":              "admin", // server administration (P10a)
 	"GET /api/v1/notifications/settings":      "admin", // chat id, mail addresses
 	"GET /api/v1/notifications/status":        "admin", // errors name mail addresses
+	"GET /api/v1/monitoring/settings":         "admin", // who reads the metrics
+	"GET /api/v1/metrics":                     "admin", // no session: the Prometheus module's own token
 }
 
 // viewerReads are the GETs every role may make. A GET in neither list needs

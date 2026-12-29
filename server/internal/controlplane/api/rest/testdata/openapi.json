@@ -1637,6 +1637,68 @@
         ],
         "type": "object"
       },
+      "MonitoringRequest": {
+        "properties": {
+          "device_metrics": {
+            "type": "boolean"
+          },
+          "prometheus_enabled": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "MonitoringResponse": {
+        "properties": {
+          "device_metrics": {
+            "type": "boolean"
+          },
+          "last_failed_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "last_failure": {
+            "type": "string"
+          },
+          "last_read_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "last_read_from": {
+            "type": "string"
+          },
+          "last_refused": {
+            "type": "string"
+          },
+          "last_refused_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "prometheus_enabled": {
+            "type": "boolean"
+          },
+          "prometheus_token_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "prometheus_token_set": {
+            "type": "boolean"
+          },
+          "refused_from": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_metrics",
+          "prometheus_enabled",
+          "prometheus_token_set"
+        ],
+        "type": "object"
+      },
       "Network": {
         "properties": {
           "cidr": {
@@ -2618,6 +2680,17 @@
           "rx",
           "t",
           "tx"
+        ],
+        "type": "object"
+      },
+      "PrometheusTokenResponse": {
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
         ],
         "type": "object"
       },
@@ -6283,6 +6356,139 @@
         "summary": "Make these the nodes and groups bound to the profile",
         "tags": [
           "limits"
+        ]
+      }
+    },
+    "/api/v1/metrics": {
+      "get": {
+        "operationId": "get_metrics",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "The server's numbers in the Prometheus text format. Needs no session and no API key but the module's token (Authorization: Bearer), from an address in the VPN; 404 monitoring_disabled while the module is off",
+        "tags": [
+          "monitoring"
+        ]
+      }
+    },
+    "/api/v1/monitoring/prometheus/token": {
+      "post": {
+        "operationId": "post_monitoring_prometheus_token",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrometheusTokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create or replace the token Prometheus reads with (admin); shown once, the old one stops working",
+        "tags": [
+          "monitoring"
+        ]
+      }
+    },
+    "/api/v1/monitoring/settings": {
+      "get": {
+        "operationId": "get_monitoring_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Monitoring modules and how the last reads went (admin)",
+        "tags": [
+          "monitoring"
+        ]
+      },
+      "put": {
+        "operationId": "put_monitoring_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitoringRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Switch the Prometheus module and the numbers of single devices (admin; 400 monitoring_token_required before a token exists)",
+        "tags": [
+          "monitoring"
         ]
       }
     },

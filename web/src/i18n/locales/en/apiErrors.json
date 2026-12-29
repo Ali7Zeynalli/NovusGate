@@ -46,5 +46,7 @@
   "invalid_webhook_url": "The webhook URL is not accepted. It must be https:// (http:// only for a private address), without a user name, and not the server itself.",
   "invalid_webhook_secret": "The signing secret can have at most 256 characters.",
   "invalid_heartbeat_url": "The address of the outside service is not accepted. It must be https:// (http:// only for a private address), without a user name, and not the server itself.",
-  "invalid_threshold": "The limits are whole numbers from 50 to 99."
+  "invalid_threshold": "The limits are whole numbers from 50 to 99.",
+  "monitoring_token_required": "Create a token before you switch the module on.",
+  "monitoring_disabled": "The Prometheus module is off."
 }

@@ -47,7 +47,7 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 		switch {
 		case rec.status >= 500:
 			level = slog.LevelError
-		case r.URL.Path == "/health":
+		case r.URL.Path == "/health", r.URL.Path == metricsPath && rec.status < 400:
 			level = slog.LevelDebug // polled; keep it out of info logs
 		}
 		slog.Log(r.Context(), level, "http request",

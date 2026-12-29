@@ -215,5 +215,22 @@
       "who": "Bir neçə nəfərin işlətdiyi panelin adminləri.",
       "effect": "Onu qurmayan istifadəçi yalnız qurulmanı görür və açılana qədər başqa heç nə edə bilmir. Bu ayar açıq olanda heç kim öz ikinci addımını söndürə bilmir. Əvvəlcə öz hesabınızda açıq olmalıdır."
     }
+  },
+  "monitoring": {
+    "enabled": {
+      "what": "Prometheus modulunun açarı.",
+      "who": "Prometheus və Grafana işlədən, ya da uzun tarixçəli qrafikləri və bir neçə serveri bir səhifədə görmək istəyən adminlər.",
+      "effect": "Prometheus rəqəmləri VPN-dən, öz tokeni ilə oxuya bilir. Bu token paneldə başqa heç nəyi açmır. Bağlı olanda heç kim oxuya bilməz. Bildirişlər bundan asılı deyil və olduğu kimi qalır."
+    },
+    "devices": {
+      "what": "Hər cihazın öz adı, vəziyyəti və trafiki ilə ayrıca görünməsi.",
+      "who": "VPN-i hansı cihazın nə vaxt işlətdiyini Grafana-da görmək istəyən adminlər.",
+      "effect": "Bağlı olanda serverdən yalnız şəbəkələrin cəmi çıxır. Açıq olanda Grafana-nı görən hər kəs cihazların adlarını və nə vaxt qoşulduqlarını görür. Cihazların açarları və ünvanları heç vaxt verilmir."
+    },
+    "network": {
+      "what": "Prometheus kompüterinin cihaz kimi əlavə olunduğu şəbəkə.",
+      "who": "Prometheus-u quran adminlər. Başqa şəbəkələrə qaydası olmayan ayrıca şəbəkə kifayətdir.",
+      "effect": "Yalnız aşağıdakı mətndə server ünvanını dəyişir, heç nə yadda saxlanmır. Prometheus həmin şəbəkəyə çata bilmirsə, ünvan işləməyəcək."
+    }
   }
 }

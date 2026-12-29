@@ -812,6 +812,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The server's numbers in the Prometheus text format. Needs no session and no API key but the module's token (Authorization: Bearer), from an address in the VPN; 404 monitoring_disabled while the module is off */
+        get: operations["get_metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/prometheus/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or replace the token Prometheus reads with (admin); shown once, the old one stops working */
+        post: operations["post_monitoring_prometheus_token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monitoring modules and how the last reads went (admin) */
+        get: operations["get_monitoring_settings"];
+        /** Switch the Prometheus module and the numbers of single devices (admin; 400 monitoring_token_required before a token exists) */
+        put: operations["put_monitoring_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/networks": {
         parameters: {
             query?: never;
@@ -2213,6 +2265,27 @@ export interface components {
             two_factor_required: boolean;
             username: string;
         };
+        MonitoringRequest: {
+            device_metrics?: boolean;
+            prometheus_enabled?: boolean;
+        };
+        MonitoringResponse: {
+            device_metrics: boolean;
+            /** Format: date-time */
+            last_failed_at?: string | null;
+            last_failure?: string;
+            /** Format: date-time */
+            last_read_at?: string | null;
+            last_read_from?: string;
+            last_refused?: string;
+            /** Format: date-time */
+            last_refused_at?: string | null;
+            prometheus_enabled: boolean;
+            /** Format: date-time */
+            prometheus_token_at?: string | null;
+            prometheus_token_set: boolean;
+            refused_from?: string;
+        };
         Network: {
             cidr: string;
             client_dns: string;
@@ -2489,6 +2562,9 @@ export interface components {
             /** Format: date-time */
             t: string;
             tx: number;
+        };
+        PrometheusTokenResponse: {
+            token: string;
         };
         ReconcilerCheck: {
             last_run: string | null;
@@ -4638,6 +4714,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LimitProfile"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    get_metrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_monitoring_prometheus_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrometheusTokenResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    get_monitoring_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    put_monitoring_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonitoringRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringResponse"];
                 };
             };
             /** @description Error */

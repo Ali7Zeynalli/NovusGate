@@ -149,6 +149,10 @@
       "settings": "{{user}} bildiriş ayarlarını dəyişdi",
       "test": "{{user}} test bildirişi göndərdi"
     },
+    "monitoring": {
+      "settings": "{{user}} monitorinq ayarlarını dəyişdi",
+      "token": "{{user}} yeni Prometheus tokeni yaratdı"
+    },
     "fallback": {
       "http": "{{user}} {{method}} {{path}}",
       "action": "{{user}}: {{action}}"

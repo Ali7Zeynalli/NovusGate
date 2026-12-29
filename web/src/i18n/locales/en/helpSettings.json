@@ -215,5 +215,22 @@
       "who": "Admins of a panel that several people use.",
       "effect": "A user without it sees only its setup and can do nothing else until it is on. Nobody can turn the own second step off while this is set. You need it on your own account first."
     }
+  },
+  "monitoring": {
+    "enabled": {
+      "what": "The switch of the Prometheus module.",
+      "who": "Admins who already use Prometheus and Grafana, or want graphs with a long history and several servers on one page.",
+      "effect": "Prometheus may read the numbers from the VPN with a token of its own; the token opens nothing else in the panel. When it is off, nobody can read them. Notifications work without it and stay as they are."
+    },
+    "devices": {
+      "what": "Whether every device appears with its own name, state and traffic.",
+      "who": "Admins who want to see in Grafana which device uses the VPN and when.",
+      "effect": "When it is off, only totals of each network leave the server. When it is on, whoever sees Grafana sees the devices' names and when they were connected. Keys and addresses of devices are never given."
+    },
+    "network": {
+      "what": "The network in which the Prometheus machine is a device.",
+      "who": "Admins setting Prometheus up. A network of its own, without rules to other networks, is enough.",
+      "effect": "It only changes the server address in the text below; nothing is saved. Another network's address does not work when Prometheus cannot reach it."
+    }
   }
 }

@@ -110,5 +110,8 @@
   "twoFactorReset": "Two-step login turned off for the user",
   "failedToResetTwoFactor": "Could not turn off two-step login",
   "securitySaved": "Login security saved",
-  "failedToSaveSecurity": "Could not save login security"
+  "failedToSaveSecurity": "Could not save login security",
+  "failedToSaveMonitoring": "Failed to save the monitoring settings",
+  "monitoringSaved": "Monitoring settings saved",
+  "failedToCreateToken": "Failed to create the token"
 }

@@ -46,5 +46,7 @@
   "invalid_webhook_url": "Webhook ünvanı qəbul edilmədi. O, https:// olmalıdır (http:// yalnız daxili ünvan üçün), istifadəçi adı olmadan, və serverin özü ola bilməz.",
   "invalid_webhook_secret": "İmza sirri ən çoxu 256 simvol ola bilər.",
   "invalid_heartbeat_url": "Kənar xidmətin ünvanı qəbul edilmədi. O, https:// olmalıdır (http:// yalnız daxili ünvan üçün), istifadəçi adı olmadan, və serverin özü ola bilməz.",
-  "invalid_threshold": "Hədlər 50 ilə 99 arasında tam ədədlərdir."
+  "invalid_threshold": "Hədlər 50 ilə 99 arasında tam ədədlərdir.",
+  "monitoring_token_required": "Modulu açmazdan əvvəl token yaradın.",
+  "monitoring_disabled": "Prometheus modulu bağlıdır."
 }

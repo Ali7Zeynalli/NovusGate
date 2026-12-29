@@ -308,5 +308,43 @@
     "require": "Bütün istifadəçilərdən iki addımlı giriş tələb et",
     "requireConfirm": "Bütün istifadəçilərdən iki addımlı giriş tələb olunsun?\n\nOnu qurmayan istifadəçilər paneli növbəti dəfə işlədəndə yalnız onun qurulmasını görəcək və açılana qədər başqa heç nə edə bilməyəcək.",
     "ownFirst": "Əvvəlcə öz hesabınız üçün iki addımlı girişi açın (Parametrlər → Hesabım)."
+  },
+  "monitoring": {
+    "title": "Monitorinq (Prometheus və Grafana)",
+    "description": "Prometheus bu serverin rəqəmlərini oxuyur və tarixçəsini saxlayır, Grafana onları qrafikdə göstərir. Şəbəkələr, cihazlar, trafik və Fail2Ban, bir və ya bir neçə serverdən.",
+    "state": {
+      "off": "Bağlı",
+      "waiting": "Hələ oxuyan yoxdur",
+      "reading": "Oxunur",
+      "silent": "Oxunma dayanıb",
+      "refused": "Oxunma rədd edilib",
+      "failed": "Rəqəmlər alınmadı"
+    },
+    "enabled": "Prometheus bu serverin rəqəmlərini oxuya bilsin",
+    "devices": "Hər cihazın rəqəmlərini də adı ilə ver",
+    "save": "Yadda saxla",
+    "status": {
+      "waiting": "Server proqramı başlayandan bəri heç kim oxumayıb. Aşağıdakı addımları izləyin.",
+      "reading": "Son oxunma: {{time}}, ünvan {{from}}.",
+      "silent": "Son oxunma {{time}} olub, ünvan {{from}}. Prometheus hər dəqiqə oxumalıdır, deməli dayanıb: işlədiyini və VPN bağlantısını yoxlayın.",
+      "failed": "Rəqəmləri toplamaq alınmadı ({{time}}): {{error}}"
+    },
+    "refused": {
+      "not_vpn": "{{from}} ünvanından oxunma rədd edildi ({{time}}): bu ünvan VPN-də deyil. Prometheus serverə onun şəbəkələrindən biri ilə çatmalıdır.",
+      "token": "{{from}} ünvanından oxunma rədd edildi ({{time}}): token yoxdur və ya köhnədir. Yeni token yaradıb konfiqurasiyanı yenidən yapışdırın."
+    },
+    "steps": {
+      "connect": "Prometheus-u VPN-ə qoşun",
+      "connectHint": "Prometheus işləyən kompüteri şəbəkələrdən birinə cihaz kimi əlavə edin. O, bu serverdən başqa kompüter olmalıdır: sönmüş server öz sönməsini xəbər verə bilmir.",
+      "config": "Bunu prometheus.yml faylına yapışdırın və Prometheus-u yenidən başladın",
+      "dashboard": "Hazır paneli Grafana-ya əlavə edin",
+      "dashboardHint": "Grafana-da: Dashboards → New → Import, faylı seçin, sonra səhifənin yuxarısında öz Prometheus-unuzu."
+    },
+    "network": "Prometheus-un qoşulduğu şəbəkə",
+    "tokenOnce": "Token yalnız indi göstərilir. Səhifədən çıxmazdan əvvəl mətni kopyalayın.",
+    "tokenHidden": "Token {{time}} yaradılıb və bir daha göstərilə bilməz, aşağıda yerində <token> yazılıb. Əlinizdə yoxdursa, yenisini yaradın.",
+    "newToken": "Yeni token",
+    "replaceConfirm": "Yeni token yaradılsın?\n\nYeni konfiqurasiyanı yapışdırana qədər Prometheus köhnə tokenlə oxuya bilməyəcək.",
+    "dashboard": "Hazır paneli yüklə"
   }
 }

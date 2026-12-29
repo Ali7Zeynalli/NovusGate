@@ -193,6 +193,9 @@ export type NotificationSettings = S['NotificationSettings']
 
 export type NotificationChannelStatus = S['ChannelStatus']
 
+// Monitoring modules: Prometheus reads /api/v1/metrics (2026-12-29).
+export type MonitoringSettings = S['MonitoringResponse']
+
 // Firewall v2 (nftables engine, /api/v1/firewall/v2/*)
 export type FirewallEngineMode = S['V2StateResponse']['mode']
 
