@@ -79,7 +79,7 @@ export const NetworkDNSStatus = ({ network }: { network: Network }) => {
         <div className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
           <p>{t('dnsStatus.directHint', { hub })}</p>
           {reason && (
-            <p className="mt-1 line-clamp-[8] break-words font-mono" title={reason}>
+            <p className="mt-1 line-clamp-3 break-words font-mono" title={reason}>
               {reason}
             </p>
           )}
