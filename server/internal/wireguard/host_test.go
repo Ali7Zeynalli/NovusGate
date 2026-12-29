@@ -114,9 +114,10 @@ func TestUpReportsTheUnitsJournal(t *testing.T) {
 	h := fakeHost(t, false, false)
 	h.fail[isActive] = true
 	h.fail["systemctl start wg-quick@wg3"] = true
-	h.out["journalctl -u wg-quick@wg3 -n 5 --no-pager -o cat"] = "RTNETLINK answers: Address already in use"
+	h.out["journalctl -u wg-quick@wg3 -n 10 --no-pager -o cat"] = "[#] ip link set mtu 1420 up dev wg3\nRTNETLINK answers: Address already in use\n" +
+		"[#] ip link delete dev wg3\nFailed to start WireGuard via wg-quick(8) for wg3."
 	err := NewManager("wg3").Up()
-	if err == nil || !strings.Contains(err.Error(), "Address already in use") {
+	if err == nil || !strings.Contains(err.Error(), "failed: [#] ip link set mtu 1420 up dev wg3\nRTNETLINK answers: Address already in use: ") {
 		t.Fatalf("err = %v, want the journal's reason", err)
 	}
 }

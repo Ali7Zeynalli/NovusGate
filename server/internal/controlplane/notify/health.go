@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -173,14 +172,9 @@ func (w *HealthWatcher) checkHubs(ctx context.Context) {
 	w.keepOnly(WireGuardDown, names) // a deleted network
 }
 
-// What systemctl says about every failure; the journal after it says why.
-var systemctlHint = regexp.MustCompile(`Job for \S+ failed because .*? for details\. ?`)
-
-// brief is the start of a reason on one line, fit to leave the server:
-// systemd's may be a whole journal.
+// brief is the start of a reason on one line, fit to leave the server.
 func brief(reason string) string {
-	reason = strings.Join(strings.Fields(wireguard.HideKeys(reason)), " ")
-	r := []rune(systemctlHint.ReplaceAllString(reason, ""))
+	r := []rune(strings.Join(strings.Fields(wireguard.HideKeys(reason)), " "))
 	if len(r) > 300 {
 		return string(r[:300]) + "..."
 	}

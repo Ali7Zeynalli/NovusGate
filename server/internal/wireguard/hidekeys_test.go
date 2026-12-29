@@ -38,7 +38,7 @@ func TestFailedUnitDoesNotTellItsKey(t *testing.T) {
 	h := fakeHost(t, false, false)
 	h.fail[isActive] = true
 	h.fail["systemctl start wg-quick@wg3"] = true
-	h.out["journalctl -u wg-quick@wg3 -n 5 --no-pager -o cat"] = "Key is not the correct length or format: `SFEZTQpEFf//S/qIS7qX-Ld45g8rKqqrBd6anuLY+3o='"
+	h.out["journalctl -u wg-quick@wg3 -n 10 --no-pager -o cat"] = "Key is not the correct length or format: `SFEZTQpEFf//S/qIS7qX-Ld45g8rKqqrBd6anuLY+3o='"
 	err := NewManager("wg3").Up()
 	if err == nil || !strings.Contains(err.Error(), "correct length or format: `[key]'") || strings.Contains(err.Error(), "SFEZ") {
 		t.Fatalf("err = %v", err)

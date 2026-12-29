@@ -28,7 +28,7 @@ Panel: **Settings → System → Notifications**. Kod: `server/internal/controlp
 | Yenidən başlatma | `/var/run/reboot-required` və ya daha yeni nüvə | 7 gün | yox |
 | Təhlükəsizlik yeniləmələri | 48 saat ərzində sıfıra düşməyib (avtomatik yeniləmə bir gün ərzində quraşdırır) | 7 gün | yox |
 
-- WireGuard dayananda control plane onu 30 saniyə ərzində özü başladır, alınmasa 1, 2, 4 … 10 dəqiqədən bir təkrar edir. Özü düzələn qısa dayanma bildirilmir. Mesajda səbəb var (systemd jurnalından, ən çoxu 300 simvol; açar `[key]`, WireGuard-ın tanımadığı sətir `[hidden]` ilə əvəz olunur).
+- WireGuard dayananda control plane onu 30 saniyə ərzində özü başladır, alınmasa 1, 2, 4 … 10 dəqiqədən bir təkrar edir. Özü düzələn qısa dayanma bildirilmir. Mesajda səbəb var: `wg-quick`-in dayandığı əmr və onun xətası (jurnalın son 10 sətrindən, yalnız son cəhd, ən çoxu 300 simvol; açar `[key]`, WireGuard-ın tanımadığı sətir `[hidden]` ilə əvəz olunur).
 - Veb panel üçün control plane heç nə başlatmır (çökən konteyneri Docker özü qaldırır), mesajda əmr var: `docker restart novusgate-web`. Səbəb üçün: `docker logs novusgate-web`. `another page answers on its port` — 3007 portunu başqa proqram tutub.
 - WireGuard və veb panel: hər nasazlıq bildirilir, əvvəlkindən bir neçə dəqiqə sonra olsa da. "Düzəldi" mesajı da eyni sayda ardıcıl uğurlu yoxlamadan sonra gedir. Disk, yaddaş və CPU-da eyni problem 30 dəqiqə ərzində bir dəfə göndərilir (hədd ətrafında sıçrayış).
 - Vəziyyət yaddaşda saxlanılır: control plane yenidən başlasa, davam edən problem bir dəfə də bildirilir və 48 saatlıq sayğac sıfırdan başlayır. İlk yoxlama başlanğıcdan 2 dəqiqə sonradır.
@@ -93,8 +93,14 @@ Panel hər dəqiqə kənar xidmətə "işləyirəm" siqnalı göndərir. Siqnal 
 **Açarın gizlədilməsi (2026-12-28)**, eyni stenddə, altı şəbəkənin konfiqində altı fərqli xarab açarla (artıq simvol, kəsilmiş, içində yad simvol, səhv yazılmış `PrivatKey=`, adsız sətir, 25 simvol):
 
 - `wg` xarab açarı olduğu kimi yazır: ``Key is not the correct length or format: `…'`` və ya ``Line unrecognized: `…'``. Əvvəlki qayda yalnız 40+ simvolluq bütöv açarı tanıyırdı, kəsilmiş və ya yad simvollu açarı yox.
-- Control plane jurnalın son 5 sətrini oxuyur, açarlı sətir isə sondan 6-cıdır. Ona görə məhsulun öz kodu ilə açar heç yerə düşmədi, amma bu, gizlətməni sınamır.
+- O vaxt control plane jurnalın son 5 sətrini oxuyurdu, açarlı sətir isə sondan 6-cıdır. Ona görə məhsulun öz kodu ilə açar heç yerə düşmədi, amma bu, gizlətməni sınamır.
 - Gizlətməni sınamaq üçün yalnız stenddə 10 sətir oxunub: gizlətmə olmadan control plane log-unda 6 sətirdən 6-sında açar parçası, gizlətmə ilə 0. Webhook mesajlarının və paneldəki xətaların altısında da əsl səbəb `[key]` / `[hidden]` ilə görünür, açar parçası yoxdur.
 - Serverin öz systemd jurnalında açar qalır (`wg-quick` yazır, NovusGate yox; oxumaq üçün root və ya jurnal hüququ lazımdır). Xarab açarı düzəldəndən sonra jurnalı kiməsə göndərməyin.
+
+**Mesajda əsl səbəb (2026-12-29)**, Debian 12, Ubuntu 22.04 və 24.04-də real `wg-quick@wgN` ilə, hər birində 8 nasazlıq (kəsilmiş açar, tanınmayan sətir, tutulmuş port, səhv ünvan, iki cür `PostUp` xətası, olmayan fayl, açılmayan `Endpoint` adı):
+
+- 5 sətirlə 8 növdən 4-ündə səbəb görünmürdü (yalnız "Configuration parsing error" və ya "Try iptables -h").
+- Sadəcə 10 sətir kifayət etmədi: başlanğıc addımları 300 simvolu doldurur, səhv ünvanın səbəbi kəsilirdi. Ona görə `wireguard.cause` yalnız alınmayan əmri və xətasını saxlayır: 24 haldan 24-ündə səbəb tamdır.
+- Məhsulun öz image-ləri ilə canlı: üç şəbəkə, üç nasazlıq — webhook mesajlarında və paneldə səbəb görünür, açar parçası mesajda və log-da yoxdur.
 
 **Yoxlanılmayıb:** `hc-ping.com` (Healthchecks.io-nun öz serveri); real VPS; real poçt provayderi (Gmail, Microsoft 365), Slack, Discord və Telegram; bir neçə gün işləmə.

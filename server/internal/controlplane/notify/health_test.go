@@ -199,10 +199,9 @@ func TestWebPanelThatDoesNotAnswerIsReported(t *testing.T) {
 
 // The reason as systemd gives it: the cause is told, a key is not.
 func TestBriefReason(t *testing.T) {
-	got := brief("systemctl start wg-quick@wg1 failed: Job for wg-quick@wg1.service failed because the control process exited with error code.\n" +
-		"See \"systemctl status wg-quick@wg1.service\" and \"journalctl -xeu wg-quick@wg1.service\" for details. " +
+	got := brief("systemctl start wg-quick@wg1 failed: [#] wg setconf wg1 /dev/fd/63\n" +
 		"Key is not the correct length or format: `" + strings.Repeat("aB3+", 11) + "='\nConfiguration parsing error")
-	want := "systemctl start wg-quick@wg1 failed: Key is not the correct length or format: `[key]' Configuration parsing error"
+	want := "systemctl start wg-quick@wg1 failed: [#] wg setconf wg1 /dev/fd/63 Key is not the correct length or format: `[key]' Configuration parsing error"
 	if got != want {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}

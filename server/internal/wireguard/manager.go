@@ -160,16 +160,17 @@ func (m *Manager) downOutsideSystemd() {
 
 // systemctl runs an action on the unit; a failure carries the unit's last
 // journal lines, which say why (systemctl itself only says "failed").
+// After the cause wg-quick and systemd write up to five more lines.
 func (m *Manager) systemctl(action string) error {
 	out, err := run("systemctl", action, m.unit())
 	if err == nil {
 		return nil
 	}
-	journal, jerr := run("journalctl", "-u", m.unit(), "-n", "5", "--no-pager", "-o", "cat")
+	journal, jerr := run("journalctl", "-u", m.unit(), "-n", "10", "--no-pager", "-o", "cat")
 	if jerr != nil {
 		journal = "(journal not readable: " + jerr.Error() + ")"
 	}
-	return fmt.Errorf("systemctl %s %s failed: %s %s: %w", action, m.unit(), HideKeys(out), HideKeys(journal), err)
+	return fmt.Errorf("systemctl %s %s failed: %s: %w", action, m.unit(), HideKeys(cause(out, journal)), err)
 }
 
 // CreateServerConfig generates and writes the server configuration (generates new key)

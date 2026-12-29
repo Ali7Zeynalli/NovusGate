@@ -7,9 +7,13 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-29: WireGuard xətasında əsl səbəb
+- **Nəticə:** jurnaldan 5 yox, 10 sətir oxunur (istifadəçi qərarı) və `wireguard.cause` onlardan yalnız alınmayan əmri və xətasını saxlayır: log, panel və mesaj üçün. Şəbəkə kartında səbəbə 3 yox, 8 sətir yer var.
+- **Niyə seçmə:** təkcə 10 sətir mesajı pisləşdirirdi — addımlar 300 simvolu doldurub səbəbi kəsirdi.
+- **Yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/notifications.md`. Tam jurnal: serverdə `journalctl -u wg-quick@wgN`.
+
 ### 2026-12-28: xarab açar WireGuard xətasında gizlədilir
 - **Nəticə:** `wireguard.HideKeys` (`hidekeys.go`) `wg`-nin təkrarladığı açarı və tanınmayan sətri xəta yarananda gizlədir: log, panel və mesaj üçün bir yerdə. Əvvəl yalnız mesajda və yalnız 40+ simvolluq bütöv açar gizlədilirdi.
-- **Açıq sual (istifadəçidə):** jurnaldan 5 sətir oxunur, əsl səbəb ("Key is not the correct length…") sondan 6-cı sətirdir və mesaja düşmür. 10 sətir stenddə yoxlanılıb, məhsulda dəyişdirilməyib.
 - **Yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/notifications.md`.
 
 ### 2026-12-28: veb panel dayananda xəbər
@@ -212,6 +216,7 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-29 | WireGuard xətasında əsl səbəb: jurnaldan 10 sətir, onlardan alınmayan əmr və xətası | server/internal/wireguard/{cause,manager}.go, server/internal/controlplane/notify/health.go, web `NetworkStatus`, sənədlər | istifadəçi tapşırığı |
 | 2026-12-28 | Xarab WireGuard açarı log-da, paneldə və mesajda gizlədilir | server/internal/wireguard/{hidekeys,manager}.go, server/internal/controlplane/notify/health.go, sənədlər | real `wg` ilə yoxlama: kəsilmiş açar tanınmırdı |
 | 2026-12-28 | Veb panel dayananda mesaj, miqrasiya 031 | server/internal/controlplane/{notify,store,api/rest}, cmd/control-plane, web `NotificationsCard`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-28 | WireGuard dayananda mesaj və kənar siqnalın kəsilməsi, miqrasiya 030 | server/internal/controlplane/{notify,store,api/rest}, cmd/control-plane, web `NotificationsCard`, locales, sənədlər | istifadəçi tapşırığı |
