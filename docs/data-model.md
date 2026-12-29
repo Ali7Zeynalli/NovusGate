@@ -84,6 +84,7 @@ Monitorinq modulları. Cədvəldə tək sətir var (`id = 1`, `CHECK`); sətir y
 | `device_metrics` | BOOLEAN | default `false`; cihaz üzrə rəqəmlər, adları ilə |
 | `updated_at` | TIMESTAMPTZ | |
 
+- **033 (2026-12-29)** OpenTelemetry modulu üçün `otlp_enabled` (default `false`), `otlp_url` (default `''`, sirr deyil) və `otlp_headers_enc` (TEXT NULL; `NOVUSGATE_MASTER_KEY` ilə möhürlənir, kontekst `monitoring_settings.otlp_headers`) əlavə edir. Rollback: `migrations_rollback/033_monitoring_otlp.down.sql` (ünvan və açarlar itir, Prometheus modulu qalır).
 - Rollback: `migrations_rollback/032_monitoring.down.sql` ayarları və tokeni silir, boş cədvəl qalır (köhnə versiya ondan istifadə etmir).
 
 ## `fw_history` (012, P3c)

@@ -29,7 +29,7 @@ func (t *Telegram) Send(ctx context.Context, to Target, m Message) error {
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := t.Client.Do(req)
 	if err != nil {
-		return fmt.Errorf("telegram unreachable: %s", withoutURL(err))
+		return fmt.Errorf("telegram unreachable: %s", WithoutURL(err))
 	}
 	defer resp.Body.Close()
 	var out struct {
@@ -47,9 +47,9 @@ func (t *Telegram) Send(ctx context.Context, to Target, m Message) error {
 	return nil
 }
 
-// withoutURL is the reason of an HTTP client error without the URL, which
+// WithoutURL is the reason of an HTTP client error without the URL, which
 // holds a secret for both Telegram and webhooks.
-func withoutURL(err error) string {
+func WithoutURL(err error) string {
 	var ue *url.Error
 	if errors.As(err, &ue) && ue.Err != nil {
 		return ue.Err.Error()

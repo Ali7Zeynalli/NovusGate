@@ -151,6 +151,7 @@
     },
     "monitoring": {
       "settings": "{{user}} monitorinq ayarlarını dəyişdi",
+      "test": "{{user}} rəqəmləri monitorinq xidmətinə əl ilə göndərdi",
       "token": "{{user}} yeni Prometheus tokeni yaratdı"
     },
     "fallback": {

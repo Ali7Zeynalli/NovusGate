@@ -277,7 +277,7 @@
       },
       "system": {
         "purpose": "Settings of the whole installation.",
-        "does": "Login security can require two-step login of everyone. VPN address pool is the block every device config routes. Server address is the name or address devices reach the server by. Backups saves the database and the WireGuard keys. Notifications sends events of devices and of the server to Telegram, email or a webhook, and lets an outside service tell you when the server or the whole VPN is down. Monitoring lets Prometheus read the server's numbers for graphs in Grafana.",
+        "does": "Login security can require two-step login of everyone. VPN address pool is the block every device config routes. Server address is the name or address devices reach the server by. Backups saves the database and the WireGuard keys. Notifications sends events of devices and of the server to Telegram, email or a webhook, and lets an outside service tell you when the server or the whole VPN is down. Monitoring gives the server's numbers to your own monitoring system: Prometheus reads them, or the server sends them by OpenTelemetry.",
         "rules": "Changing the address pool or the server address makes every device need its config again. Backups contain private keys: keep downloads safe. Admins only.",
         "how": "Tick Require two-step login after turning it on for yourself.\nClick Backup now before a risky change.\nEnter the bot token and chat ID, choose the events and click Send test message."
       }

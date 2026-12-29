@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/novusgate/novusgate/internal/controlplane/otlp"
+	"github.com/novusgate/novusgate/internal/controlplane/store"
 	"github.com/novusgate/novusgate/internal/shared/models"
 	"github.com/novusgate/novusgate/internal/wireguard"
 )
@@ -23,7 +25,7 @@ func newMonitoringServer(t *testing.T) (*Server, contractSeed, *hostStub) {
 	ctx := context.Background()
 	reset := func() {
 		st.SetPrometheusToken(ctx, "")
-		st.SaveMonitoringSettings(ctx, false, false)
+		st.SaveMonitoringSettings(ctx, store.MonitoringChange{OTLPHeaders: new(string)})
 	}
 	reset()
 	// The stored status is online although its interface is down.
@@ -180,7 +182,7 @@ func TestMetricsAccess(t *testing.T) {
 func TestMonitoringIsForAdmins(t *testing.T) {
 	s, st, _ := newContractServer(t)
 	operator := roleSession(t, st, "contract-mon-op", "operator")
-	for _, c := range [][3]string{{"GET", settings, ""}, {"PUT", settings, `{}`}, {"POST", "/api/v1/monitoring/prometheus/token", ""}} {
+	for _, c := range [][3]string{{"GET", settings, ""}, {"PUT", settings, `{}`}, {"POST", "/api/v1/monitoring/prometheus/token", ""}, {"POST", "/api/v1/monitoring/otlp/test", ""}} {
 		if rec := callWith(t, s, operator, c[0], c[1], c[2]); rec.Code != http.StatusForbidden {
 			t.Errorf("operator %s %s: %d", c[0], c[1], rec.Code)
 		}
@@ -276,5 +278,176 @@ func TestMetricsAreSharedAndFailHonestly(t *testing.T) {
 	scrape(s, token, inVPN)
 	if got := monitoring(t, callAs(t, s, "GET", settings, "", true)); got.LastFailure != "" {
 		t.Errorf("a good read must clear the failure: %+v", got)
+	}
+}
+
+func TestOTLPSettings(t *testing.T) {
+	s, _, _ := newMonitoringServer(t)
+	put := func(body string) *httptest.ResponseRecorder { return callAs(t, s, "PUT", settings, body, true) }
+	for body, code := range map[string]string{
+		`{"otlp_enabled":true}`:                       "otlp_url_required",
+		`{"otlp_enabled":true,"otlp_url":"  "}`:       "otlp_url_required",
+		`{"otlp_url":"http://203.0.113.9:4318"}`:      "invalid_otlp_url",
+		`{"otlp_url":"https://127.0.0.1"}`:            "invalid_otlp_url",
+		`{"otlp_headers":"just-a-key"}`:               "invalid_otlp_headers",
+		`{"otlp_headers":"Content-Type: just-a-key"}`: "invalid_otlp_headers",
+	} {
+		if rec := put(body); rec.Code != 400 || !strings.Contains(rec.Body.String(), code) || strings.Contains(rec.Body.String(), "just-a-key") {
+			t.Errorf("%s: %d %s", body, rec.Code, rec.Body)
+		}
+	}
+	if rec := callAs(t, s, "POST", "/api/v1/monitoring/otlp/test", "", true); rec.Code != 400 {
+		t.Errorf("a test without an address: %d", rec.Code)
+	}
+
+	// No token is needed for sending; the values are never returned.
+	rec := put(`{"otlp_enabled":true,"otlp_url":"https://otlp.example.com/otlp","otlp_headers":"Authorization: Basic key-12345\nX-Scope: vpn"}`)
+	got := monitoring(t, rec)
+	if !got.OTLPEnabled || got.PrometheusEnabled || got.OTLPURL != "https://otlp.example.com/otlp/v1/metrics" || strings.Join(got.OTLPHeaderNames, ",") != "Authorization,X-Scope" || got.ServerName == "" || !got.OTLPHeadersSet {
+		t.Errorf("saved = %+v", got)
+	}
+	if strings.Contains(rec.Body.String(), "key-12345") {
+		t.Errorf("the key was returned: %s", rec.Body)
+	}
+	assertMatchesSpec(t, s, "PUT", settings, rec)
+
+	// The stored key goes to the service it was entered for, no other.
+	if rec := put(`{"otlp_enabled":true,"otlp_url":"https://evil.example"}`); rec.Code != 400 || !strings.Contains(rec.Body.String(), "otlp_headers_required") {
+		t.Errorf("another service gets the key: %d %s", rec.Code, rec.Body)
+	}
+	if got := monitoring(t, put(`{"otlp_enabled":true,"otlp_url":"https://OTLP.example.com/v2"}`)); len(got.OTLPHeaderNames) != 2 {
+		t.Errorf("another path of the same service lost the headers: %+v", got)
+	}
+	if got := monitoring(t, put(`{"otlp_enabled":true,"otlp_url":"https://other.example","otlp_headers":""}`)); len(got.OTLPHeaderNames) != 0 || got.OTLPHeadersSet {
+		t.Errorf("headers not removed: %+v", got)
+	}
+}
+
+func TestMetricsPush(t *testing.T) {
+	s, seed, _ := newMonitoringServer(t)
+	ctx := context.Background()
+	now := time.Now()
+	metricsNow = func() time.Time { return now }
+	origSend, origName := sendMetrics, serverName
+	t.Cleanup(func() { sendMetrics, serverName = origSend, origName })
+	serverName = func() string { return "vpn1" }
+	var fail error
+	sent, to, message := 0, "", ""
+	var with []otlp.Header
+	sendMetrics = func(_ context.Context, url string, h []otlp.Header, m []byte) error {
+		sent, to, with, message = sent+1, url, h, string(m)
+		return fail
+	}
+	tick := func() { now = now.Add(time.Minute); s.pushTick(ctx) }
+
+	if tick(); sent != 0 {
+		t.Fatal("sent although it is off")
+	}
+	monitoring(t, callAs(t, s, "PUT", settings, `{"otlp_url":"https://otlp.example.com","otlp_headers":"api-key: k"}`, true))
+	if tick(); sent != 0 {
+		t.Fatal("sent although only the address is saved")
+	}
+	if rec := callAs(t, s, "POST", "/api/v1/monitoring/otlp/test", "", true); rec.Code != 200 || sent != 1 {
+		t.Errorf("test of a module that is off: %d %s", rec.Code, rec.Body)
+	}
+	monitoring(t, callAs(t, s, "PUT", settings, `{"otlp_enabled":true,"otlp_url":"https://otlp.example.com"}`, true))
+	tick()
+	if sent != 2 || to != "https://otlp.example.com/v1/metrics" || len(with) != 1 || with[0] != (otlp.Header{Name: "api-key", Value: "k"}) {
+		t.Errorf("sent %d times to %q with %q", sent, to, with)
+	}
+	if !strings.Contains(message, "novusgate_network_up") || !strings.Contains(message, "vpn1") || strings.Contains(message, seed.node.Name) {
+		t.Errorf("message = %q", message)
+	}
+	monitoring(t, callAs(t, s, "PUT", settings, `{"otlp_enabled":true,"device_metrics":true,"otlp_url":"https://otlp.example.com"}`, true))
+	if tick(); !strings.Contains(message, seed.node.Name) || strings.Contains(message, seed.node.PublicKey) {
+		t.Errorf("device numbers: %q", message)
+	}
+
+	show := func() MonitoringResponse { return monitoring(t, callAs(t, s, "GET", settings, "", true)) }
+	if got := show(); got.OTLPLastSentAt == nil || !got.OTLPLastSentAt.Equal(now.UTC().Truncate(0)) || got.OTLPLastFailure != "" {
+		t.Errorf("after sending: %+v", got)
+	}
+	fail = errors.New("refused (401)")
+	tick()
+	if got := show(); got.OTLPLastFailure != "refused (401)" || got.OTLPLastFailedAt == nil || got.OTLPLastSentAt == nil {
+		t.Errorf("after a failure: %+v", got)
+	}
+	if rec := callAs(t, s, "POST", "/api/v1/monitoring/otlp/test", "", true); rec.Code != 502 || !strings.Contains(rec.Body.String(), "refused (401)") {
+		t.Errorf("failed test: %d %s", rec.Code, rec.Body)
+	}
+	fail = nil
+	if tick(); show().OTLPLastFailure != "" {
+		t.Error("a sending that worked must clear the failure")
+	}
+
+	// How the old address answered says nothing about a new one, not even
+	// when its answer comes after the change.
+	change := func(body string) { monitoring(t, callAs(t, s, "PUT", settings, body, true)) }
+	fail = errors.New("refused (401)")
+	tick()
+	change(`{"otlp_enabled":true,"otlp_url":"https://otlp.example.com"}`) // only the device numbers
+	if show().OTLPLastFailure == "" {
+		t.Error("the failure vanished although the service is the same")
+	}
+	change(`{"otlp_enabled":true,"otlp_url":"https://new.example","otlp_headers":"api-key: k2"}`)
+	if got := show(); got.OTLPLastFailure != "" || got.OTLPLastSentAt != nil {
+		t.Errorf("a new address shows how the old one answered: %+v", got)
+	}
+	send := sendMetrics
+	sendMetrics = func(context.Context, string, []otlp.Header, []byte) error {
+		change(`{"otlp_enabled":true,"otlp_url":"https://new.example","otlp_headers":"api-key: k3"}`)
+		return fail
+	}
+	if tick(); show().OTLPLastFailure != "" {
+		t.Error("the new key shows the answer to the old one")
+	}
+	sendMetrics = send
+	if tick(); show().OTLPLastFailure == "" {
+		t.Error("the next failure is not shown")
+	}
+	change(`{"otlp_url":"https://new.example"}`)
+	if got := show(); got.OTLPLastFailure != "" {
+		t.Errorf("switched off and still failing: %+v", got)
+	}
+	change(`{"otlp_enabled":true,"otlp_url":"https://new.example"}`)
+	fail = nil
+
+	// A closed browser does not cut a test off, and a silent service is told
+	// before the API's own write timeout.
+	var cut error
+	var left time.Duration
+	gone, closeBrowser := context.WithCancel(ctx)
+	sendMetrics = func(ctx context.Context, _ string, _ []otlp.Header, _ []byte) error {
+		closeBrowser()
+		until, _ := ctx.Deadline()
+		cut, left = ctx.Err(), time.Until(until)
+		return nil
+	}
+	req := httptest.NewRequest("POST", "/api/v1/monitoring/otlp/test", nil).WithContext(gone)
+	s.handleTestOTLP(httptest.NewRecorder(), req)
+	if cut != nil || left <= 0 || left >= 15*time.Second {
+		t.Errorf("test with a closed browser: %v, %v left", cut, left)
+	}
+	sendMetrics = func(context.Context, string, []otlp.Header, []byte) error { sent++; return nil }
+
+	// Headers sealed with another master key: nothing is sent without them.
+	before := sent
+	if err := s.PushMetrics(ctx, store.MonitoringSettings{OTLPURL: "https://otlp.example.com", OTLPHeadersLost: true}); !errors.Is(err, errHeadersLost) || sent != before {
+		t.Errorf("sent without the headers that were lost: %v", err)
+	}
+	if got := s.monitoringResponse(store.MonitoringSettings{OTLPHeadersLost: true}); !got.OTLPHeadersSet || len(got.OTLPHeaderNames) != 0 {
+		t.Errorf("lost headers: %+v", got)
+	}
+
+	if _, bad := otlpChange(MonitoringRequest{OTLPURL: "https://other.example"},
+		store.MonitoringSettings{OTLPURL: "https://otlp.example.com/v1/metrics", OTLPHeadersLost: true}); bad == nil || bad.code != "otlp_headers_required" {
+		t.Errorf("another service gets the lost headers once they can be opened again: %+v", bad)
+	}
+
+	// Numbers that cannot be read are not sent.
+	before = sent
+	livePeers = func(*Server, string) (map[string]wireguard.PeerStatus, error) { return nil, errors.New("wg: timeout") }
+	if tick(); sent != before || !strings.Contains(show().OTLPLastFailure, "wg: timeout") {
+		t.Errorf("sent %d, panel %+v", sent-before, show())
 	}
 }

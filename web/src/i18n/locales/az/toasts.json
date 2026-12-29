@@ -113,5 +113,7 @@
   "failedToSaveSecurity": "Giriş təhlükəsizliyini saxlamaq alınmadı",
   "failedToSaveMonitoring": "Monitorinq parametrləri yadda saxlanmadı",
   "monitoringSaved": "Monitorinq parametrləri yadda saxlanıldı",
+  "numbersSent": "Xidmət rəqəmləri qəbul etdi",
+  "numbersNotSent": "Rəqəmlər göndərilmədi",
   "failedToCreateToken": "Token yaradılmadı"
 }

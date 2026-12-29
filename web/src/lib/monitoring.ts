@@ -1,5 +1,5 @@
-// The Prometheus module (Settings, System, Monitoring): what Prometheus must
-// be told, and how its last reads went in one word.
+// The monitoring modules (Settings, System, Monitoring): what Prometheus must
+// be told, and how the last transfers went in one word.
 
 export const METRICS_PATH = '/api/v1/metrics'
 
@@ -46,4 +46,20 @@ export function readState(m: MonitoringReads, now: number): ReadState {
   if (m.last_refused) return 'refused'
   if (!m.last_read_at) return 'waiting'
   return now - Date.parse(m.last_read_at) > SILENT_AFTER_MS ? 'silent' : 'reading'
+}
+
+export interface MonitoringPushes {
+  otlp_enabled: boolean
+  otlp_last_sent_at?: string | null
+  otlp_last_failure?: string
+}
+
+export type PushState = 'off' | 'waiting' | 'sending' | 'failed'
+
+// pushState: the server reports a failure only while it is newer than the
+// last sending that worked.
+export function pushState(m: MonitoringPushes): PushState {
+  if (!m.otlp_enabled) return 'off'
+  if (m.otlp_last_failure) return 'failed'
+  return m.otlp_last_sent_at ? 'sending' : 'waiting'
 }

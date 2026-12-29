@@ -30,7 +30,7 @@ func (h *Heartbeat) Send(ctx context.Context, to Target, _ Message) error {
 	req.Header.Set("User-Agent", "NovusGate")
 	resp, err := outboundClient(u.Scheme, h.loopback).Do(req)
 	if err != nil {
-		return fmt.Errorf("outside monitor unreachable: %s", withoutURL(err))
+		return fmt.Errorf("outside monitor unreachable: %s", WithoutURL(err))
 	}
 	defer resp.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64*1024))

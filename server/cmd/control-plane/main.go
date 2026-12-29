@@ -225,6 +225,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	apiServer.SetNotifier(notifier)
 	go notifier.Run(recCtx)
 	go notifier.RunHeartbeat(recCtx)
+	go apiServer.RunMetricsPush(recCtx) // sends only when the panel has switched it on
 	peerWatcher := &notify.PeerWatcher{
 		Notifier: notifier,
 		Nodes:    func(ctx context.Context) ([]notify.WatchedNode, error) { return watchedNodes(ctx, db) },

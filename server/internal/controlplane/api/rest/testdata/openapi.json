@@ -1642,6 +1642,16 @@
           "device_metrics": {
             "type": "boolean"
           },
+          "otlp_enabled": {
+            "type": "boolean"
+          },
+          "otlp_headers": {
+            "nullable": true,
+            "type": "string"
+          },
+          "otlp_url": {
+            "type": "string"
+          },
           "prometheus_enabled": {
             "type": "boolean"
           }
@@ -1677,6 +1687,35 @@
             "nullable": true,
             "type": "string"
           },
+          "otlp_enabled": {
+            "type": "boolean"
+          },
+          "otlp_header_names": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "otlp_headers_set": {
+            "type": "boolean"
+          },
+          "otlp_last_failed_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "otlp_last_failure": {
+            "type": "string"
+          },
+          "otlp_last_sent_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "otlp_url": {
+            "type": "string"
+          },
           "prometheus_enabled": {
             "type": "boolean"
           },
@@ -1690,12 +1729,20 @@
           },
           "refused_from": {
             "type": "string"
+          },
+          "server_name": {
+            "type": "string"
           }
         },
         "required": [
           "device_metrics",
+          "otlp_enabled",
+          "otlp_header_names",
+          "otlp_headers_set",
+          "otlp_url",
           "prometheus_enabled",
-          "prometheus_token_set"
+          "prometheus_token_set",
+          "server_name"
         ],
         "type": "object"
       },
@@ -6391,6 +6438,37 @@
         ]
       }
     },
+    "/api/v1/monitoring/otlp/test": {
+      "post": {
+        "operationId": "post_monitoring_otlp_test",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusMessageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send the numbers once to the saved OpenTelemetry service, on or off (admin; 502 otlp_failed with the reason)",
+        "tags": [
+          "monitoring"
+        ]
+      }
+    },
     "/api/v1/monitoring/prometheus/token": {
       "post": {
         "operationId": "post_monitoring_prometheus_token",
@@ -6486,7 +6564,7 @@
             "description": "Error"
           }
         },
-        "summary": "Switch the Prometheus module and the numbers of single devices (admin; 400 monitoring_token_required before a token exists)",
+        "summary": "Switch the modules and the numbers of single devices (admin; 400 monitoring_token_required before a token exists, otlp_url_required, invalid_otlp_url, invalid_otlp_headers, otlp_headers_required when the service changed)",
         "tags": [
           "monitoring"
         ]

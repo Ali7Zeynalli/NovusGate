@@ -73,6 +73,7 @@ type Server struct {
 	dnsSync sync.Mutex        // one SyncDNS at a time
 	metrics metricsCache      // last reading for the monitoring modules
 	reads   readerLog         // how Prometheus' last reads went
+	pushes  pushLog           // how the last sendings to an OpenTelemetry service went
 }
 
 // NewServer creates a new REST API server

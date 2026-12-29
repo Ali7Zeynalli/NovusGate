@@ -30,9 +30,9 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(up{job=\"novusgate\"}, instance)",
+        "definition": "label_values({__name__=~\"up|novusgate_build_info\", job=\"novusgate\"}, instance)",
         "query": {
-          "query": "label_values(up{job=\"novusgate\"}, instance)",
+          "query": "label_values({__name__=~\"up|novusgate_build_info\", job=\"novusgate\"}, instance)",
           "refId": "server"
         },
         "refresh": 2,
@@ -57,7 +57,7 @@
       "id": 1,
       "type": "stat",
       "title": "Servers silent",
-      "description": "Servers Prometheus could not read. Their other numbers below are missing for that time.",
+      "description": "Servers Prometheus could not read, or whose numbers stopped coming in the last 24 hours. Their other numbers below are missing for that time.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -75,7 +75,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "count(up{job=\"novusgate\",instance=~\"$server\"} == 0) or vector(0)",
+          "expr": "count((max by (instance) (up{job=\"novusgate\",instance=~\"$server\"}) or max by (instance) (novusgate_build_info{instance=~\"$server\"}) or 0 * max by (instance) (last_over_time(novusgate_build_info{instance=~\"$server\"}[1d]))) == 0) or vector(0)",
           "legendFormat": "",
           "instant": false,
           "range": true
@@ -137,7 +137,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "count(novusgate_network_up{instance=~\"$server\"} == 0) or vector(0)",
+          "expr": "count(novusgate_network_up{instance=~\"$server\"} == 0) or 0 * count(novusgate_build_info{instance=~\"$server\"}) or vector(NaN)",
           "legendFormat": "",
           "instant": false,
           "range": true
@@ -160,13 +160,26 @@
           },
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
       "options": {
         "reduceOptions": {
-          "calcs": ["lastNotNull"],
+          "calcs": ["last"],
           "fields": "",
           "values": false
         },
@@ -199,7 +212,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(novusgate_network_devices{instance=~\"$server\",status=\"online\"})",
+          "expr": "sum(novusgate_network_devices{instance=~\"$server\",status=\"online\"}) or 0 * count(novusgate_build_info{instance=~\"$server\"}) or vector(NaN)",
           "legendFormat": "",
           "instant": false,
           "range": true
@@ -218,13 +231,26 @@
           },
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
       "options": {
         "reduceOptions": {
-          "calcs": ["lastNotNull"],
+          "calcs": ["last"],
           "fields": "",
           "values": false
         },
@@ -257,7 +283,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(novusgate_network_devices{instance=~\"$server\",status=\"offline\"})",
+          "expr": "sum(novusgate_network_devices{instance=~\"$server\",status=\"offline\"}) or 0 * count(novusgate_build_info{instance=~\"$server\"}) or vector(NaN)",
           "legendFormat": "",
           "instant": false,
           "range": true
@@ -276,13 +302,26 @@
           },
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
       "options": {
         "reduceOptions": {
-          "calcs": ["lastNotNull"],
+          "calcs": ["last"],
           "fields": "",
           "values": false
         },
@@ -315,7 +354,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(novusgate_fail2ban_banned{instance=~\"$server\"}) or vector(0)",
+          "expr": "sum(novusgate_fail2ban_banned{instance=~\"$server\"}) or 0 * count(novusgate_build_info{instance=~\"$server\"}) or vector(NaN)",
           "legendFormat": "",
           "instant": false,
           "range": true
@@ -334,13 +373,26 @@
           },
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
       "options": {
         "reduceOptions": {
-          "calcs": ["lastNotNull"],
+          "calcs": ["last"],
           "fields": "",
           "values": false
         },
@@ -661,7 +713,7 @@
       "id": 12,
       "type": "table",
       "title": "Servers",
-      "description": "Whether Prometheus could read the server at its last try, and the NovusGate release it runs.",
+      "description": "Whether the numbers of the server arrive now, and the NovusGate release it runs.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -679,7 +731,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (instance) (up{job=\"novusgate\",instance=~\"$server\"})",
+          "expr": "max by (instance) (up{job=\"novusgate\",instance=~\"$server\"}) or max by (instance) (novusgate_build_info{instance=~\"$server\"}) or 0 * max by (instance) (last_over_time(novusgate_build_info{instance=~\"$server\"}[1d]))",
           "legendFormat": "",
           "instant": true,
           "range": false,

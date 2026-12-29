@@ -150,6 +150,7 @@ export const AUDIT_ROUTES: Record<string, AuditRoute> = {
   'PUT /notifications/settings': { key: 'notify.settings', kind: 'other' },
   'POST /notifications/test': { key: 'notify.test', kind: 'other' },
   'PUT /monitoring/settings': { key: 'monitoring.settings', kind: 'other' },
+  'POST /monitoring/otlp/test': { key: 'monitoring.test', kind: 'other' },
   'POST /monitoring/prometheus/token': { key: 'monitoring.token', kind: 'other' },
 }
 

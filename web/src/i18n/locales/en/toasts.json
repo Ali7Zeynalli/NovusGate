@@ -113,5 +113,7 @@
   "failedToSaveSecurity": "Could not save login security",
   "failedToSaveMonitoring": "Failed to save the monitoring settings",
   "monitoringSaved": "Monitoring settings saved",
+  "numbersSent": "The service took the numbers",
+  "numbersNotSent": "The numbers were not sent",
   "failedToCreateToken": "Failed to create the token"
 }

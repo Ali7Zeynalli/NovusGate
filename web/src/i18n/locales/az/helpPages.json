@@ -277,7 +277,7 @@
       },
       "system": {
         "purpose": "Bütün quraşdırmanın ayarları.",
-        "does": "«Giriş təhlükəsizliyi» hamıdan iki addımlı giriş tələb edə bilir. «VPN ünvan hovuzu» hər cihaz konfiqinin marşrutlaşdırdığı blokdur. «Server ünvanı» cihazların serverə çatdığı ad və ya ünvandır. «Ehtiyat nüsxələr» bazanı və WireGuard açarlarını saxlayır. «Bildirişlər» cihazların və serverin hadisələrini Telegram-a, email-ə və ya webhook-a göndərir, server və ya bütün VPN dayananda isə kənar xidmətin sizə xəbər verməsini təmin edir. «Monitorinq» Grafana qrafikləri üçün serverin rəqəmlərini Prometheus-a oxudur.",
+        "does": "«Giriş təhlükəsizliyi» hamıdan iki addımlı giriş tələb edə bilir. «VPN ünvan hovuzu» hər cihaz konfiqinin marşrutlaşdırdığı blokdur. «Server ünvanı» cihazların serverə çatdığı ad və ya ünvandır. «Ehtiyat nüsxələr» bazanı və WireGuard açarlarını saxlayır. «Bildirişlər» cihazların və serverin hadisələrini Telegram-a, email-ə və ya webhook-a göndərir, server və ya bütün VPN dayananda isə kənar xidmətin sizə xəbər verməsini təmin edir. «Monitorinq» serverin rəqəmlərini öz monitorinq sisteminizə verir: Prometheus oxuyur və ya server OpenTelemetry ilə özü göndərir.",
         "rules": "Ünvan hovuzunu və ya server ünvanını dəyişmək hər cihazın konfiqini yenidən tələb edir. Ehtiyat nüsxələrdə gizli açarlar var: yüklədiklərinizi qoruyun. Yalnız adminlər üçün.",
         "how": "Özünüzdə açandan sonra «Bütün istifadəçilərdən iki addımlı giriş tələb et» işarələyin.\nRiskli dəyişiklikdən əvvəl «İndi ehtiyat nüsxə al» basın.\nBot tokenini və çat ID-ni yazın, hadisələri seçin və «Test mesajı göndər» basın."
       }

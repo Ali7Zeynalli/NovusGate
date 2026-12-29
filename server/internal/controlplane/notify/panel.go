@@ -45,7 +45,7 @@ func PanelAnswers(ctx context.Context, url string) error {
 		return errors.New("it does not answer in time")
 	}
 	if err != nil {
-		return errors.New(withoutURL(err))
+		return errors.New(WithoutURL(err))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -53,7 +53,7 @@ func PanelAnswers(ctx context.Context, url string) error {
 	}
 	page, err := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
 	if err != nil {
-		return errors.New(withoutURL(err))
+		return errors.New(WithoutURL(err))
 	}
 	if !strings.Contains(string(page), panelMark) {
 		return errors.New("another page answers on its port")

@@ -310,8 +310,37 @@
     "ownFirst": "Turn two-step login on for your own account first (Settings → My account)."
   },
   "monitoring": {
-    "title": "Monitoring (Prometheus and Grafana)",
-    "description": "Prometheus reads this server's numbers and keeps their history; Grafana draws them. Networks, devices, traffic and Fail2Ban, from one or many servers.",
+    "title": "Monitoring",
+    "description": "This server's numbers (networks, devices, traffic, Fail2Ban) in your own monitoring system, from one or many servers. Choose the way your system works; both can be on.",
+    "prometheus": {
+      "title": "Prometheus reads the numbers",
+      "description": "Your own Prometheus comes every minute through the VPN; Grafana draws the history."
+    },
+    "otlp": {
+      "title": "Send the numbers (OpenTelemetry)",
+      "description": "This server sends them every minute to a service that takes OpenTelemetry: Grafana Cloud, New Relic, or your own collector.",
+      "state": {
+        "off": "Off",
+        "waiting": "Not sent yet",
+        "sending": "Is sent",
+        "failed": "Not accepted"
+      },
+      "enabled": "Send the numbers of this server every minute",
+      "url": "Address of the service (OTLP over HTTP)",
+      "headers": "Headers with the key of the service",
+      "urlPlaceholder": "https://otlp.example.com/v1/metrics",
+      "headersPlaceholder": "Authorization: Basic …\napi-key: …",
+      "headersStored": "Stored ({{names}}). Leave empty to keep them.",
+      "headersRemove": "Remove the stored headers",
+      "hint": "This server appears there as \"{{name}}\". Datadog drops counters in this form without an error: put an OpenTelemetry Collector in between.",
+      "status": {
+        "waiting": "Nothing has been sent yet since the server software started or these settings changed. It is sent every minute.",
+        "sending": "Last sent {{time}}.",
+        "failed": "Not sent ({{time}}): {{error}}"
+      },
+      "test": "Send now",
+      "saveFirst": "Save the address first: the saved settings are used."
+    },
     "state": {
       "off": "Off",
       "waiting": "Nobody reads yet",

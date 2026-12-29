@@ -227,6 +227,26 @@
       "who": "Admins who want to see in Grafana which device uses the VPN and when.",
       "effect": "When it is off, only totals of each network leave the server. When it is on, whoever sees Grafana sees the devices' names and when they were connected. Keys and addresses of devices are never given."
     },
+    "otlpEnabled": {
+      "what": "Whether this server sends its numbers to a monitoring service by itself.",
+      "who": "Admins whose monitoring system takes OpenTelemetry (OTLP) and cannot come into the VPN to read, such as a cloud service.",
+      "effect": "Once a minute the server sends its networks, traffic and Fail2Ban numbers to the address below. Off means nothing is sent. The Prometheus module is independent of it."
+    },
+    "otlpUrl": {
+      "what": "The address the service gives for OTLP over HTTP. If /v1/metrics is missing at the end, it is added. A collector usually takes HTTP on port 4318; 4317 is for gRPC and does not fit.",
+      "who": "Whoever set up the service: it is shown there under OpenTelemetry or OTLP.",
+      "effect": "The numbers go there. It must be https://; http:// is accepted only for a private address such as a collector in the VPN. The server itself is not accepted: use its VPN address for a collector on it. With another service the headers must be entered again."
+    },
+    "otlpHeaders": {
+      "what": "The names and values the service asks for, one per line, for example \"api-key: …\". What the service shows for OTEL_EXPORTER_OTLP_HEADERS can be pasted as it is.",
+      "who": "Admins of a service that needs a key. Your own collector often needs none.",
+      "effect": "They are sent with every message and stored encrypted. The panel shows only their names afterwards. An empty field keeps the stored ones."
+    },
+    "otlpHeadersRemove": {
+      "what": "Deletes the stored headers when you save.",
+      "who": "Admins who change to a service without a key.",
+      "effect": "From then on the numbers are sent without a key; a service that needs one refuses them."
+    },
     "network": {
       "what": "The network in which the Prometheus machine is a device.",
       "who": "Admins setting Prometheus up. A network of its own, without rules to other networks, is enough.",

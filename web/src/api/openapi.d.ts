@@ -829,6 +829,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/monitoring/otlp/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the numbers once to the saved OpenTelemetry service, on or off (admin; 502 otlp_failed with the reason) */
+        post: operations["post_monitoring_otlp_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monitoring/prometheus/token": {
         parameters: {
             query?: never;
@@ -855,7 +872,7 @@ export interface paths {
         };
         /** Monitoring modules and how the last reads went (admin) */
         get: operations["get_monitoring_settings"];
-        /** Switch the Prometheus module and the numbers of single devices (admin; 400 monitoring_token_required before a token exists) */
+        /** Switch the modules and the numbers of single devices (admin; 400 monitoring_token_required before a token exists, otlp_url_required, invalid_otlp_url, invalid_otlp_headers, otlp_headers_required when the service changed) */
         put: operations["put_monitoring_settings"];
         post?: never;
         delete?: never;
@@ -2267,6 +2284,9 @@ export interface components {
         };
         MonitoringRequest: {
             device_metrics?: boolean;
+            otlp_enabled?: boolean;
+            otlp_headers?: string | null;
+            otlp_url?: string;
             prometheus_enabled?: boolean;
         };
         MonitoringResponse: {
@@ -2280,11 +2300,21 @@ export interface components {
             last_refused?: string;
             /** Format: date-time */
             last_refused_at?: string | null;
+            otlp_enabled: boolean;
+            otlp_header_names: string[] | null;
+            otlp_headers_set: boolean;
+            /** Format: date-time */
+            otlp_last_failed_at?: string | null;
+            otlp_last_failure?: string;
+            /** Format: date-time */
+            otlp_last_sent_at?: string | null;
+            otlp_url: string;
             prometheus_enabled: boolean;
             /** Format: date-time */
             prometheus_token_at?: string | null;
             prometheus_token_set: boolean;
             refused_from?: string;
+            server_name: string;
         };
         Network: {
             cidr: string;
@@ -4743,6 +4773,35 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_monitoring_otlp_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusMessageResponse"];
                 };
             };
             /** @description Error */

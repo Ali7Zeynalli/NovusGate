@@ -812,11 +812,13 @@ class ApiClient {
     return data
   }
 
-  async updateMonitoring(
-    req: Pick<MonitoringSettings, 'prometheus_enabled' | 'device_metrics'>
-  ): Promise<MonitoringSettings> {
+  async updateMonitoring(req: MonitoringUpdate): Promise<MonitoringSettings> {
     const { data } = await this.client.put<MonitoringSettings>('/monitoring/settings', req)
     return data
+  }
+
+  async testOTLP(): Promise<void> {
+    await this.client.post('/monitoring/otlp/test')
   }
 
   async newPrometheusToken(): Promise<{ token: string }> {
@@ -931,6 +933,7 @@ import type {
   HostNetwork,
   HostSystem,
   MonitoringSettings,
+  MonitoringUpdate,
   NotificationChannelStatus,
   NotificationSettings,
   ServiceStatus,
@@ -1077,9 +1080,19 @@ export function useUpdateMonitoring() {
       errorTitle: 'toasts:failedToSaveMonitoring',
       successTitle: 'toasts:monitoringSaved',
     },
-    mutationFn: (req: Pick<MonitoringSettings, 'prometheus_enabled' | 'device_metrics'>) =>
-      api.updateMonitoring(req),
+    mutationFn: (req: MonitoringUpdate) => api.updateMonitoring(req),
     onSuccess: (data) => queryClient.setQueryData(['monitoring'], data),
+  })
+}
+
+// Sends the numbers once to the saved OpenTelemetry service.
+export function useTestOTLP() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: { errorTitle: 'toasts:numbersNotSent', successTitle: 'toasts:numbersSent' },
+    mutationFn: () => api.testOTLP(),
+    // The status line shows this sending, also when it failed.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['monitoring'] }),
   })
 }
 

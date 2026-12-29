@@ -59,6 +59,17 @@ func parseOutboundURL(raw string, loopback bool) (*url.URL, error) {
 	return u, nil
 }
 
+// Outbound checks an address of the user and returns the client that may ask
+// for it, under the rules of a webhook: not the server itself, http:// only
+// to a private address, no redirects. loopback is for tests.
+func Outbound(raw string, loopback bool) (*url.URL, *http.Client, error) {
+	u, err := parseOutboundURL(raw, loopback)
+	if err != nil {
+		return nil, nil, err
+	}
+	return u, outboundClient(u.Scheme, loopback), nil
+}
+
 // webhookBody is the body in the chosen format. Slack's is also understood
 // by Mattermost and other chats with "incoming webhooks".
 func webhookBody(format string, m Message) []byte {
@@ -110,7 +121,7 @@ func (w *Webhook) Send(ctx context.Context, to Target, m Message) error {
 	}
 	resp, err := outboundClient(u.Scheme, w.loopback).Do(req)
 	if err != nil {
-		return fmt.Errorf("webhook unreachable: %s", withoutURL(err))
+		return fmt.Errorf("webhook unreachable: %s", WithoutURL(err))
 	}
 	defer resp.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64*1024))

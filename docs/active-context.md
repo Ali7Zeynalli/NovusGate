@@ -7,8 +7,16 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-29: monitorinq, 2-ci mərhələ — OpenTelemetry ilə göndərmə
+- **Nəticə:** `controlplane/otlp` (`Encode`, `Endpoint`, `ParseHeaders`, `Exporter`), `rest/monitoring_push.go` (`RunMetricsPush`, dəqiqədə bir), miqrasiya 033, `POST /monitoring/otlp/test`, `MonitoringCard` iki bölmə (`MonitoringSection`). Ünvan yoxlaması webhook ilə ortaqdır (`notify.Outbound`).
+- **Yeni paket yoxdur:** OTLP protobuf əl ilə yazılıb; test baytları rəsmi `opentelemetry-proto` kitabxanasının yazdığı ilə tutuşdurur.
+- **Dashboard:** "cavab verir" sorğusu `up` və ya təzə `novusgate_build_info`-dur (göndərəndə `up` yoxdur). Server susanda qutular son məlum rəqəmi yox, "No data" göstərir (1-ci mərhələdən qalan qüsur: "Devices online" bir gün köhnə rəqəmdə qalırdı).
+- **Fərziyyələr:** interval sabitdir (1 dəqiqə); sayğaclar cumulative (Datadog üçün araya kollektor); server hostun adı ilə görünür; ilk göndərilmə başlayandan bir dəqiqə sonradır (interfeyslər qalxana qədər "sönülü" görünməsin).
+- **Yol boyu tapılıb düzəldilən:** sınağın vaxt həddi API-nin cavab həddindən (15 s) uzun idi, səbəb görünmürdü → 12 s; sınaq zamanı brauzer bağlananda xidmətin xətası kimi qalırdı; başqa master açarla möhürlənmiş başlıqlar bütün monitorinq ayarlarını 500 edirdi → `OTLPHeadersLost`; `OTEL_EXPORTER_OTLP_HEADERS` sətrində vergüllə iki başlıq bir səhv başlığa çevrilirdi; ünvan dəyişəndə kart köhnə ünvanın nəticəsini göstərirdi → `pushLog.forget`.
+- **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/monitoring.md`. **Sonrakı mərhələ (başlanmayıb):** log modulu (Loki).
+
 ### 2026-12-29: monitorinq, 1-ci mərhələ — Prometheus modulu və Grafana dashboard
-- **Qərar (istifadəçi):** modul-modul. Mərhələlər: 1 Prometheus + Grafana (edildi); 2 göndərən modul (OpenTelemetry/OTLP); 3 log modulu (Loki). 2 və 3 başlanmayıb.
+- **Qərar (istifadəçi):** modul-modul. Mərhələlər: 1 Prometheus + Grafana; 2 göndərən modul (OpenTelemetry/OTLP); 3 log modulu (Loki).
 - **Nəticə:** `controlplane/metrics` (rəqəmlərin ümumi forması, sonrakı modullar da onu işlədəcək), `rest/metrics_collect.go`, `rest/monitoring_handlers.go`, miqrasiya 032, `MonitoringCard`, `web/public/grafana-novusgate.json`. Web testi dashboard-dakı hər göstəricinin Go kodunda olduğunu yoxlayır.
 - **Giriş:** `/api/v1/metrics` 8080-dən, hər VPN şəbəkəsinin hub ünvanında; nginx və firewall dəyişməyib.
 - **Fərziyyələr:** standart sönülü; cihaz adları ayrıca açarla; token hash kimi saxlanılır, bir dəfə göstərilir.
@@ -224,6 +232,7 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-29 | Monitorinq: rəqəmlərin OpenTelemetry ilə göndərilməsi, miqrasiya 033 | server/internal/controlplane/{otlp,store,api/rest,notify}, cmd/control-plane, web `MonitoringCard`, `MonitoringSection`, `public/grafana-novusgate.json`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | Monitorinq modulu: Prometheus üçün `/api/v1/metrics`, Grafana dashboard, paneldə Monitoring kartı, miqrasiya 032 | server/internal/controlplane/{metrics,store,api/rest}, web `MonitoringCard`, `lib/monitoring.ts`, `public/grafana-novusgate.json`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | WireGuard xətasında əsl səbəb: jurnaldan 10 sətir, onlardan alınmayan əmr və xətası | server/internal/wireguard/{cause,manager}.go, server/internal/controlplane/notify/health.go, web `NetworkStatus`, sənədlər | istifadəçi tapşırığı |
 | 2026-12-28 | Xarab WireGuard açarı log-da, paneldə və mesajda gizlədilir | server/internal/wireguard/{hidekeys,manager}.go, server/internal/controlplane/notify/health.go, sənədlər | real `wg` ilə yoxlama: kəsilmiş açar tanınmırdı |

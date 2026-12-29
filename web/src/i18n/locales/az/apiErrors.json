@@ -48,5 +48,9 @@
   "invalid_heartbeat_url": "Kənar xidmətin ünvanı qəbul edilmədi. O, https:// olmalıdır (http:// yalnız daxili ünvan üçün), istifadəçi adı olmadan, və serverin özü ola bilməz.",
   "invalid_threshold": "Hədlər 50 ilə 99 arasında tam ədədlərdir.",
   "monitoring_token_required": "Modulu açmazdan əvvəl token yaradın.",
+  "otlp_url_required": "Xidmətin ünvanını yazın.",
+  "invalid_otlp_url": "Ünvan qəbul edilmədi. O, https:// olmalıdır (http:// yalnız daxili ünvan üçün), istifadəçi adı, ? və # olmadan, və serverin özü ola bilməz.",
+  "invalid_otlp_headers": "Başlıqlar qəbul edilmədi. Hər sətirdə birini Ad: qiymət formasında yazın, ən çoxu 10; Content-Type və Host-u server özü qoyur.",
+  "otlp_headers_required": "Xidmət dəyişib. Onun başlıqlarını yazın və ya saxlanılanları silin.",
   "monitoring_disabled": "Prometheus modulu bağlıdır."
 }

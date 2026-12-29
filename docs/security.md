@@ -91,6 +91,7 @@
 - Token (`ngm_…`) bazada yalnız SHA-256 kimidir, bir dəfə göstərilir, başqa heç nəyi açmır; yenisi köhnəni dərhal ləğv edir. Onu Prometheus-un konfiq faylını oxuya bilən hər kəs görür.
 - Bağlantı HTTP-dir, amma WireGuard tunelinin içindədir.
 - Cavabda açar və ünvan yoxdur. Cihaz adları yalnız admin **device_metrics**-i yandıranda verilir.
+- **Göndərmə (OpenTelemetry):** başlıqlar (xidmətin açarı) bazada möhürlüdür, API yalnız adlarını qaytarır. Xidmət (sxem və host) dəyişəndə başlıqlar yenidən istənilir: ələ keçmiş sessiya saxlanılmış açarı öz serverinə göndərə bilməz. Ünvan webhook qaydaları ilə qoşulma anında yoxlanılır (serverin özü və link-local qadağan, `http://` yalnız daxili ünvana, yönləndirmə izlənmir). Xidmətin cavabından yalnız OTLP formasındakı səbəb göstərilir, qısaldılıb və açar `[key]` ilə gizlədilib.
 - Rədd edilən oxunma paneldə səbəbi və ünvanı ilə görünür. Uğurlu oxunmalar log-a `debug` səviyyəsində yazılır (dəqiqədə bir sətir jurnalı doldurmasın), token heç vaxt yazılmır.
 
 ## VPN qaydaları iptables rejimində (2026-10-15)
