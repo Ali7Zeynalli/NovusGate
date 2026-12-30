@@ -42,6 +42,7 @@ export const DockerConnect = ({ config, device }: { config: string; device: stri
     fullTunnel ? 'publishFull' : 'publish',
     ...(use === 'existing' ? ['names'] : []),
     'restart',
+    ...(use === 'renew' ? [] : ['version']),
     'check',
     'secret',
     'hub',

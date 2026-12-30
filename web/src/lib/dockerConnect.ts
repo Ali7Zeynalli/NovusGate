@@ -66,7 +66,8 @@ const vpnService = (dns: string): string[] => [
 ]
 
 // With restart: true Compose also restarts the application when it restarts
-// vpn: an application whose vpn went away has no network until then.
+// vpn: an application whose vpn went away has no network until then. Compose
+// before 2.17 does not know it and refuses the file; the tab says so.
 const inVpnNetwork = [
   '    network_mode: "service:vpn"',
   '    depends_on:',

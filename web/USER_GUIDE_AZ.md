@@ -123,6 +123,7 @@ Bir tətbiq (verilənlər bazası, Redis, daxili səhifə) VPN-də olmalıdırsa
 - Server yenidən başlayanda hər iki konteyner özü qayıdır. Özünüz yenidən başladanda ikisini birlikdə başladın: `docker compose restart`. Yalnız VPN konteyneri yenidən başlasa, tətbiq şəbəkəsiz qalır.
 - Portu serverdə də açmaq üçün `ports:` sətrini tətbiqin yox, `vpn`-in altında yazın. Docker onu internetə də açır. Cihaz bütün trafikini VPN-dən göndərirsə (tam tunel), belə port yalnız serverin özündən cavab verir.
 - Eyni `docker-compose.yml` faylındakı digər konteynerlər tətbiqə `vpn` adı ilə çatır.
+- Docker Compose 2.17 və ya yenisi lazımdır (`docker compose version`).
 
 Bütün server VPN-dədir (Linux tabı)? Onda bu lazım deyil: konteynerlərin açdığı portlara serverin VPN ünvanı ilə çatılır. NovusGate-in öz serverindəki konteynerlər VPN qaydası ilə açılır, [Şəbəkələr arası](#şəbəkələr-arası) bölməsinə baxın.
 

@@ -123,6 +123,7 @@ Use the **Docker** tab when one application (a database, Redis, an internal page
 - After a restart of the server both containers come back by themselves. If you restart them, restart both: `docker compose restart`. When only the VPN container restarts, the application has no network.
 - To open a port on the server too, write `ports:` under `vpn`, not under the application. Docker opens it to the internet as well. If the device sends all its traffic through the VPN (full tunnel), such a port answers only on the server itself.
 - Your other containers in the same `docker-compose.yml` reach the application by the name `vpn`.
+- Docker Compose 2.17 or newer is needed (`docker compose version`).
 
 Is the whole server in the VPN (Linux tab)? Then you do not need this: the ports its containers publish are reached at the server's VPN address. Containers on the NovusGate server itself are opened with a VPN rule, see [Between networks](#between-networks).
 

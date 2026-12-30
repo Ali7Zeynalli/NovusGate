@@ -199,6 +199,7 @@
         "publishFull": "Bu cihaz bütün trafikini VPN-dən göndərir. Ona görə <code>ports:</code> ilə (tətbiqin yox, <code>vpn</code>-in altında) açılan port yalnız bu serverin özündən cavab verir, internetə yox.",
         "names": "Digər konteynerləriniz tətbiqə bundan sonra <code>vpn</code> adı ilə çatır.",
         "restart": "Server yenidən başlayanda hər iki konteyner özü qayıdır. Özünüz yenidən başladanda ikisini birlikdə başladın: <code>docker compose restart</code>. Yalnız VPN konteyneri yenidən başlasa, tətbiq şəbəkəsiz qalır.",
+        "version": "Docker Compose 2.17 və ya yenisi lazımdır (<code>docker compose version</code>). Köhnəsi “Additional property restart is not allowed” yazıb dayanır: əvvəl Docker-i yeniləyin.",
         "check": "İşləmir? <code>docker compose exec vpn wg</code> VPN serverinin son cavabını göstərir (latest handshake).",
         "secret": "<code>wg_confs</code> qovluğunda bu cihazın özəl açarı var: onu yazışmalara və repozitoriyalara qoymayın.",
         "hub": "NovusGate-in öz serverində bu lazım deyil. Oradakı konteynerləri VPN qaydası ilə açın: Firewall → VPN qaydası → Bu serverdəki konteynerlər."

@@ -199,6 +199,7 @@
         "publishFull": "This device sends all its traffic through the VPN. A port opened with <code>ports:</code> (under <code>vpn</code>, not under the application) therefore answers only on this server itself, not to the internet.",
         "names": "Your other containers reach the application by the name <code>vpn</code> from now on.",
         "restart": "After a restart of the server both containers come back by themselves. If you restart them, restart both: <code>docker compose restart</code>. When only the VPN container restarts, the application has no network.",
+        "version": "Docker Compose 2.17 or newer is needed (<code>docker compose version</code>). An older one stops with “Additional property restart is not allowed”: update Docker first.",
         "check": "Does it not work? <code>docker compose exec vpn wg</code> shows the last answer of the VPN server (latest handshake).",
         "secret": "The folder <code>wg_confs</code> contains this device’s private key: keep it out of chats and repositories.",
         "hub": "On the NovusGate server itself you do not need this. Open its containers with a VPN rule: Firewall → VPN Rule → Containers on this server."
