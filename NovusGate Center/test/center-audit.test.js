@@ -198,6 +198,16 @@ test('reinstall keeps .env readable by root only', () => {
   assert.doesNotMatch(s, /^\s*cp "\$INSTALL_DIR\/server\/deployments\/docker\/\.env" \/tmp/m, 'the /tmp copy keeps its mode (cp -p)');
 });
 
+// A colour variable that is not defined falls back to something that suits one
+// theme only: the script pasted into Join VPN was dark on dark in light mode.
+test('every CSS variable the page uses is defined', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const defined = new Set([...page.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]));
+  const used = new Set([...page.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]));
+  assert.ok(used.size > 5, 'the page still uses variables');
+  assert.deepStrictEqual([...used].filter((name) => !defined.has(name)), []);
+});
+
 // The update stopped and removed a container before building its new
 // image, so the panel and the API were down for the whole build (minutes).
 // Now the image is built while the old container runs, then swapped.
