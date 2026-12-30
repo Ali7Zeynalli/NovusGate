@@ -28,7 +28,8 @@ web/
 ├── src/
 │   ├── api/
 │   │   ├── client.ts          # Axios client, API methods, React Query hooks
-│   │   ├── errors.ts          # reads {error:{code,message}}, translates codes
+│   │   ├── errors.ts          # reads {error:{code,message}}, says it in the panel's language
+│   │   ├── serverTexts.ts     # the server's English sentences and the names of their texts
 │   │   └── openapi.d.ts       # generated, do not edit
 │   ├── components/            # Layout, ui.tsx, HelpTip, Tunnel, modals, ...
 │   ├── i18n/
@@ -107,7 +108,21 @@ useMutation({
 })
 ```
 
-Set `meta.inlineError: true` when the form shows the error itself. Use `apiErrorMessage(err, fallback)` for the text: known error codes are translated from the `apiErrors` namespace, others show the server's English message.
+Set `meta.inlineError: true` when the form shows the error itself. Use `apiErrorMessage(err, fallback)` for the text, never `err.message`.
+
+### Error texts
+
+The server speaks English and its codes do not change; the panel puts an error into its own language:
+
+| Where | What it holds | Example |
+|---|---|---|
+| `apiErrors:<code>` | the text of an error code | `group_in_use` |
+| `apiErrors:<code>_cause` | the same with the server's own words, when the panel does not know them (output of a program, answer of another server) | `firewall_rejected_cause` |
+| `src/api/serverTexts.ts` + `serverTexts:<key>` | sentences of the server, for codes that stand for many mistakes (`bad_request`, `forbidden`, `conflict` …) and for reasons shown on a page | `port {{port}} is reserved …` |
+
+A known sentence comes first, then the text of the code. `serverText(text)` translates a reason that arrives in a normal answer (`interface_error`, `last_error`, warnings) and leaves everything else as it is.
+
+A new error in the Go code needs a text here. `tests/serverTexts.test.mjs` reads the Go source and fails when a code or a sentence has no text, when a sentence was reworded, or when a text forgets a detail. If the panel cannot cause an error at all, name it in that test with the reason.
 
 ## State
 

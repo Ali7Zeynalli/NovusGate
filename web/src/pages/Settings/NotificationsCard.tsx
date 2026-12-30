@@ -7,8 +7,10 @@ import {
   useTestNotification,
   useUpdateNotificationSettings,
 } from '@/api/client'
+import { serverText } from '@/api/errors'
 import { HelpTip } from '@/components/HelpTip'
 import { Badge, Button, Card, Input, Select } from '@/components/ui'
+import { formatDateTime } from '@/i18n'
 import {
   type NotificationChannel,
   type NotificationEvents,
@@ -140,8 +142,8 @@ const ChannelSection = ({
             <p className="break-words text-sm text-red-600 dark:text-red-400">
               {t('notifications.lastError', {
                 context,
-                time: new Date(status?.last_error_at ?? '').toLocaleString(),
-                error: status?.last_error,
+                time: formatDateTime(status?.last_error_at),
+                error: serverText(status?.last_error ?? ''),
               })}
             </p>
           )}
@@ -149,7 +151,7 @@ const ChannelSection = ({
             <p className="text-sm text-gray-500 dark:text-gray-400">
               {t('notifications.lastSent', {
                 context,
-                time: new Date(status.last_sent_at).toLocaleString(),
+                time: formatDateTime(status.last_sent_at),
               })}
             </p>
           )}

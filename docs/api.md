@@ -113,7 +113,7 @@ Forma:
 ```
 
 - **`code`** sabit snake_case dəyərdir, client ona görə qərar verir. Bir dəfə buraxılan kod heç vaxt adını dəyişmir.
-- **`message`** insan üçündür, mətni əvvəlki kimidir.
+- **`message`** insan üçündür, ingiliscədir, mətni əvvəlki kimidir. Panel onu öz dilində göstərir (`web/DEVELOPER_GUIDE_AZ.md`, "Xəta mətnləri"): yeni kod və ya cümlə əlavə edəndə, yaxud cümləni dəyişəndə mətni orada da yazın. Çatışmayanı `web/tests/serverTexts.test.mjs` göstərir.
 - **Köhnə `{"error":"..."}` forması artıq qaytarılmır.** Web hər iki formanı oxuyur (`web/src/api/errors.ts`). Center server qeydiyyatında yalnız `config` sahəsini oxuyur, xəta body-sinə baxmır.
 
 **Default kodlar (HTTP statusa görə):** 400 `bad_request` · 401 `unauthorized` · 403 `forbidden` · 404 `not_found` · 405 `method_not_allowed` · 409 `conflict` · 410 `gone` · 500 `internal_error` · 502 `bad_gateway` · 503 `unavailable` · digərləri `error`.

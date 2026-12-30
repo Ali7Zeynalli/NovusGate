@@ -1,6 +1,7 @@
 import { Activity, Globe, RotateCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAllowed, useRestartNetworkInterface } from '@/api/client'
+import { serverText } from '@/api/errors'
 import { dnsState, interfaceState } from '@/lib/networkDisplay'
 import type { Network } from '@/types'
 
@@ -11,7 +12,8 @@ export const NetworkInterfaceStatus = ({ network }: { network: Network }) => {
   const { t } = useTranslation('networks')
   const canEdit = useAllowed('networks', 'edit')
   const restart = useRestartNetworkInterface()
-  const { state, reason } = interfaceState(network)
+  const { state, reason: said } = interfaceState(network)
+  const reason = serverText(said)
   const tone = {
     up: 'text-green-600 dark:text-green-400',
     down: 'text-red-600 dark:text-red-400',
@@ -60,7 +62,8 @@ export const NetworkInterfaceStatus = ({ network }: { network: Network }) => {
 // admins); the server tries to listen again every 30 s.
 export const NetworkDNSStatus = ({ network }: { network: Network }) => {
   const { t } = useTranslation('networks')
-  const { state, hub, reason } = dnsState(network)
+  const { state, hub, reason: said } = dnsState(network)
+  const reason = serverText(said)
   const tone = {
     served: 'text-green-600 dark:text-green-400',
     direct: 'text-amber-600 dark:text-amber-400',

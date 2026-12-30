@@ -104,7 +104,7 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
       }
       reader.readAsDataURL(blob)
     } catch (err) {
-      setError((err instanceof Error && err.message) || t('connect.loadError'))
+      setError(apiErrorMessage(err, t('connect.loadError')))
     } finally {
       setLoading(false)
     }
@@ -425,7 +425,9 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
           </div>
         ) : error ? (
-          <div className="text-red-500 p-4 bg-red-50 rounded-lg">{error}</div>
+          <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
+            {error}
+          </div>
         ) : (
           <>
             {/* Tabs */}

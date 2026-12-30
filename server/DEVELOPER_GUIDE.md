@@ -85,6 +85,8 @@ Every error has one shape. Clients should react to `code`, not to the text:
 
 Use `errorResponse` or `errorWithCode`. Unknown `/api` paths are answered with JSON 404/405.
 
+The panel shows errors in its own language. A new error, or a sentence you reword, needs its text there as well: see "Error texts" in `web/DEVELOPER_GUIDE.md`. `npm test` in `web/` names what is missing.
+
 ## API
 
 The full, always current list is the OpenAPI document: `GET /api/v1/openapi.json`, or [testdata/openapi.json](internal/controlplane/api/rest/testdata/openapi.json) in the repository. The main groups under `/api/v1`:

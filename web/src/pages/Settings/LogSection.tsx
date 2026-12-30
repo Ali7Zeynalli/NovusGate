@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useTestLogs } from '@/api/client'
+import { serverText } from '@/api/errors'
 import { HelpTip } from '@/components/HelpTip'
 import { Input } from '@/components/ui'
 import { formatDateTime } from '@/i18n'
@@ -76,7 +77,7 @@ export const LogSection = ({
           {[
             t(`monitoring.logs.status.${state}`, {
               time: formatDateTime((state === 'failed' ? stored.failedAt : stored.sentAt) ?? ''),
-              error: stored.failure,
+              error: serverText(stored.failure ?? ''),
             }),
             // A few lines always wait for the next message; that is no news.
             state === 'failed' &&

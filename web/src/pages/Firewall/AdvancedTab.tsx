@@ -14,6 +14,7 @@ import {
   useFirewallV2Preview,
   useFirewallV2State,
 } from '@/api/client'
+import { serverText } from '@/api/errors'
 import { useConfirm } from '@/components/Confirm'
 import { Badge, Button, Card, Input, Select, Table } from '@/components/ui'
 import { formatDateTime } from '@/i18n'
@@ -535,8 +536,8 @@ const PreviewSection = () => {
           key={w}
           className="mb-2 flex items-center gap-2 text-sm text-amber-700 dark:text-amber-300"
         >
-          <AlertTriangle className="h-4 w-4" />
-          {w}
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          {serverText(w)}
         </p>
       ))}
       {show && data && (
@@ -589,7 +590,7 @@ export const AdvancedTab = () => {
         )}
         {state.host_error && (
           <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:text-red-300 dark:bg-red-900/20">
-            {state.host_error}
+            {serverText(state.host_error)}
           </p>
         )}
       </Card>

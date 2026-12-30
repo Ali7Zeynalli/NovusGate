@@ -2,7 +2,7 @@ import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { apiErrorMessage, errorBodyMessage } from './api/errors'
+import { apiErrorMessage } from './api/errors'
 import { ConfirmProvider } from './components/Confirm'
 import { HelpTip } from './components/HelpTip'
 import { Layout } from './components/Layout'
@@ -25,7 +25,7 @@ import { useAppStore } from './store'
 
 // Create React Query client
 // Every mutation reports its result as a toast: errors always (with the
-// server's message) unless meta.inlineError says the form shows it itself;
+// reason, api/errors.ts) unless meta.inlineError says the form shows it itself;
 // successes when meta.successTitle is set. Titles are i18n keys ('toasts:...').
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({
@@ -74,10 +74,10 @@ const LoginPage = () => {
         body: JSON.stringify(
           needCode ? { username: email, password, code } : { username: email, password }
         ),
-      })
+      }).catch(() => null)
+      if (!response) throw new Error(t('apiErrors:no_connection'))
       const data = await response.json().catch(() => null)
-      const errorCode: string | undefined = data?.error?.code
-      const outcome = loginOutcome(response.status, errorCode)
+      const outcome = loginOutcome(response.status, data?.error?.code)
       if (outcome === 'need_code') {
         setNeedCode(true)
         setCode('')
@@ -88,8 +88,8 @@ const LoginPage = () => {
         throw new Error(t('login.wrongCode'))
       }
       if (outcome === 'error') {
-        const known = errorCode ? i18n.t(`apiErrors:${errorCode}`, { defaultValue: '' }) : ''
-        throw new Error(known || errorBodyMessage(data) || t('login.failed'))
+        const failure = { response: { status: response.status, data } }
+        throw new Error(apiErrorMessage(failure, t('login.failed')))
       }
 
       localStorage.setItem('auth_token', data.token)

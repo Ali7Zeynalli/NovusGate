@@ -85,6 +85,8 @@ Bütün xətaların bir forması var. Klient mətnə yox, `code`-a baxmalıdır:
 
 `errorResponse` və ya `errorWithCode` işlədin. Naməlum `/api` yollarına JSON 404/405 qaytarılır.
 
+Panel xətaları öz dilində göstərir. Yeni xətanın və ya dəyişdirdiyiniz cümlənin mətni orada da yazılmalıdır: `web/DEVELOPER_GUIDE_AZ.md`, "Xəta mətnləri". `web/` qovluğunda `npm test` çatışmayanı göstərir.
+
 ## API
 
 Tam və həmişə aktual siyahı OpenAPI sənədidir: `GET /api/v1/openapi.json`, repozitoriyada isə [testdata/openapi.json](internal/controlplane/api/rest/testdata/openapi.json). `/api/v1` altındakı əsas qruplar:

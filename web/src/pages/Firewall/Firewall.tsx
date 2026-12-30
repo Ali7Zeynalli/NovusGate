@@ -33,6 +33,7 @@ import {
   useUpdateVPNFirewallRule,
   useVPNFirewallRules,
 } from '@/api/client'
+import { apiErrorMessage } from '@/api/errors'
 import { useConfirm } from '@/components/Confirm'
 import { HelpTip } from '@/components/HelpTip'
 import { PageHeader } from '@/components/Layout'
@@ -258,7 +259,11 @@ export const Firewall: React.FC = () => {
       a.click()
       URL.revokeObjectURL(url)
     } catch (error) {
-      console.error('Failed to export rules:', error)
+      useAppStore.getState().addNotification({
+        type: 'error',
+        title: t('toasts:failedToExportRules'),
+        message: apiErrorMessage(error, t('toasts:serverError')),
+      })
     }
   }
 

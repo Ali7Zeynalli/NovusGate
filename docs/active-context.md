@@ -7,6 +7,14 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-30: serverin xətaları panelin dilində
+- **Kök səbəb:** server ingiliscə danışır; panel yalnız bəzi kodları tərcümə edirdi. Ümumi kodların (`bad_request`, `forbidden`, `conflict` …) arxasında onlarla fərqli cümlə var, adi cavabda gələn səbəblər (`interface_error`, `last_error`) isə heç tərcümə olunmurdu.
+- **Nəticə:** `web/src/api/serverTexts.ts` serverin cümlələrini tanıyır, mətnlər `serverTexts` və `apiErrors` namespace-lərindədir. Axtarış ardıcıllığı: cümlə → kod → serverin öz sözləri. Serverin kodları və cümlələri dəyişməyib.
+- **Qoruma:** `web/tests/serverTexts.test.mjs` Go kodunu oxuyur: mətni olmayan yeni kod və ya cümlə testi qırır. Repoda CI yoxdur, ona görə yalnız Go dəyişəndə də web testini əl ilə işlətmək lazımdır.
+- **Öz dilində qalır:** proqramların çıxışı (`wg-quick`, `iptables`, `nft`) və başqa serverlərin cavabı — tərcümə olunmuş cümlənin sonunda səbəb kimi.
+- **Yol boyu düzəldilən:** firewall qaydalarının ixracı alınmayanda heç nə görünmürdü; bildirişin son xəta tarixi brauzerin formatında idi; mətnlər menyuda olmayan "Tənzimləmələr"ə göndərirdi ("Parametrlər"dir); konfiq pəncərəsində xəta qutusu solğun idi.
+- **Yoxlanılıb:** demo paneldə 50 real API xətası az/en, giriş, formalar, sınaq düymələri, dayandırılmış control plane. **Yoxlanılmayıb:** real internet serveri; Telegram-ın `Unauthorized`-dan başqa cavabları (tanınmasa, Telegram-ın öz sözləri görünür).
+
 ### 2026-12-30: Grafana dashboard-unda kəsilən başlıqlar
 - **Kök səbəb:** Grafana-nın menyusu açıq olanda 1280 px ekranda səhifəyə 847 px qalır; altı qutu bir sırada idi, hərəsinə başlıq üçün 47–71 px düşürdü ("Addresses banned now" 161 px-dir).
 - **Nəticə:** qutular iki sırada (3 + 3), uzun başlıqlar qısaldılıb, zolaqlı panellər tam enlidə, etiketlərdə əvvəl server, cədvəldə uzun ad bükülür. Boş cihaz panelləri hansı açarın yandırılmalı olduğunu deyir. Sorğular və panel id-ləri dəyişməyib.
@@ -253,6 +261,7 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-30 | Serverin bütün xətaları panelin dilində (en+az), Go kodunu oxuyan qoruyucu test | web `api/{serverTexts,errors,client}.ts`, `i18n/`, `App`, `ServerConfigModal`, `NetworkStatus`, `pages/{Firewall,Nodes,Settings}`, testlər, sənədlər | istifadəçi tapşırığı |
 | 2026-12-30 | Grafana dashboard: başlıqlar və adlar dar ekranda və telefonda kəsilmir | web `public/grafana-novusgate.json`, `tests/monitoring.test.mjs`, sənədlər | istifadəçi tapşırığı |
 | 2026-12-30 | Audit: iki addımlı girişin birinci sorğusu uğursuz giriş kimi görünmür (`code_asked`) | server/internal/controlplane/api/rest/audit_handlers.go (+test), web `lib/auditText.ts`, `AuditPage`, locales, testlər, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | Monitorinq: serverin log-unun Loki-yə göndərilməsi, girişlər və dəyişikliklər serverin log-unda, ikinci dashboard, miqrasiya 034 | server/internal/controlplane/{logs,otlp,store,api/rest,notify,quota}, cmd/control-plane, web `LogSection`, `ServiceFields`, `MonitoringCard`, `public/grafana-novusgate-logs.json`, locales, sənədlər | istifadəçi tapşırığı |

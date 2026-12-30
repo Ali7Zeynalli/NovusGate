@@ -19,6 +19,7 @@
   "failedToDeleteUser": "İstifadəçi silinmədi",
   "failedToDeleteVpnRule": "VPN qaydası silinmədi",
   "failedToEndSession": "Sessiya bitirilmədi",
+  "failedToExportRules": "Qaydalar ixrac edilmədi",
   "failedToImportRules": "Qaydalar idxal edilmədi",
   "failedToOpenPort": "Port açılmadı",
   "failedToOpenService": "Servis açılmadı",

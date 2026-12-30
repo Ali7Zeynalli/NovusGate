@@ -36,6 +36,7 @@ import {
   useRotateNodeKey,
   useUpdateNode,
 } from '@/api/client'
+import { serverText } from '@/api/errors'
 import { useConfirm } from '@/components/Confirm'
 import { CreateNodeModal } from '@/components/CreateNodeModal'
 import { EditNodeModal } from '@/components/EditNodeModal'
@@ -938,11 +939,11 @@ export const NodeDetailPage: React.FC = () => {
                     added: syncPeers.data.added,
                     skipped: syncPeers.data.skipped,
                   })}
-                  {(syncPeers.data.errors ?? []).length > 0 && (
-                    <span className="block text-red-600 dark:text-red-400">
-                      {(syncPeers.data.errors ?? []).join('; ')}
+                  {(syncPeers.data.errors ?? []).map((e) => (
+                    <span key={e} className="block text-red-600 dark:text-red-400">
+                      {serverText(e)}
                     </span>
-                  )}
+                  ))}
                 </p>
               )}
             </div>

@@ -28,7 +28,8 @@ web/
 ├── src/
 │   ├── api/
 │   │   ├── client.ts          # Axios klienti, API metodları, React Query hook-ları
-│   │   ├── errors.ts          # {error:{code,message}} oxuyur, kodları tərcümə edir
+│   │   ├── errors.ts          # {error:{code,message}} oxuyur, panelin dilində deyir
+│   │   ├── serverTexts.ts     # serverin ingiliscə cümlələri və mətnlərinin adları
 │   │   └── openapi.d.ts       # avtomatik yaradılır, əl ilə dəyişməyin
 │   ├── components/            # Layout, ui.tsx, HelpTip, Tunnel, modallar, ...
 │   ├── i18n/
@@ -107,7 +108,21 @@ useMutation({
 })
 ```
 
-Xətanı forma özü göstərirsə, `meta.inlineError: true` verin. Mətn üçün `apiErrorMessage(err, fallback)` işlədin: məlum xəta kodları `apiErrors` namespace-indən tərcümə olunur, qalanları serverin ingiliscə mesajını göstərir.
+Xətanı forma özü göstərirsə, `meta.inlineError: true` verin. Mətn üçün həmişə `apiErrorMessage(err, fallback)` işlədin, `err.message` yox.
+
+### Xəta mətnləri
+
+Server ingiliscə danışır və kodları dəyişmir; xətanı panel öz dilinə çevirir:
+
+| Harada | Nə saxlayır | Nümunə |
+|---|---|---|
+| `apiErrors:<kod>` | xəta kodunun mətni | `group_in_use` |
+| `apiErrors:<kod>_cause` | eyni mətn, sonunda serverin öz sözləri — panel onları tanımayanda (proqramın çıxışı, başqa serverin cavabı) | `firewall_rejected_cause` |
+| `src/api/serverTexts.ts` + `serverTexts:<açar>` | serverin cümlələri: bir kodun çox səhvi bildirdiyi hallar (`bad_request`, `forbidden`, `conflict` …) və səhifədə göstərilən səbəblər üçün | `port {{port}} is reserved …` |
+
+Əvvəl tanınan cümlə, sonra kodun mətni işləyir. `serverText(mətn)` adi cavabda gələn səbəbi (`interface_error`, `last_error`, xəbərdarlıqlar) tərcümə edir, qalan hər şeyi olduğu kimi saxlayır.
+
+Go kodunda yeni xəta yaradanda burada mətni də yazılmalıdır. `tests/serverTexts.test.mjs` Go mənbəyini oxuyur: kodun və ya cümlənin mətni yoxdursa, cümlə dəyişibsə və ya mətn təfərrüatı buraxıbsa, test qırılır. Xətanı panel ümumiyyətlə yarada bilmirsə, onu həmin testdə səbəbi ilə yazın.
 
 ## Vəziyyət
 

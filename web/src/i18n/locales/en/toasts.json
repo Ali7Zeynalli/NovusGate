@@ -19,6 +19,7 @@
   "failedToDeleteUser": "Failed to delete user",
   "failedToDeleteVpnRule": "Failed to delete VPN rule",
   "failedToEndSession": "Failed to end the session",
+  "failedToExportRules": "Failed to export the rules",
   "failedToImportRules": "Failed to import rules",
   "failedToOpenPort": "Failed to open port",
   "failedToOpenService": "Failed to open service",

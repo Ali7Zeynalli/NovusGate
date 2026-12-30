@@ -63,7 +63,7 @@ import type {
   VPNFirewallRuleRequest,
   VPNSettings,
 } from '@/types'
-import { errorBodyCode } from './errors'
+import { errorBodyCode, unpackErrorBody } from './errors'
 
 // The old host firewall calls ask for the confirm step, as the v2 calls do by
 // default: the change is applied and waits for "Confirm change" (the bar on
@@ -104,17 +104,18 @@ class ApiClient {
     // Add error interceptor
     this.client.interceptors.response.use(
       (response) => response,
-      (error: AxiosError) => {
+      async (error: AxiosError) => {
         if (error.response?.status === 401) {
           localStorage.removeItem('auth_token')
           window.location.href = '/login'
         }
+        await unpackErrorBody(error)
         // Two-step login became required while this user was signed in:
         // the layout shows the setup instead of the page (Layout.tsx).
         if (errorBodyCode(error) === 'two_factor_setup_required') {
           window.dispatchEvent(new Event(TWO_FACTOR_REQUIRED_EVENT))
         }
-        return Promise.reject(error)
+        throw error
       }
     )
   }

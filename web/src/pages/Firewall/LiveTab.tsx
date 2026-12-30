@@ -1,6 +1,7 @@
 import { Activity } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useFirewallV2Live } from '@/api/client'
+import { serverText } from '@/api/errors'
 import { Badge, Card, Table } from '@/components/ui'
 import { locale } from '@/i18n'
 import { formatAgo, formatBytes, usagePercent } from '@/lib/firewallV2'
@@ -40,7 +41,7 @@ export const LiveTab = () => {
         )}
         {live.error && (
           <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:text-red-300 dark:bg-red-900/20">
-            {live.error}
+            {serverText(live.error)}
           </p>
         )}
       </Card>

@@ -8,6 +8,7 @@ import {
   useTestOTLP,
   useUpdateMonitoring,
 } from '@/api/client'
+import { serverText } from '@/api/errors'
 import { useConfirm } from '@/components/Confirm'
 import { HelpTip } from '@/components/HelpTip'
 import { Button, Card, Input, Select } from '@/components/ui'
@@ -187,7 +188,7 @@ export const MonitoringCard = () => {
                         (reads === 'failed' ? data.last_failed_at : data.last_read_at) ?? ''
                       ),
                       from: data.last_read_from,
-                      error: data.last_failure,
+                      error: serverText(data.last_failure ?? ''),
                     })}
               </ModuleStatus>
 
@@ -294,7 +295,7 @@ export const MonitoringCard = () => {
                 time: formatDateTime(
                   (pushes === 'failed' ? numbers.failedAt : numbers.sentAt) ?? ''
                 ),
-                error: numbers.failure,
+                error: serverText(numbers.failure ?? ''),
               })}
             </ModuleStatus>
           )}
