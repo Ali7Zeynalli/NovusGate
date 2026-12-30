@@ -52,7 +52,7 @@ export const SENTENCES: Record<string, string[]> = {
   allowUnderBlock: ['allow rule {{id}} ({{range}}) has no effect: {{blocked}} is blocked'],
   allowUnderRule: ['allow rule {{id}} ({{range}}) has no effect: block rule {{id2}} covers it'],
   sshPortUnknown: [
-    'cannot detect SSH ports: neither `sshd -T` nor `ss -Htlnp` reported sshd',
+    'cannot detect SSH ports: neither `sshd -T` nor `ss -Htlnp` reported sshd, and ssh.socket is not listening',
     'no SSH port detected; refusing to apply firewall changes',
   ],
   sshPortClosed: ['ruleset does not keep SSH port {{port}} open'],
