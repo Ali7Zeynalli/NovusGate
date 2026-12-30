@@ -116,6 +116,12 @@
 - **Əhatə etmir:** Docker-in açdığı port internetə də açıqdır — NovusGate-in firewall-u onu bağlamır. Portu VPN-də saxlamaq üçün VPN ünvanında açılır (`100.64.0.1:9300:8000`) və hostda bir dəfə `net.ipv4.ip_nonlocal_bind = 1` qoyulur: Docker VPN-dən əvvəl qalxsa, onsuz konteyner "cannot assign requested address" ilə sönülü qalır və özü qalxmır (laboratoriyada ölçülüb). `network_mode: host` konteyneri INPUT-dan keçir: onu Server qorunması idarə edir.
 - **Yoxlanılıb:** real paketlərlə (`server/scripts/limits-functional-check.sh`), nft 1.0.2 / 1.0.6 / 1.0.9 ilə və laboratoriyada hər iki mühərriklə (real Docker, real WireGuard, serverin yenidən başladılması). **Yoxlanılmayıb:** real internet serveri.
 
+## Bir konteyner VPN-də: Docker tabı (2026-12-30)
+- **Nə qoşulur:** tətbiq WireGuard konteynerinin şəbəkəsini paylaşır (`network_mode: service:vpn`), yəni VPN-də yalnız bu konteyner cihazdır, server deyil. `NET_ADMIN` yalnız `vpn` konteynerindədir, `privileged` və hostun şəbəkəsi işlədilmir.
+- **İnternetə heç nə açılmır:** VPN-dən gələn trafik tunelin içində qalır, `ports:` lazım deyil. Kimin çatacağını hub-dakı VPN qaydaları həll edir.
+- **Özəl açar:** `wg_confs/wg0.conf`-dadır, qovluq yalnız sahibinə açıqdır (0700), konteynerə yalnız oxumaq üçün verilir. Yapışdırılan mətn boşluqla başlayır: bash onu (içindəki açarla) `~/.bash_history`-yə yazmır. Bu, `HISTCONTROL`-un standart ayarıdır (Ubuntu 22.04/24.04 və Debian 12 istifadəçisi ilə yoxlanılıb); Debian-da root üçün bu ayar yoxdur.
+- **Image:** `linuxserver/wireguard`, versiyası bərkidilməyib. İstifadəçi istəsə, faylda versiya yaza bilər.
+
 ## Center iş log-ları (2026-10-15)
 - Hər uzun işin tam çıxışı `NovusGate Center/data/jobs/<server>/<vaxt>-<iş>.log`-da saxlanılır: install, update, reinstall, migrate, join-vpn, uninstall, prune.
 - **İstifadəçi qərarı ilə çıxış maskalanmır və silinmir.** Install-ın çap etdiyi `ADMIN PASS`, `API_KEY` və `DB_PASSWORD` log-da açıq qalır.

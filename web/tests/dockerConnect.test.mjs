@@ -108,6 +108,21 @@ test('a new config replaces the old one, which is kept, and both containers rest
   })
 })
 
+test('the private key does not stay in the history of the shell', () => {
+  for (const use of ['new', 'existing', 'renew']) {
+    inTemp((dir) => {
+      const { commands } = dockerSetup(config, 'x', use, EXAMPLE_IMAGE)
+      if (use === 'renew') mkdirSync(join(dir, 'wg_confs'))
+      const history = join(dir, 'history')
+      const input = `HISTCONTROL=ignoreboth HISTFILE=${history}\n${commands.replace(/docker compose.*$/, 'true')}\necho after\nexit\n`
+      execFileSync('bash', ['--norc', '-i'], { cwd: dir, input, stdio: ['pipe', 'pipe', 'pipe'] })
+      const kept = readFileSync(history, 'utf8')
+      assert.match(kept, /echo after/, 'the shell keeps a history')
+      assert.doesNotMatch(kept, /PrivateKey|cHJpdmF0ZQ/, use)
+    })
+  }
+})
+
 test('the folder name suits a shell and Compose', () => {
   assert.equal(folderName('Verilənlər bazası №1'), 'vpn-verilenler-bazasi-1')
   assert.equal(folderName('ŞƏBƏKƏ/İdarə'), 'vpn-sebeke-idare')

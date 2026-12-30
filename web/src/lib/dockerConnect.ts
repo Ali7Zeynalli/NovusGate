@@ -78,6 +78,10 @@ const inVpnNetwork = [
 
 const file = (path: string, lines: string): string => `cat > ${path} <<'EOF'\n${lines}\nEOF`
 
+// toPaste starts with a space: bash then keeps the text, and the private key in
+// it, out of ~/.bash_history (HISTCONTROL as Ubuntu and Debian set it).
+const toPaste = (...lines: string[]): string => ` ${lines.join('\n')}`
+
 // dockerSetup returns what the tab shows. The commands never overwrite a
 // folder that is there: mkdir fails and nothing after it runs.
 export function dockerSetup(
@@ -104,11 +108,11 @@ export function dockerSetup(
   const wg = file('wg_confs/wg0.conf', conf)
 
   if (use === 'renew') {
-    const commands = [
+    const commands = toPaste(
       'cp -p wg_confs/wg0.conf wg_confs/wg0.conf.old &&',
-      `${wg.replace("<<'EOF'", "<<'EOF' &&")}`,
-      'docker compose restart',
-    ].join('\n')
+      wg.replace("<<'EOF'", "<<'EOF' &&"),
+      'docker compose restart'
+    )
     return { ...setup, commands, compose: '' }
   }
   if (use === 'existing') {
@@ -120,7 +124,7 @@ export function dockerSetup(
       '  app: # your application, the service that is already in the file',
       ...inVpnNetwork,
     ].join('\n')
-    return { ...setup, commands: `mkdir -m 700 wg_confs &&\n${wg}`, compose }
+    return { ...setup, commands: toPaste('mkdir -m 700 wg_confs &&', wg), compose }
   }
   const compose = [
     'services:',
@@ -131,11 +135,11 @@ export function dockerSetup(
     `    image: ${image}`,
     ...inVpnNetwork,
   ].join('\n')
-  const commands = [
+  const commands = toPaste(
     `mkdir ${setup.folder} && cd ${setup.folder} && mkdir -m 700 wg_confs &&`,
     wg.replace("<<'EOF'", "<<'EOF' &&"),
     file('docker-compose.yml', compose).replace("<<'EOF'", "<<'EOF' &&"),
-    'docker compose up -d',
-  ].join('\n')
+    'docker compose up -d'
+  )
   return { ...setup, commands, compose: '' }
 }
