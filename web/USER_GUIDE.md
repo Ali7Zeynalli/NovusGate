@@ -103,9 +103,28 @@ An admin sets it per network with **Change**. One device can differ from its net
 | **Config & QR** | scan the QR code in the phone's WireGuard app, or download the `.conf` file |
 | **Windows**, **macOS** | install WireGuard, **Import tunnel(s) from file**, **Activate** |
 | **Linux** | **Generate install script** and run it on the device as root, or install by hand. The script works once, within 15 minutes. It looks at the server first and changes nothing when the server already has a VPN connection (`--replace` replaces it and keeps a copy) or when the VPN would take addresses of the server's own network (`--ignore-routes` joins anyway) |
-| **Docker** | a `docker run` command for a WireGuard client container |
+| **Docker** | puts one container into the VPN, not the whole server: see [One Docker container](#one-docker-container) |
 
 A config contains the device's private key. Whoever has the file can connect as that device. Use one config per device.
+
+### One Docker container
+
+Use the **Docker** tab when one application (a database, Redis, an internal page) should be in the VPN and its server should not. The application gets the device's VPN address, and your other devices reach it there on the port it listens on itself; nothing is opened to the internet.
+
+1. Create a device for the container, for example `redis`, and open its **Connect** window, tab **Docker**.
+2. Choose how the application runs now:
+
+| Your application | What the tab gives |
+|------------------|--------------------|
+| **New** | a text to paste into the server's shell. It makes a folder with the VPN config and a `docker-compose.yml` and starts both containers. Enter the Docker image first; add the environment and volumes the application needs to that file. If the folder exists already, nothing is changed |
+| **It already has a docker-compose.yml** | a text that saves the VPN config beside your file, and the lines to add to it |
+| **Already in the VPN: only renew the config** | a text that replaces the VPN config and restarts both containers, after **New key** or when the panel says **Config outdated**. The old config stays as `wg0.conf.old` |
+
+- After a restart of the server both containers come back by themselves. If you restart them, restart both: `docker compose restart`. When only the VPN container restarts, the application has no network.
+- To open a port on the server too, write `ports:` under `vpn`, not under the application. Docker opens it to the internet as well. If the device sends all its traffic through the VPN (full tunnel), such a port answers only on the server itself.
+- Your other containers in the same `docker-compose.yml` reach the application by the name `vpn`.
+
+Is the whole server in the VPN (Linux tab)? Then you do not need this: the ports its containers publish are reached at the server's VPN address. Containers on the NovusGate server itself are opened with a VPN rule, see [Between networks](#between-networks).
 
 ### Status
 

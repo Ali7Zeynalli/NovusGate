@@ -175,7 +175,34 @@
       "startVpn": "Start the VPN now and after every restart"
     },
     "docker": {
-      "intro": "You can run a WireGuard client easily using Docker. Replace <code>/path/to/wg0.conf</code> with your config path."
+      "intro": "This puts one container into the VPN, not the whole server. The application in it has this device’s VPN address, <code>{{address}}</code>, and your other devices reach it there.",
+      "wholeServer": "If the whole server may be in the VPN, use the Linux tab. The ports its containers publish are then reached at the server’s VPN address.",
+      "caseLabel": "Your application",
+      "case": {
+        "new": "New: start it with the files below",
+        "existing": "It already has a docker-compose.yml",
+        "renew": "Already in the VPN: only renew the config"
+      },
+      "image": "Docker image of the application",
+      "imageExample": "{{image}} is only an example to try it with. Open http://{{address}} from another device to see its page.",
+      "imageError": "This is not an image name. Examples: nginx:alpine, ghcr.io/company/app:1.4",
+      "run": {
+        "new": "Run this on the server with Docker. It makes the folder <code>{{folder}}</code> with two files and starts both containers. If the folder exists already, it changes nothing.",
+        "existing": "1. In the folder of your docker-compose.yml, save the VPN config:",
+        "compose": "2. Add this to docker-compose.yml, then run <code>docker compose up -d</code>:",
+        "renew": "Run this in the folder that contains <code>wg_confs</code>. The old config stays there as <code>wg0.conf.old</code>."
+      },
+      "notesTitle": "Good to know",
+      "notes": {
+        "port": "In the VPN the application answers on the port it listens on itself; that needs no <code>ports:</code>.",
+        "publish": "To open a port on this server too, write <code>ports:</code> under <code>vpn</code>, not under the application. Docker opens it to the internet as well.",
+        "publishFull": "This device sends all its traffic through the VPN. A port opened with <code>ports:</code> (under <code>vpn</code>, not under the application) therefore answers only on this server itself, not to the internet.",
+        "names": "Your other containers reach the application by the name <code>vpn</code> from now on.",
+        "restart": "After a restart of the server both containers come back by themselves. If you restart them, restart both: <code>docker compose restart</code>. When only the VPN container restarts, the application has no network.",
+        "check": "Does it not work? <code>docker compose exec vpn wg</code> shows the last answer of the VPN server (latest handshake).",
+        "secret": "The folder <code>wg_confs</code> contains this device’s private key: keep it out of chats and repositories.",
+        "hub": "On the NovusGate server itself you do not need this. Open its containers with a VPN rule: Firewall → VPN Rule → Containers on this server."
+      }
     }
   },
   "traffic": {

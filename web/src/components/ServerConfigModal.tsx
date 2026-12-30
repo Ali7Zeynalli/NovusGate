@@ -4,8 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { api } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
+import { DockerConnect } from '@/components/DockerConnect'
 import { HelpTip } from '@/components/HelpTip'
 import { Button, Modal } from '@/components/ui'
+import { copyText } from '@/lib/clipboard'
 
 interface ServerConfigModalProps {
   isOpen: boolean
@@ -133,31 +135,8 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
   }
 
   const copyToClipboard = async (text: string, markCopied: (v: boolean) => void = setCopied) => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text)
-        markCopied(true)
-      } else {
-        // Fallback for non-secure contexts
-        const textArea = document.createElement('textarea')
-        textArea.value = text
-        textArea.style.position = 'fixed'
-        textArea.style.left = '-9999px'
-        textArea.style.top = '0'
-        document.body.appendChild(textArea)
-        textArea.focus()
-        textArea.select()
-        try {
-          document.execCommand('copy')
-          markCopied(true)
-        } catch (err) {
-          console.error('Fallback: Oops, unable to copy', err)
-        }
-        document.body.removeChild(textArea)
-      }
-    } catch (err) {
-      console.error('Failed to copy!', err)
-    }
+    if (!(await copyText(text))) return
+    markCopied(true)
     setTimeout(() => markCopied(false), 2000)
   }
 
@@ -393,37 +372,7 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
       }
 
       case 'docker':
-        return (
-          <div className="space-y-4">
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              <Trans t={t} i18nKey="connect.docker.intro" components={{ code: <code /> }} />
-            </p>
-            <div className="p-4 bg-gray-900 text-gray-300 rounded-lg font-mono text-sm overflow-x-auto relative group">
-              <button
-                type="button"
-                onClick={() =>
-                  copyToClipboard(`docker run -d \\
-  --name=wireguard-client \\
-  --cap-add=NET_ADMIN \\
-  --cap-add=SYS_MODULE \\
-  -v /path/to/wg0.conf:/config/wg0.conf \\
-  linuxserver/wireguard`)
-                }
-                className="absolute top-2 right-2 p-1 text-gray-500 dark:text-gray-400 hover:text-white dark:hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
-              >
-                <Copy className="w-4 h-4" />
-              </button>
-              <pre>
-                {`docker run -d \\
-  --name=wireguard-client \\
-  --cap-add=NET_ADMIN \\
-  --cap-add=SYS_MODULE \\
-  -v /path/to/wg0.conf:/config/wg0.conf \\
-  linuxserver/wireguard`}
-              </pre>
-            </div>
-          </div>
-        )
+        return <DockerConnect config={config} device={nodeName} />
     }
   }
 

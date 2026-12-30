@@ -92,7 +92,7 @@ You run it. You control it. Your network — your rules.
 
 **Networks and devices**
 - **Multiple networks** — each with its own WireGuard interface (wg0, wg1…), subnet and UDP port; the panel shows whether the interface runs and can restart it.
-- **Device (node) management** — QR code for mobile, `.conf` for desktop, a one-line install script for Linux (one-time, 15-minute token). Access can expire on a date.
+- **Device (node) management** — QR code for mobile, `.conf` for desktop, a one-line install script for Linux (one-time, 15-minute token), ready files that put a single Docker container into the VPN. Access can expire on a date.
 - **Tunnel mode** — split or full, chosen per network; a device follows its network or has its own setting.
 - **Per-network client DNS** — devices ask the hub, and the hub forwards to the DNS servers you set.
 - **Network page** — key numbers, devices, access and rules, groups and limits, topology of one network.
@@ -136,7 +136,7 @@ You run it. You control it. Your network — your rules.
 | 📡 **Remote Access VPN** | ✅ | The main use case |
 
 - **Protocol:** WireGuard · **Architecture:** Hub-and-Spoke · **Tunnel:** split by default, full optional
-- **Clients:** mobile (QR), desktop (.conf), Linux (script)
+- **Clients:** mobile (QR), desktop (.conf), Linux (script), Docker containers
 
 ---
 
@@ -153,7 +153,7 @@ You run it. You control it. Your network — your rules.
 
 1. A **central server (hub)** runs the control plane, the panel and PostgreSQL in Docker.
 2. You create **separate networks**, each with its own subnet (e.g. `10.20.0.0/24`).
-3. Devices get a config (QR, `.conf` or Linux script).
+3. Devices get a config (QR, `.conf`, Linux script or files for a Docker container).
 4. WireGuard tunnels come up; traffic is routed through the hub according to the firewall rules.
 
 ---

@@ -92,7 +92,7 @@ Onu siz işlədirsiniz. Siz idarə edirsiniz. Sizin şəbəkəniz — sizin qayd
 
 **Şəbəkə və cihazlar**
 - **Çoxlu şəbəkə** — hər birinin öz WireGuard interfeysi (wg0, wg1…), subnet-i və UDP portu var; panel interfeysin işləyib-işləmədiyini göstərir və onu yenidən qaldıra bilir.
-- **Cihaz (node) idarəsi** — mobil üçün QR kod, desktop üçün `.conf`, Linux üçün bir sətirlik quraşdırma skripti (birdəfəlik, 15 dəqiqəlik token ilə). Giriş müddəti (expiry) qoyula bilər.
+- **Cihaz (node) idarəsi** — mobil üçün QR kod, desktop üçün `.conf`, Linux üçün bir sətirlik quraşdırma skripti (birdəfəlik, 15 dəqiqəlik token ilə), tək bir Docker konteynerini VPN-ə qoşan hazır fayllar. Giriş müddəti (expiry) qoyula bilər.
 - **Tunel rejimi** — split və ya tam, şəbəkə üzrə seçilir; cihaz şəbəkəsinin rejimini izləyir və ya öz rejimini alır.
 - **Şəbəkə üzrə klient DNS** — cihazlar hubdan soruşur, hub sizin təyin etdiyiniz DNS serverlərinə ötürür.
 - **Şəbəkə səhifəsi** — bir şəbəkənin əsas göstəriciləri, cihazları, giriş və qaydaları, qrup və limitləri, topologiyası.
@@ -135,7 +135,7 @@ Onu siz işlədirsiniz. Siz idarə edirsiniz. Sizin şəbəkəniz — sizin qayd
 | 📡 **Uzaqdan Giriş VPN** | ✅ | Əsas istifadə halı |
 
 - **Protokol:** WireGuard · **Arxitektura:** Hub-and-Spoke · **Tunel:** defolt split, istəyə görə full
-- **Client-lər:** mobil (QR), desktop (.conf), Linux (skript)
+- **Client-lər:** mobil (QR), desktop (.conf), Linux (skript), Docker konteynerləri
 
 ---
 
@@ -152,7 +152,7 @@ Onu siz işlədirsiniz. Siz idarə edirsiniz. Sizin şəbəkəniz — sizin qayd
 
 1. **Mərkəzi server (hub)** idarəetmə rolunu oynayır (control plane + panel + PostgreSQL, Docker-də).
 2. Öz subnet-i (məs. `10.20.0.0/24`) olan **ayrı şəbəkələr** yaradırsınız.
-3. Cihazlar üçün konfiq yaradılır (QR, `.conf` və ya Linux skripti).
+3. Cihazlar üçün konfiq yaradılır (QR, `.conf`, Linux skripti və ya Docker konteyneri üçün fayllar).
 4. WireGuard tunelləri qurulur; trafik hub üzərindən, firewall qaydalarına görə yönləndirilir.
 
 ---

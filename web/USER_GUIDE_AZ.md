@@ -103,9 +103,28 @@ Admin rejimi hər şəbəkə üçün **Dəyiş** düyməsi ilə seçir. Tək bir
 | **Konfiqurasiya və QR** | telefonda WireGuard tətbiqi ilə QR kodu skan edin və ya `.conf` faylını yükləyin |
 | **Windows**, **macOS** | WireGuard-ı quraşdırın, **Import tunnel(s) from file**, sonra **Activate** |
 | **Linux** | **Quraşdırma skriptini yarat** və onu cihazda root kimi icra edin, ya da əl ilə quraşdırın. Skript bir dəfə, 15 dəqiqə ərzində işləyir. Əvvəlcə serverə baxır: serverdə artıq VPN bağlantısı varsa (`--replace` onu əvəz edir, nüsxəsini saxlayır) və ya VPN serverin öz şəbəkəsinin ünvanlarını götürəcəksə (`--ignore-routes` yenə də qoşur), heç nəyi dəyişmədən dayanır |
-| **Docker** | WireGuard klient konteyneri üçün `docker run` əmri |
+| **Docker** | bütün serveri yox, bir konteyneri VPN-ə qoşur: [Bir Docker konteyneri](#bir-docker-konteyneri) bölməsinə baxın |
 
 Konfiqdə cihazın özəl açarı var. Fayl kimdədirsə, həmin cihaz kimi qoşula bilər. Hər cihaz üçün ayrıca konfiq işlədin.
+
+### Bir Docker konteyneri
+
+Bir tətbiq (verilənlər bazası, Redis, daxili səhifə) VPN-də olmalıdırsa, serveri isə yox, **Docker** tabını işlədin. Tətbiq cihazın VPN ünvanını alır, digər cihazlarınız ona həmin ünvanda, özünün dinlədiyi portda çatır; internetə heç nə açılmır.
+
+1. Konteyner üçün cihaz yaradın, məsələn `redis`, və onun **Qoşul** pəncərəsində **Docker** tabını açın.
+2. Tətbiqin indi necə işlədiyini seçin:
+
+| Tətbiqiniz | Tab nə verir |
+|------------|--------------|
+| **Yenidir** | serverin terminalına yapışdırılan mətn. VPN konfiqi və `docker-compose.yml` olan qovluq yaradır, hər iki konteyneri işə salır. Əvvəlcə Docker image-ini yazın; tətbiqə lazım olan environment və volumes hissələrini həmin fayla əlavə edin. Qovluq artıq varsa, heç nə dəyişmir |
+| **Artıq docker-compose.yml faylı var** | VPN konfiqini faylınızın yanında saxlayan mətn və faylınıza əlavə olunacaq sətirlər |
+| **Artıq VPN-dədir: yalnız konfiqi yenilə** | VPN konfiqini əvəz edən və hər iki konteyneri yenidən başladan mətn: **Yeni açar**dan sonra və ya paneldə **Konfiq köhnədir** nişanı çıxanda. Köhnə konfiq `wg0.conf.old` adı ilə qalır |
+
+- Server yenidən başlayanda hər iki konteyner özü qayıdır. Özünüz yenidən başladanda ikisini birlikdə başladın: `docker compose restart`. Yalnız VPN konteyneri yenidən başlasa, tətbiq şəbəkəsiz qalır.
+- Portu serverdə də açmaq üçün `ports:` sətrini tətbiqin yox, `vpn`-in altında yazın. Docker onu internetə də açır. Cihaz bütün trafikini VPN-dən göndərirsə (tam tunel), belə port yalnız serverin özündən cavab verir.
+- Eyni `docker-compose.yml` faylındakı digər konteynerlər tətbiqə `vpn` adı ilə çatır.
+
+Bütün server VPN-dədir (Linux tabı)? Onda bu lazım deyil: konteynerlərin açdığı portlara serverin VPN ünvanı ilə çatılır. NovusGate-in öz serverindəki konteynerlər VPN qaydası ilə açılır, [Şəbəkələr arası](#şəbəkələr-arası) bölməsinə baxın.
 
 ### Vəziyyət
 

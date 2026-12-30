@@ -76,5 +76,17 @@
     "what": "Bu cihazın tunel rejimi: şəbəkəsinə uyğun, yaxud öz VPN (split) və ya tam tunel rejimi.",
     "who": "Bir cihazın şəbəkəsindən fərqli işləməsini istəyən adminlər, məsələn serverdən internetə çıxan tək noutbuk.",
     "effect": "Server bunu dərhal tətbiq edir (nftables rejimində təsdiqlə), amma cihaz yalnız konfiqurasiyası yenidən yükləndikdən sonra keçir."
+  },
+  "docker": {
+    "case": {
+      "what": "Tətbiqin indi necə işlədiyi: yenidir, artıq docker-compose.yml faylı var və ya artıq VPN-dədir.",
+      "who": "Konteyneri öz serverində quran şəxs.",
+      "effect": "Yalnız aşağıdakı mətni dəyişir. Yeni tətbiq üçün ayrıca qovluq yaradılır; ikinci seçim öz faylınıza nə əlavə edəcəyinizi göstərir; üçüncüsü VPN konfiqini əvəz edir, məsələn “Yeni açar”dan sonra və ya panel konfiqin köhnəldiyini yazanda."
+    },
+    "image": {
+      "what": "Tətbiqin işə salındığı Docker image-i, docker run-da yazıldığı kimi, məsələn nginx:alpine və ya ghcr.io/company/app:1.4.",
+      "who": "VPN-də yeni tətbiq işə salan şəxs.",
+      "effect": "Aşağıdakı docker-compose.yml faylına yazılır, paneldə saxlanmır. Tətbiqə lazım olan environment və volumes hissələrini həmin fayla özünüz əlavə edin."
+    }
   }
 }
