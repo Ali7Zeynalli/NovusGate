@@ -141,9 +141,9 @@
     }
   },
   "vpnPool": {
-    "what": "Bütün cihaz konfiqlərinin VPN-ə yönəltdiyi bir özəl IPv4 bloku (/8 – /16), məsələn 10.0.0.0/8. Yeni şəbəkələr onun içində /24 alır.",
-    "who": "Adminlər, başlanğıcda bir dəfə. Yalnız cihazlar öz marşrutlanan 10.x ünvanları olan şirkət şəbəkələrindədirsə daraldın (məsələn 10.96.0.0/12).",
-    "effect": "Bütün konfiqlər bu bloku marşrutlayır, ona görə şəbəkə və qayda əlavə etmək konfiqi dəyişmir. Hovuzu dəyişmək hər konfiqi dəyişir: cihazlar yenidən yükləyənə qədər \"konfiq köhnədir\" göstərir. Hovuzdan kənarda yaradılmış şəbəkələr işləməyə davam edir; konfiqlər onları adı ilə marşrutlayır."
+    "what": "Bütün cihaz konfiqlərinin VPN-ə yönəltdiyi bir özəl IPv4 bloku (/8 – /16), məsələn 100.64.0.0/10. Yeni şəbəkələr onun içində /24 alır.",
+    "who": "Adminlər, başlanğıcda bir dəfə. Serverlərinizin və ofislərinizin öz şəbəkəsində işlənməyən blok seçin. Yeni quraşdırmalarda 100.64.0.0/10-dur, çünki buludlar və ofislər onu nadir hallarda işlədir. 10.x hovuzu bulud serverini (Azure, AWS, Google Cloud) öz şəbəkəsinin qalan hissəsindən ayırır.",
+    "effect": "Bütün konfiqlər bu bloku marşrutlayır, ona görə şəbəkə və qayda əlavə etmək konfiqi dəyişmir. Dəyişəndən sonra cihazlar \"konfiq köhnədir\" göstərir: əllərindəki konfiq indiki şəbəkələr üçün işləməyə davam edir, yeni hovuzda yaradılan şəbəkələr üçün isə yeni konfiq lazımdır. Hovuzdan kənardakı şəbəkələr işləməyə davam edir; konfiqlər onları adı ilə marşrutlayır."
   },
   "endpointHost": {
     "what": "Cihaz konfiqlərinin hubun Endpoint-i kimi işlətdiyi domen (məsələn vpn.example.com) və ya IPv4 ünvanı; şəbəkənin portu əlavə olunur. http:// və port yazmayın.",

@@ -352,7 +352,7 @@ Manual production quraşdırması: 👉 **[Server İstifadəçi Təlimatı](./se
 
 | Xüsusiyyət | Təsvir |
 |------------|--------|
-| **Ayrı subnet-lər** | Hər şəbəkə VPN ünvan hovuzundan (defolt `10.0.0.0/8`) avtomatik /24 alır: 10.10.0.0/24, 10.11.0.0/24…; üst-üstə düşə bilməz |
+| **Ayrı subnet-lər** | Hər şəbəkə VPN ünvan hovuzundan avtomatik /24 alır: 100.74.0.0/24, 100.75.0.0/24… (yeni quraşdırmaların hovuzu `100.64.0.0/10`, köhnələrin `10.0.0.0/8`); üst-üstə düşə bilməz |
 | **Öz interfeysi** | Avtomatik təyin olunur: wg0, wg1, wg2… |
 | **Öz portu** | Hər şəbəkə növbəti boş UDP portunda dinləyir (51820, 51821…) |
 | **Klient DNS** | Hubun soruşacağı DNS serverləri (ən çox 3 IPv4); cihazlar DNS kimi hubu işlədir, hub ötürür |

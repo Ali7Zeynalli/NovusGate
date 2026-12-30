@@ -2,7 +2,7 @@
   "dns_is_hub": "Bu, hubun öz ünvanıdır. Cihazlar hubu onsuz da DNS kimi işlədir; hubun soruşacağı serverləri yazın (məsələn 1.1.1.1 və ya daxili DNS-iniz).",
   "cidr_outside_pool": "Bu aralıq VPN ünvan hovuzundan kənardadır. Sahəni boş qoyun — növbəti boş aralıq avtomatik verilsin, ya da hovuzu Parametrlərdə dəyişin.",
   "pool_full": "VPN ünvan hovuzunda boş /24 qalmayıb. Hovuzu Parametrlərdə genişləndirin və ya işlənməyən şəbəkəni silin.",
-  "invalid_pool": "Hovuz /8 ilə /16 arasında özəl IPv4 bloku olmalıdır və şəbəkə ünvanı ilə yazılmalıdır — məsələn 10.0.0.0/8.",
+  "invalid_pool": "Hovuz /8 ilə /16 arasında özəl IPv4 bloku olmalıdır və şəbəkə ünvanı ilə yazılmalıdır — məsələn 100.64.0.0/10.",
   "endpoint_inside_pool": "Bu server ünvanı VPN ünvan hovuzunun içindədir, cihazlar serverə çata bilməz. Açıq (public) IP və ya domen yazın.",
   "invalid_endpoint_host": "vpn.example.com kimi domen və ya IPv4 ünvanı yazın — http:// və port olmadan.",
   "rotate_own_device": "Bu cihaz üzərindən qoşulmusunuz: açarı dəyişsəniz, yeni konfiqi yükləməmiş bağlantınız kəsilər. Bunu başqa cihazdan edin.",

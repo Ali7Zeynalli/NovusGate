@@ -240,7 +240,7 @@ Server iki üsulla online statusu müəyyən edir:
 - Verilənlər bazasında node-un mövcud olduğunu yoxlayın
 
 ### "Network yaradıla bilmir"
-- CIDR mövcud şəbəkələrlə üst-üstə düşməməli və ünvan hovuzunun (defolt `10.0.0.0/8`) içində olmalıdır; boş buraxsanız server özü seçir
+- CIDR mövcud şəbəkələrlə üst-üstə düşməməli və ünvan hovuzunun (paneldə **Parametrlər → Sistem**) içində olmalıdır; boş buraxsanız server özü seçir
 - WireGuard tools-un quraşdırıldığını yoxlayın: `which wg`
 
 ## Logları Görmək

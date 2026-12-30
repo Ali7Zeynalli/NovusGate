@@ -16,6 +16,7 @@ Changes since 0.7.0, made in October 2026.
 - **Fail2Ban is stricter after the update.** The control plane writes `/etc/fail2ban/jail.d/novusgate-settings.local` at its first start: bans of the same address grow (1 h, 2 h, 4 h ... up to a week) and Repeat offenders is on. Your first ban, attempts and counting time stay as they are. Change or switch them off under **Fail2Ban → Settings**. An API client that relied on `206 partial` from `PUT /system/fail2ban/jail/settings` now gets 200, or 400/409 with nothing changed.
 - **NovusGate Center asks for a master password at its first start** (at least 10 characters) and at every start after that. Servers you saved before are encrypted with it. The old file held the SSH passwords as plain text: if it may have been copied (backups, a shared project folder), change those passwords on the servers.
 - **Networks are now isolated in iptables mode too.** Traffic between networks passes only where a VPN rule allows it. Check your rules before you update.
+- **Do servers in a cloud (Azure, AWS, Google Cloud) join your VPN?** Their own private network is mostly 10.x, and an installation made before this version routes all of 10.x into the VPN: such a server loses the other parts of its own network. Set **Settings → System → VPN address pool** to `100.64.0.0/10` and run the install script on those servers once more. Other devices keep working with the config they have; they need it again only for networks made after the change.
 - **Download device configs once more.** Older configs route single networks; new ones route the whole address pool. The panel marks affected devices with "Config outdated".
 - WireGuard interfaces are now systemd units on the host (`wg-quick@wgN`). Existing interfaces are taken over.
 
@@ -37,7 +38,7 @@ Changes since 0.7.0, made in October 2026.
 - **VPN rules in five questions**, one-way or both ways, with the result in one plain sentence.
 - **"Who can reach whom?"** for two networks, devices or groups, with the rule that decides.
 - **Custom roles**: hidden, view or change for each section; for every network, chosen networks, or only the networks a user creates, up to a limit.
-- **VPN address pool** (default `10.0.0.0/8`): networks get the next free `/24`, and a new network or rule needs no new device config.
+- **VPN address pool** (`100.64.0.0/10` in new installations, which clouds and offices rarely use for themselves; `10.0.0.0/8` where networks already exist): networks get the next free `/24`, and a new network or rule needs no new device config.
 - **Server address by domain**: configs name the domain, so a server move changes only DNS. NovusGate Center asks for it during the installation (optional).
 - **DNS through the hub**: devices ask the server, which forwards to the network's DNS servers.
 - **New key** for a device whose config leaked.

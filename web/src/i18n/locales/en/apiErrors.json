@@ -2,7 +2,7 @@
   "dns_is_hub": "That is the hub’s own address. Devices already use the hub as their DNS; enter the servers the hub should ask (for example 1.1.1.1 or your internal DNS).",
   "cidr_outside_pool": "This range is outside the VPN address pool. Leave the field empty to get the next free range automatically, or change the pool under Settings.",
   "pool_full": "The VPN address pool has no free /24 left. Widen the pool under Settings or delete a network you no longer use.",
-  "invalid_pool": "The pool must be a private IPv4 block from /8 to /16, written as its network address — for example 10.0.0.0/8.",
+  "invalid_pool": "The pool must be a private IPv4 block from /8 to /16, written as its network address — for example 100.64.0.0/10.",
   "endpoint_inside_pool": "This server address is inside the VPN address pool, so devices could not reach the server. Use the public IP or a domain.",
   "invalid_endpoint_host": "Enter a domain like vpn.example.com or an IPv4 address — without http:// and without a port.",
   "rotate_own_device": "You are connected through this device: changing its key would cut you off before you download the new config. Do it from another device.",

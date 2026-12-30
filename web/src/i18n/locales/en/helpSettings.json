@@ -141,9 +141,9 @@
     }
   },
   "vpnPool": {
-    "what": "One private IPv4 block (/8 to /16), for example 10.0.0.0/8, that every device config routes through the VPN. New networks get a /24 inside it.",
-    "who": "Admins, once at the start. Narrow it (for example 10.96.0.0/12) only if devices sit in company networks that use routed 10.x addresses of their own.",
-    "effect": "All configs route this block, so adding networks or rules never changes a config. Changing the pool changes every config: devices show \"config outdated\" until downloaded again. Networks made outside the pool keep working; configs route them by name."
+    "what": "One private IPv4 block (/8 to /16), for example 100.64.0.0/10, that every device config routes through the VPN. New networks get a /24 inside it.",
+    "who": "Admins, once at the start. Choose a block that none of your servers and offices uses in its own network. New installations have 100.64.0.0/10, because clouds and offices rarely use it. A 10.x pool takes away the other parts of a cloud server's own network (Azure, AWS, Google Cloud).",
+    "effect": "All configs route this block, so adding networks or rules never changes a config. After a change devices show \"config outdated\": the config they have keeps working for the networks of today, but networks made in the new pool need the new config. Networks outside the pool keep working; configs route them by name."
   },
   "endpointHost": {
     "what": "A domain (for example vpn.example.com) or an IPv4 address that device configs use as the hub’s Endpoint; the network’s port is added. No http:// and no port.",

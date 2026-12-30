@@ -314,9 +314,11 @@ export const Networks = () => {
                     : t('form.cidrPlaceholder')
                 }
               />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {t('form.cidrHint', { pool: vpn?.pool ?? '10.0.0.0/8' })}
-              </p>
+              {vpn?.pool && (
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {t('form.cidrHint', { pool: vpn.pool })}
+                </p>
+              )}
             </div>
 
             <div>

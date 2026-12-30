@@ -77,6 +77,9 @@ func newEngineServer(t *testing.T, mode firewall.Mode) (*Server, *recRunner) {
 	if err := st.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
+	if err := st.SetVPNPool(ctx, "10.0.0.0/8"); err != nil { // like newContractServer
+		t.Fatal(err)
+	}
 	if err := st.ResetFirewallHostRules(ctx); err != nil {
 		t.Fatal(err)
 	}

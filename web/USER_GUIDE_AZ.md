@@ -224,7 +224,8 @@ Bəzi işlər həmişə adminindir: Server səhifəsi, istifadəçilər və roll
 
 ### VPN ünvan hovuzu və server ünvanı (admin)
 
-- **VPN ünvan hovuzu** (default `10.0.0.0/8`): hər cihaz konfiqinin yönləndirdiyi blok. Şəbəkələr onun daxilində yaradılır. Bir dəfə seçin; dəyişəndən sonra hər cihaza konfiq yenidən lazımdır.
+- **VPN ünvan hovuzu** (yeni quraşdırmalar: `100.64.0.0/10`, köhnələr: `10.0.0.0/8`): hər cihaz konfiqinin yönləndirdiyi blok. Şəbəkələr onun daxilində yaradılır. Cihaz əlavə etməzdən əvvəl seçin. Dəyişəndən sonra cihazlardakı konfiqlər əvvəlki şəbəkələr üçün işləməyə davam edir; yeni hovuzda yaradılan şəbəkəyə yalnız yenidən yüklənmiş konfiqlə çatmaq olur.
+  - **Buludda olan serverlər** (Azure, AWS, Google Cloud): onların öz özəl şəbəkəsi çox vaxt 10.x-dir. Hovuz da 10.x olanda belə server VPN-ə qoşulan kimi öz şəbəkəsinin qalan hissəsini itirir. Hovuzu `100.64.0.0/10` edin və həmin serverlərdə quraşdırma skriptini bir dəfə də işə salın.
 - **Server ünvanı (domen)**: konfiqlər serverə bu adla çatır, məsələn, `vpn.example.com`. Server yeni IP ünvanına köçəndə yalnız DNS qeydini dəyişin.
 
 ### Ehtiyat nüsxələr (admin)

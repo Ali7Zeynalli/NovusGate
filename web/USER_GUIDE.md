@@ -224,7 +224,8 @@ Some things always stay with admins: the Server page, users and roles, backups, 
 
 ### VPN address pool and server address (admins)
 
-- **VPN address pool** (default `10.0.0.0/8`): the block that every device config routes. Networks are made inside it. Choose it once; after a change every device needs its config again.
+- **VPN address pool** (new installations: `100.64.0.0/10`, older ones: `10.0.0.0/8`): the block that every device config routes. Networks are made inside it. Choose it before you add devices. After a change the configs on your devices keep working for the networks you had; a network made in the new pool is reached only with the config downloaded again.
+  - **Servers in a cloud** (Azure, AWS, Google Cloud): their own private network is mostly 10.x. With a 10.x pool such a server loses the other parts of its own network when it joins the VPN. Change the pool to `100.64.0.0/10` and run the install script on those servers once more.
 - **Server address (domain)**: configs reach the server by this name, e.g. `vpn.example.com`. When the server moves to a new IP address, change only the DNS record.
 
 ### Backups (admins)

@@ -209,12 +209,12 @@ WG0
 systemctl enable wg-quick@wg0
 systemctl restart wg-quick@wg0
 
-# Generate Client Config. It routes the address pool every device config
-# routes (10.0.0.0/8, server-side routing), so new networks need no new
-# admin config while the panel keeps that pool. An admin subnet outside it,
-# or a hub reached at a 10.x address (its handshakes would enter the
-# tunnel), routes the admin subnet only.
-case "$VPN_SUBNET:$SERVER_IP" in 10.*:10.*) ADMIN_ROUTES=$VPN_SUBNET ;; 10.*) ADMIN_ROUTES=10.0.0.0/8 ;; *) ADMIN_ROUTES=$VPN_SUBNET ;; esac
+# Generate Client Config. It routes the admin subnet and the address pool of
+# a new installation (100.64.0.0/10, store.DefaultVPNPool in the server), so
+# networks made in the panel need no new admin config while the panel keeps
+# that pool. A hub reached at an address inside the pool (its handshakes
+# would enter the tunnel) routes the admin subnet only.
+case "$SERVER_IP" in 100.6[4-9].*|100.[7-9][0-9].*|100.1[01][0-9].*|100.12[0-7].*) ADMIN_ROUTES=$VPN_SUBNET ;; *) ADMIN_ROUTES="100.64.0.0/10, $VPN_SUBNET" ;; esac
 cat <<CLIENT > /tmp/admin-vpn.conf
 [Interface]
 PrivateKey = $WG_CLIENT_PRIVATE_KEY

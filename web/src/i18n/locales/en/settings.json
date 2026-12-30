@@ -184,8 +184,10 @@
     "label": "Address pool",
     "save": "Save pool",
     "next": "The next network gets {{next}}.",
-    "warning": "Choose it once. Changing it later means every device downloads its config again.",
-    "confirm": "Change the address pool to {{pool}}? Every device will need to download its config once more."
+    "warning": "Choose it before you add devices. After a change the configs on your devices keep working for the networks you have now; a network made in the new pool is reached only with the config downloaded again.",
+    "confirm": "Change the address pool to {{pool}}? Configs on your devices keep working for the networks you have now. To reach networks made from now on, a device needs its config once more.",
+    "cloud": "Do you connect servers in a cloud (Azure, AWS, Google Cloud)? Their own private network is mostly 10.x too. With this pool such a server loses the other parts of its own network when it joins the VPN. {{pool}} avoids that. After the change, run the install script on those servers once more.",
+    "useCloud": "Enter {{pool}}"
   },
   "endpointHost": {
     "title": "Server address (domain)",

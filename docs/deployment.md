@@ -148,7 +148,7 @@ Update-dən sonra paneldə yaradılmış drop/reject VPN qaydaları iptables rej
 - Yoxlama: `systemctl list-units 'wg-quick@*'`, `wg show`; paneldə şəbəkə kartında vəziyyət və "Yenidən qaldır".
 
 ## Admin VPN konfiqi və ünvan hovuzu (2026-10-19)
-Center `install.sh` admin konfiqinə `AllowedIPs = 10.0.0.0/8` yazır (admin alt şəbəkəsi 10.x-dirsə; başqa aralıqdırsa öz alt şəbəkəsini). Panel şəbəkələri bu hovuzda yaradır, ona görə yeni şəbəkələr üçün admin konfiqini dəyişmək lazım deyil. Mövcud quraşdırmalarda köhnə `admin-vpn.conf` yalnız wg0-u görür — Admin VPN-də özünüzə cihaz yaradın.
+Center `install.sh` admin konfiqinə `AllowedIPs = 100.64.0.0/10, <admin alt şəbəkəsi>` yazır (hub özü 100.64.0.0/10-dan olan ünvanla quraşdırılırsa, yalnız admin alt şəbəkəsini). Panel şəbəkələri bu hovuzda yaradır, ona görə yeni şəbəkələr üçün admin konfiqini dəyişmək lazım deyil. 2026-12-30-a qədər quraşdırılmış serverlərdə hovuz `10.0.0.0/8` qalır: buludda (Azure, AWS, Google Cloud) 10.x şəbəkəsi olan serverlər qoşulacaqsa, paneldə **Parametrlər → Sistem → VPN ünvan hovuzu** `100.64.0.0/10` edilir və skript həmin serverlərdə bir dəfə də işə salınır. Mövcud quraşdırmalarda köhnə `admin-vpn.conf` yalnız wg0-u görür — Admin VPN-də özünüzə cihaz yaradın.
 
 ## Server domeni quraşdırmada (2026-10-20)
 Center quraşdırma formasında istəyə bağlı **Server domain** sahəsi (`vpnDomain`, RFC 1123 ad, http:// və port olmadan; yanlışsa 400). Verilsə admin konfiqi `Endpoint = <domen>:51820` alır və `.env`-də `WG_SERVER_ENDPOINT=<domen>` yazılır, ona görə yeni şəbəkələrin cihaz konfiqləri də domeni göstərir. Quraşdırmadan əvvəl domenin A yazısını serverə yönəldin. Boş qalsa server IP-si (əvvəlki kimi). Sonradan paneldə Settings → Server ünvanı.

@@ -353,7 +353,7 @@ Manual production setup: 👉 **[Server User Guide](./server/USER_GUIDE.md)**
 
 | Feature | Description |
 |---------|-------------|
-| **Separate subnets** | Each network gets a /24 from the VPN address pool automatically (default `10.0.0.0/8`): 10.10.0.0/24, 10.11.0.0/24…; they may not overlap |
+| **Separate subnets** | Each network gets a /24 from the VPN address pool automatically: 100.74.0.0/24, 100.75.0.0/24… (pool of new installations: `100.64.0.0/10`, of older ones: `10.0.0.0/8`); they may not overlap |
 | **Own interface** | Assigned automatically: wg0, wg1, wg2… |
 | **Own port** | Each network listens on the next free UDP port (51820, 51821…) |
 | **Client DNS** | The DNS servers the hub asks (up to 3 IPv4 addresses); devices use the hub as DNS and the hub forwards |

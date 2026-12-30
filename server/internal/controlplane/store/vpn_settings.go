@@ -6,8 +6,10 @@ import (
 )
 
 // DefaultVPNPool is the address pool device configs route (P1 of
-// server-side routing) when the settings row is missing.
-const DefaultVPNPool = "10.0.0.0/8"
+// server-side routing) in a new installation. It is not 10.x, which clouds
+// use for the private networks of the servers that join. Installations made
+// before migration 035 have their pool, 10.0.0.0/8, in the settings row.
+const DefaultVPNPool = "100.64.0.0/10"
 
 // VPNPool returns the address pool every device config routes.
 func (s *Store) VPNPool(ctx context.Context) (string, error) {

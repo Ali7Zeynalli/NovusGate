@@ -184,8 +184,10 @@
     "label": "Ünvan hovuzu",
     "save": "Hovuzu saxla",
     "next": "Növbəti şəbəkə {{next}} alacaq.",
-    "warning": "Bir dəfə seçin. Sonradan dəyişmək bütün cihazların konfiqi yenidən yükləməsi deməkdir.",
-    "confirm": "Ünvan hovuzu {{pool}} olsun? Bütün cihazlar konfiqini bir dəfə yenidən yükləməli olacaq."
+    "warning": "Cihaz əlavə etməzdən əvvəl seçin. Dəyişəndən sonra cihazlardakı konfiqlər indiki şəbəkələr üçün işləməyə davam edir; yeni hovuzda yaradılan şəbəkəyə isə yalnız yenidən yüklənmiş konfiqlə çatmaq olur.",
+    "confirm": "Ünvan hovuzu {{pool}} olsun? Cihazlardakı konfiqlər indiki şəbəkələr üçün işləməyə davam edir. Bundan sonra yaradılan şəbəkələrə çatmaq üçün cihaza konfiq bir dəfə də lazımdır.",
+    "cloud": "Buludda olan server qoşursunuz (Azure, AWS, Google Cloud)? Onların öz özəl şəbəkəsi də çox vaxt 10.x-dir. Bu hovuzla belə server VPN-ə qoşulanda öz şəbəkəsinin qalan hissəsini itirir. {{pool}} ilə bu olmur. Dəyişəndən sonra həmin serverlərdə quraşdırma skriptini bir dəfə də işə salın.",
+    "useCloud": "{{pool}} yaz"
   },
   "endpointHost": {
     "title": "Server ünvanı (domen)",

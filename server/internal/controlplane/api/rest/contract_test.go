@@ -76,6 +76,10 @@ func newContractServer(t *testing.T) (*Server, *store.Store, *hostStub) {
 	if err := st.Migrate(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	// An installation from before migration 035: its networks are in 10.x.
+	if err := st.SetVPNPool(context.Background(), "10.0.0.0/8"); err != nil {
+		t.Fatal(err)
+	}
 	db, err := sql.Open("postgres", url)
 	if err != nil {
 		t.Fatal(err)

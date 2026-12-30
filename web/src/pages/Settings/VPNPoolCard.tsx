@@ -1,4 +1,4 @@
-import { Route } from 'lucide-react'
+import { Cloud, Route } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSetVPNSettings, useVPNSettings } from '@/api/client'
@@ -6,9 +6,14 @@ import { useConfirm } from '@/components/Confirm'
 import { HelpTip } from '@/components/HelpTip'
 import { Button, Card } from '@/components/ui'
 
+// The pool of new installations (store.DefaultVPNPool in the server). Clouds
+// use 10.x for the private networks of the servers that join the VPN.
+const cloudSafePool = '100.64.0.0/10'
+
 // VPNPoolCard: the address pool every device config routes (server-side
 // routing, P1). Networks are made inside it, so new networks change no
-// config; changing the pool itself means every device downloads once more.
+// config. After a change old configs still reach the networks of before; a
+// network made in the new pool needs the config downloaded once more.
 export const VPNPoolCard = () => {
   const { t } = useTranslation('settings')
   const ask = useConfirm()
@@ -49,7 +54,7 @@ export const VPNPoolCard = () => {
             value={pool}
             onChange={(e) => setPool(e.target.value)}
             className="w-full rounded-lg border px-3 py-2 font-mono dark:border-gray-600 dark:bg-gray-700"
-            placeholder="10.0.0.0/8"
+            placeholder={cloudSafePool}
           />
         </div>
         <Button type="submit" disabled={!changed} loading={save.isPending}>
@@ -62,6 +67,21 @@ export const VPNPoolCard = () => {
         </p>
       )}
       <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">{t('vpnPool.warning')}</p>
+      {data?.pool.startsWith('10.') && (
+        <div className="mt-3 flex items-start gap-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
+          <Cloud className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            <p>{t('vpnPool.cloud', { pool: cloudSafePool })}</p>
+            <button
+              type="button"
+              onClick={() => setPool(cloudSafePool)}
+              className="mt-1 font-medium underline"
+            >
+              {t('vpnPool.useCloud', { pool: cloudSafePool })}
+            </button>
+          </div>
+        </div>
+      )}
     </Card>
   )
 }
