@@ -55,6 +55,7 @@ Changes since 0.7.0, made in October 2026.
 
 ### Fixed
 - Fail2Ban stopped banning after the firewall engine changed: a plain reload left the SSH jail without a ban action. The firewall setup and Uninstall now restart the jails, and the panel's Protection check reports a jail without a ban action.
+- After a restart of an Ubuntu 24.04 server the nftables engine did not start until somebody had logged in over SSH: the rules loaded at boot went on working, but a network or a rule made later never reached the firewall until the control plane was restarted. The SSH port is now also read from systemd, which listens for sshd there, and a start that fails is tried again until it works.
 - The hand-over to nftables did not finish on Debian 12 servers without Docker's `DOCKER-USER` chain (iptables 1.8.9 reports a missing chain as "incompatible").
 - Passwords of panel users must be at least 8 characters (at most 72 bytes); before, any password such as `123` was accepted.
 - A network, device or user name that is already taken, empty or too long gets a clear message instead of a server error, and a database message is no longer shown.

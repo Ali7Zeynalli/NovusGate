@@ -479,3 +479,31 @@ func TestCovered(t *testing.T) {
 		}
 	}
 }
+
+type sshHost map[string]string
+
+func (h sshHost) Run(_ string, name string, args ...string) (string, error) {
+	if out, ok := h[strings.Join(append([]string{name}, args...), " ")]; ok {
+		return out, nil
+	}
+	return "", errors.New(name + ": exit status 255")
+}
+
+// Before the first SSH login after a boot of Ubuntu 24.04 only systemd knows
+// the port; the check "the jail bans on SSH's port" must still see it.
+func TestSSHPortsBeforeTheFirstLogin(t *testing.T) {
+	const show = "systemctl show -p ActiveState -p Listen ssh.socket"
+	for name, c := range map[string]struct {
+		host sshHost
+		want string
+	}{
+		"sshd answers":  {sshHost{"sshd -T": "port 2222\nport 22\npermitrootlogin no\n"}, "22 2222"},
+		"only socket":   {sshHost{show: "Listen=0.0.0.0:2222 (Stream)\nListen=[::]:2222 (Stream)\nActiveState=active\n"}, "2222"},
+		"socket unused": {sshHost{show: "Listen=[::]:22 (Stream)\nActiveState=inactive\n"}, ""},
+		"nothing":       {sshHost{}, ""},
+	} {
+		if got := strings.Join(SSHPorts(c.host), " "); got != c.want {
+			t.Errorf("%s: SSHPorts = %q, want %q", name, got, c.want)
+		}
+	}
+}

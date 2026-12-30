@@ -350,11 +350,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 		fw := firewall.NewHostEngine(fwMode, db)
 		fw.History = db // P3c History: every applied change is recorded
 		apiServer.SetFirewall(fw)
-		go func() {
-			if err := apiServer.StartFirewall(context.Background()); err != nil {
-				slog.Error(fmt.Sprintf("[Firewall] startup failed: %v", err))
-			}
-		}()
+		go apiServer.RunFirewallStart(context.Background())
 		slog.Info(fmt.Sprintf("  Firewall engine: %s", fwMode))
 	}
 	if fwMode != firewall.ModeNft {

@@ -426,6 +426,48 @@ func TestStartFirewallRefusesUnreadyHost(t *testing.T) {
 	}
 }
 
+// An Ubuntu 24.04 hub that booted before anybody had logged in over SSH had no
+// sshd to find the port of: the start failed once and was never tried again,
+// so a network made later stayed closed until the control plane restarted.
+func TestFirewallStartIsTriedUntilItWorks(t *testing.T) {
+	s, r := newEngineServer(t, firewall.ModeNft)
+	origDelay := firewallStartDelay
+	firewallStartDelay = time.Millisecond
+	t.Cleanup(func() { firewallStartDelay = origDelay })
+	old, tries := s.firewall, 0
+	s.SetFirewall(&firewall.Engine{Mode: firewall.ModeNft, Store: old.Store, Applier: old.Applier, Now: old.Now, Persist: old.Persist,
+		Detect: func() (firewall.HostInfo, error) {
+			if tries++; tries < 4 {
+				return firewall.HostInfo{}, errors.New("cannot detect SSH ports")
+			}
+			return firewall.HostInfo{SSHPorts: []uint16{22}, Egress: "eth0"}, nil
+		}})
+	done := make(chan struct{})
+	go func() { s.RunFirewallStart(context.Background()); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(20 * time.Second):
+		t.Fatal("the start was not finished")
+	}
+	if !s.firewall.Ready() || !strings.Contains(r.last(), "table inet novusgate") {
+		t.Fatalf("ready = %v after %d tries, last applied: %.60q", s.firewall.Ready(), tries, r.last())
+	}
+
+	// A server that shuts down does not wait for the next try.
+	s.SetFirewall(&firewall.Engine{Mode: firewall.ModeNft, Store: old.Store, Applier: old.Applier, Now: old.Now,
+		Detect: func() (firewall.HostInfo, error) { return firewall.HostInfo{}, errors.New("no sshd") }})
+	firewallStartDelay = time.Hour
+	ctx, cancel := context.WithCancel(context.Background())
+	done = make(chan struct{})
+	go func() { s.RunFirewallStart(ctx); close(done) }()
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(20 * time.Second):
+		t.Fatal("a cancelled start still waits")
+	}
+}
+
 func TestDuplicateForwardIsConflict(t *testing.T) {
 	s, r := newEngineServer(t, firewall.ModeNft)
 	ctx := context.Background()

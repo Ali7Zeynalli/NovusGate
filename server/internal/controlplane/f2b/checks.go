@@ -5,6 +5,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/novusgate/novusgate/internal/netctl/nft"
 )
 
 // Problem is something that keeps fail2ban from protecting the server as
@@ -48,22 +50,27 @@ func Covered(addr string, list []string) bool {
 	return false
 }
 
-// SSHPorts returns the ports sshd listens on (sshd -T), sorted.
+// SSHPorts returns the ports sshd listens on (sshd -T), sorted. Before the
+// first SSH login after a boot of Ubuntu 24.04 sshd cannot answer; systemd's
+// socket has the ports then.
 func SSHPorts(r Runner) []string {
 	out, err := r.Run("", "sshd", "-T")
 	if err != nil {
 		out, err = r.Run("", "/usr/sbin/sshd", "-T")
-		if err != nil {
-			return nil
-		}
 	}
 	ports := []string{}
-	for _, line := range strings.Split(out, "\n") {
-		f := strings.Fields(line)
-		if len(f) == 2 && strings.EqualFold(f[0], "port") {
-			if n, err := strconv.Atoi(f[1]); err == nil && n >= 1 && n <= 65535 {
-				ports = append(ports, f[1])
+	if err == nil {
+		for _, line := range strings.Split(out, "\n") {
+			f := strings.Fields(line)
+			if len(f) == 2 && strings.EqualFold(f[0], "port") {
+				if n, err := strconv.Atoi(f[1]); err == nil && n >= 1 && n <= 65535 {
+					ports = append(ports, f[1])
+				}
 			}
+		}
+	} else if out, err = r.Run("", "systemctl", nft.SSHSocketArgs...); err == nil {
+		for _, p := range nft.ParseSSHSocketPorts(out) {
+			ports = append(ports, strconv.Itoa(int(p)))
 		}
 	}
 	sort.Strings(ports)

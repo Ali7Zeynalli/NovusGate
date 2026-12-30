@@ -129,6 +129,39 @@ func (s *Server) StartFirewall(ctx context.Context) error {
 	return nil
 }
 
+// firewallStartDelay is the pause before the engine's start is tried again;
+// it doubles up to firewallStartMaxDelay (shortened in tests).
+var firewallStartDelay = 5 * time.Second
+
+const firewallStartMaxDelay = time.Minute
+
+// RunFirewallStart starts the engine and, in nftables mode, tries again until
+// it is ready. A start that failed once used to be the last: the rules loaded
+// at boot kept working, but no later change of networks or rules reached the
+// firewall until somebody restarted the control plane. Once the engine is
+// ready its own retry (ReconcileOrRetry) goes on.
+func (s *Server) RunFirewallStart(ctx context.Context) {
+	said := ""
+	for delay := firewallStartDelay; ; delay = min(2*delay, firewallStartMaxDelay) {
+		err := s.StartFirewall(ctx)
+		if err == nil {
+			return
+		}
+		if err.Error() != said { // the same reason again is not worth a line
+			slog.Error(fmt.Sprintf("[Firewall] startup failed: %v", err))
+			said = err.Error()
+		}
+		if s.firewall.Mode != firewall.ModeNft || s.firewall.Ready() {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(delay):
+		}
+	}
+}
+
 // reconcileFirewall re-applies the stored state after a change that affects
 // the ruleset (networks, nodes, VPN rules). Errors are logged, not returned:
 // the triggering request already succeeded; the engine retries in the
