@@ -7,13 +7,18 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-30: iki addımlı girişin birinci sorğusu audit-də
+- **Kök səbəb:** API düzgün parola kodsuz da 401 verir, audit qeydində isə yalnız status saxlanılırdı: səhv paroldan seçilmirdi.
+- **Nəticə:** `auditMiddleware` qeydə `details.code_asked: true` yazır; panel "parol düzgündür, kod istənildi" və mavi "Kod istənildi" nişanı göstərir. Qeyd silinmir: ardınca giriş yoxdursa, parolu başqası da bilə bilər. İstifadəçi süzgəcinin "?" mətni də düzəldilib (uğursuz giriş heç kimin adına düşmür).
+- **Fərziyyələr:** yeniləmədən əvvəlki qeydlərdə işarə yoxdur, onlar 180 gün "uğursuz" qalır; log-a (Loki) bu addım əvvəlki kimi yazılmır.
+- **Yoxlanılıb:** demo paneldə real giriş (səhv parol, düz parol, səhv kod, düz kod); audit səhifəsi az/en, işıqlı və qaranlıq, 1280 və 390 px. **Yoxlanılmayıb:** real internet serveri.
+
 ### 2026-12-29: monitorinq, 3-cü mərhələ — log modulu (Loki)
 - **Nəticə:** `controlplane/logs` (`Queue`, slog-u köçürən `Handler`), `otlp` (`EncodeLogs`, `Signal`, `Refused`), `rest/monitoring_logs.go` (`RunLogPush`, 5 saniyədən bir), miqrasiya 034, `POST /monitoring/logs/test`; web `LogSection`, `ServiceFields` (göndərən iki modulun ortaq hissəsi), `public/grafana-novusgate-logs.json`.
 - **Nə göndərilir:** serverin öz log-u. Orada olmayan hadisələr əlavə edildi: `login`, `login failed`, `change`, `device online/offline`, `fail2ban ban`, `traffic quota`, `notification sent`. Bu sətirlər `docker logs`-da da görünür.
 - **Audit:** bütün dəyişikliklər `Server.audit`-dən keçir (panelin audit-i və log sətri); giriş haqqında handler `loginNote` ilə xəbər verir.
 - **Fərziyyələr:** növbə yaddaşdadır (4 MB, 3 gün), control plane dayananda gözləyənlər itə bilər; keçmiş sətirlər göndərilmir; sətirlərdə istifadəçi və cihaz adları, girişin və banın IP-si var; SSH və nginx log-ları daxil deyil (runbook: Grafana Alloy).
 - **Yol boyu tapılıb düzəldilən:** gRPC portu sorğudan əvvəl cavab verəndə kartda `readLoopPeekFailLocked…` yazılırdı (2-ci mərhələdən; Go-nun öz mətni, vaxtdan asılı); dashboard-da ünvan və istifadəçi zolaqları bir zolağa yığılırdı, OTLP sahələri hər sətirdə təkrar görünürdü, dar ekranda plitə başlıqları və IPv6 ünvanı kəsilirdi (indi testlə qorunur).
-- **Açıq:** iki addımlı girişin birinci sorğusu (401 `two_factor_required`) panelin audit səhifəsində uğursuz giriş kimi görünür (əvvəldən; log-a düşmür).
 - **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/monitoring.md`.
 
 ### 2026-12-29: monitorinq, 2-ci mərhələ — OpenTelemetry ilə göndərmə
@@ -241,6 +246,7 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-30 | Audit: iki addımlı girişin birinci sorğusu uğursuz giriş kimi görünmür (`code_asked`) | server/internal/controlplane/api/rest/audit_handlers.go (+test), web `lib/auditText.ts`, `AuditPage`, locales, testlər, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | Monitorinq: serverin log-unun Loki-yə göndərilməsi, girişlər və dəyişikliklər serverin log-unda, ikinci dashboard, miqrasiya 034 | server/internal/controlplane/{logs,otlp,store,api/rest,notify,quota}, cmd/control-plane, web `LogSection`, `ServiceFields`, `MonitoringCard`, `public/grafana-novusgate-logs.json`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | Monitorinq: rəqəmlərin OpenTelemetry ilə göndərilməsi, miqrasiya 033 | server/internal/controlplane/{otlp,store,api/rest,notify}, cmd/control-plane, web `MonitoringCard`, `MonitoringSection`, `public/grafana-novusgate.json`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | Monitorinq modulu: Prometheus üçün `/api/v1/metrics`, Grafana dashboard, paneldə Monitoring kartı, miqrasiya 032 | server/internal/controlplane/{metrics,store,api/rest}, web `MonitoringCard`, `lib/monitoring.ts`, `public/grafana-novusgate.json`, locales, sənədlər | istifadəçi tapşırığı |

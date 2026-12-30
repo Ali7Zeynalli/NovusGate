@@ -32,6 +32,7 @@
     "ok": "Succeeded",
     "denied": "Refused",
     "error": "Error",
+    "codeAsked": "Code required",
     "code": "HTTP {{code}}"
   },
   "raw": {
@@ -50,7 +51,8 @@
   "sentence": {
     "login": {
       "ok": "Login attempt: {{user}} — succeeded",
-      "fail": "Login attempt: {{user}} — failed"
+      "fail": "Login attempt: {{user}} — failed",
+      "codeAsked": "Login attempt: {{user}} — password correct, code required"
     },
     "auth": {
       "logout": "{{user}} logged out",

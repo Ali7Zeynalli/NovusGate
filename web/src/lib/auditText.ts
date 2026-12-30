@@ -16,7 +16,8 @@ export const AUDIT_KINDS = [
 ] as const
 export type AuditKind = (typeof AUDIT_KINDS)[number]
 
-export type AuditResult = 'ok' | 'denied' | 'error' | 'none'
+// 'codeAsked': a two-step login got as far as the code, neither in nor refused.
+export type AuditResult = 'ok' | 'denied' | 'error' | 'codeAsked' | 'none'
 
 // What an id in a route names; 'raw' values (backup file, systemd unit) are
 // shown as they are, 'id' values (sessions) only as a short id.
@@ -226,14 +227,16 @@ export function describeAudit(entry: AuditEntryLike, names: AuditNames): AuditDe
 
   if (routeKey === LOGIN) {
     const actor = str(d.username) || user
-    const ok = auditResult(status) === 'ok'
+    // The API answers 401 to the right password without its code as well.
+    const result = d.code_asked === true ? 'codeAsked' : auditResult(status)
+    const outcome = result === 'ok' || result === 'codeAsked' ? result : 'fail'
     return {
-      key: ok ? 'login.ok' : 'login.fail',
+      key: `login.${outcome}`,
       kind: 'login',
       actor,
-      filterUser: ok ? actor : '',
+      filterUser: outcome === 'fail' ? '' : actor,
       params: { user: actor || '—' },
-      result: auditResult(status),
+      result,
       method,
       path,
       status,

@@ -1,7 +1,7 @@
 {
   "filters": {
     "user": {
-      "what": "Shows only the entries of one panel user; for login attempts, the username that was tried.",
+      "what": "Shows only the entries of one panel user, with their logins. A failed login is listed under nobody, because anyone can type a name: find it with Search.",
       "who": "Anyone reviewing what a particular account did, for example after a change nobody remembers making.",
       "effect": "Filters only the entries already loaded in this browser; load older entries to look further back. Nothing changes on the server."
     },

@@ -185,6 +185,8 @@ Shows the addresses banned after failed SSH logins to the server. You can ban an
 
 Every change and every login attempt, with time, user and address. Entries are kept for 180 days.
 
+With two-step login the right password has an entry of its own, **Code required**. If no successful login follows it, somebody else may know the password: change it.
+
 ## Server (admins)
 
 | Tab | Content |

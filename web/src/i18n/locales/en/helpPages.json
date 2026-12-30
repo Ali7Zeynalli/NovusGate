@@ -217,7 +217,7 @@
     "page": {
       "purpose": "A record of who did what in the panel.",
       "does": "Lists every change made through the panel or the API and every login attempt, with the time, the user, the result and the address it came from.",
-      "rules": "Read only; entries cannot be changed or deleted here. They are kept for 180 days. Logins refused for too many attempts are not recorded.",
+      "rules": "Read only; entries cannot be changed or deleted here. They are kept for 180 days. Logins refused for too many attempts are not recorded. With two-step login the right password has an entry of its own, “Code required”: if no successful login follows it, somebody else may know the password, so change it.",
       "how": "Filter by user or kind of action, or type in Search.\nClick the arrow of a row to see its details."
     }
   },

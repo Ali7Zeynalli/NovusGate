@@ -1,7 +1,7 @@
 {
   "filters": {
     "user": {
-      "what": "Yalnız bir panel istifadəçisinin qeydlərini göstərir; giriş cəhdlərində isə yoxlanılan istifadəçi adını.",
+      "what": "Yalnız bir panel istifadəçisinin qeydlərini, girişləri də daxil, göstərir. Uğursuz giriş heç kimin adına yazılmır, çünki adı hər kəs yaza bilər: onu «Axtarış» ilə tapın.",
       "who": "Müəyyən hesabın nə etdiyini yoxlayan hər kəs, məsələn heç kimin xatırlamadığı bir dəyişiklikdən sonra.",
       "effect": "Yalnız bu brauzerdə artıq yüklənmiş qeydləri süzür; daha əvvələ baxmaq üçün köhnə qeydləri yükləyin. Serverdə heç nə dəyişmir."
     },

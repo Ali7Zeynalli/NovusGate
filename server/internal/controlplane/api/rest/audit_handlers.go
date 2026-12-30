@@ -99,7 +99,9 @@ func (s *Server) writeAudit(r *http.Request, action string, details map[string]a
 
 // auditMiddleware records every successful change made through the API
 // (POST, PUT, PATCH, DELETE answered 2xx) and every login attempt, with the
-// route template (no IDs in the action), status, user and address.
+// route template (no IDs in the action), status, user and address. The first
+// request of a two-step login has an entry of its own ("code_asked"): when no
+// login follows it, somebody has the password without the code.
 func (s *Server) auditMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {
@@ -136,6 +138,9 @@ func (s *Server) auditMiddleware(next http.Handler) http.Handler {
 		}
 		if login.username != "" {
 			details["username"] = login.username
+		}
+		if login.codeAsked { // the status alone reads as a failed login
+			details["code_asked"] = true
 		}
 		login.log(status, clientIP(r))
 		s.writeAudit(r, action, details)

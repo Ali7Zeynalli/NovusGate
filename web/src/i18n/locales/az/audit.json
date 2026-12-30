@@ -32,6 +32,7 @@
     "ok": "Uğurlu",
     "denied": "Rədd edildi",
     "error": "Xəta",
+    "codeAsked": "Kod istənildi",
     "code": "HTTP {{code}}"
   },
   "raw": {
@@ -50,7 +51,8 @@
   "sentence": {
     "login": {
       "ok": "Giriş cəhdi: {{user}} — uğurlu",
-      "fail": "Giriş cəhdi: {{user}} — uğursuz"
+      "fail": "Giriş cəhdi: {{user}} — uğursuz",
+      "codeAsked": "Giriş cəhdi: {{user}} — parol düzgündür, kod istənildi"
     },
     "auth": {
       "logout": "{{user}} paneldən çıxdı",

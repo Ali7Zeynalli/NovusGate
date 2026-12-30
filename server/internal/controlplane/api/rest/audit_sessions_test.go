@@ -141,3 +141,41 @@ func TestRateLimitedLoginsAreNotAudited(t *testing.T) {
 		t.Fatalf("audit = %+v, want the 401 only", got.Entries)
 	}
 }
+
+// The first request of a two-step login (right password, no code yet) is
+// answered 401 as well, but it is no failed login: its entry says so. It is
+// kept: when no login follows, somebody has the password without the code.
+func TestAuditTellsAskingForTheCodeFromAFailedLogin(t *testing.T) {
+	s, _, _ := newContractServer(t)
+	now := twoFactorClock(t)
+	const user, pw = "contract-user", "contract-pw-1"
+	secret, _ := enableTwoFactor(t, s, adminToken, pw, *now)
+	clearTable(t, "firewall_audit_log")
+	*now = now.Add(30 * time.Second)
+	steps := []struct {
+		what, password, code string
+		status               int
+		asked                any // details.code_asked
+	}{
+		{"right password, no code", pw, "", 401, true},
+		{"wrong password", "wrong-pw", "", 401, nil},
+		{"wrong code", pw, "000000", 401, nil},
+		{"right code", pw, codeAt(t, secret, *now), 200, nil},
+	}
+	for _, step := range steps {
+		if status, body := login(t, s, user, step.password, step.code); status != step.status {
+			t.Fatalf("%s = %d %s", step.what, status, body)
+		}
+	}
+	var got AuditLogResponse
+	json.Unmarshal(callAs(t, s, "GET", "/api/v1/audit?limit=10", "", true).Body.Bytes(), &got)
+	if len(got.Entries) != len(steps) {
+		t.Fatalf("%d entries, want one for each of the %d requests", len(got.Entries), len(steps))
+	}
+	for i, step := range steps {
+		d := got.Entries[len(steps)-1-i].Details // newest first
+		if d["status"] != float64(step.status) || d["username"] != user || d["code_asked"] != step.asked {
+			t.Errorf("%s: %v, want status %d and code_asked %v", step.what, d, step.status, step.asked)
+		}
+	}
+}

@@ -64,6 +64,23 @@ test('login attempts say who tried and whether it worked', () => {
   assert.equal(describeAudit(bad, names).actor, 'root')
 })
 
+// The right password of a two-step login: the API answers 401 and asks for the
+// code. Nobody was refused, so it must not read like a wrong password.
+test('asking for the code of a two-step login is no failed login', () => {
+  const asked = entry('POST /api/v1/auth/login', { status: 401, path: '/api/v1/auth/login', username: 'admin', code_asked: true }, '')
+  assert.equal(auditSentence(asked, names, az), 'Giriş cəhdi: admin — parol düzgündür, kod istənildi')
+  assert.equal(auditSentence(asked, names, en), 'Login attempt: admin — password correct, code required')
+  const desc = describeAudit(asked, names)
+  assert.equal(desc.kind, 'login')
+  assert.equal(desc.result, 'codeAsked')
+  assert.equal(desc.status, 401, 'the raw entry still shows what the API answered')
+  assert.equal(az('result.codeAsked'), 'Kod istənildi')
+  assert.equal(en('result.codeAsked'), 'Code required')
+  // Only the server's word counts: any other 401 stays a failed login.
+  for (const code_asked of [undefined, false, 'true', 1])
+    assert.equal(describeAudit({ ...asked, details: { ...asked.details, code_asked } }, names).result, 'denied')
+})
+
 test('unknown routes and actions fall back to the raw request, nothing hidden', () => {
   const e = entry('POST /api/v1/something/{id}/new', { status: 200, path: '/api/v1/something/42/new' })
   assert.equal(auditSentence(e, names, az), 'admin POST /something/42/new')
@@ -126,6 +143,13 @@ const specMissing = (() => {
     return 'server tree not present'
   }
 })()
+
+test('the server marks the entry by the name the panel reads', { skip: specMissing }, () => {
+  const go = readFileSync(new URL('../audit_handlers.go', specFile), 'utf8')
+  const [, field] = go.match(/if login\.codeAsked \{.*\n\s*details\["(\w+)"\] = true/) ?? []
+  const asked = entry('POST /api/v1/auth/login', { status: 401, [field]: true }, '')
+  assert.equal(describeAudit(asked, names).result, 'codeAsked')
+})
 
 test('every recorded change has a sentence', { skip: specMissing }, () => {
   const spec = JSON.parse(readFileSync(specFile, 'utf8'))

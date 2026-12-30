@@ -217,7 +217,7 @@
     "page": {
       "purpose": "Paneldə kimin nə etdiyinin qeydi.",
       "does": "Panel və ya API ilə edilmiş hər dəyişikliyi və hər giriş cəhdini vaxtı, istifadəçisi, nəticəsi və gəldiyi ünvanla göstərir.",
-      "rules": "Yalnız oxumaq üçündür; qeydlər burada dəyişdirilə və silinə bilməz. Onlar 180 gün saxlanılır. Çox cəhdə görə rədd edilən girişlər qeydə alınmır.",
+      "rules": "Yalnız oxumaq üçündür; qeydlər burada dəyişdirilə və silinə bilməz. Onlar 180 gün saxlanılır. Çox cəhdə görə rədd edilən girişlər qeydə alınmır. İki addımlı girişdə düzgün parolun öz qeydi var, «Kod istənildi»: ardınca uğurlu giriş yoxdursa, parolu başqası da bilə bilər, onu dəyişin.",
       "how": "İstifadəçi və ya əməliyyat növünə görə süzün, yaxud «Axtarış»a yazın.\nDetallarını görmək üçün sətrin oxunu basın."
     }
   },

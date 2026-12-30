@@ -420,6 +420,7 @@ Ayarlar yalnız admin üçündür. Qurulma və göstəricilərin siyahısı: `do
 
 ## İki addımlı giriş (2026-12-23)
 - `POST /auth/login` `{username, password, code?}`: istifadəçinin ikinci addımı açıqdırsa kodsuz sorğu 401 `two_factor_required` alır (parol düzgün idi; uğursuz cəhd sayılmır); yanlış və ya artıq işlənmiş kod 401 `invalid_two_factor_code`. `code` — proqramdakı 6 rəqəm və ya ehtiyat kodu (`xxxxx-xxxxx`, böyük/kiçik hərf və tire fərq etmir).
+- Bu kodsuz sorğunun audit qeydində (`GET /audit`) `details.code_asked: true` var, `details.status` 401 qalır. Səhv parol və səhv kod qeydlərində sahə yoxdur; 2026-12-30-dan əvvəlki qeydlərdə də yoxdur.
 - `POST /auth/2fa/setup` `{password}` → `{secret, otpauth_url, qr_png}` (PNG base64). 400 `invalid_password`, 409 `two_factor_already_enabled`. Təsdiqlənənə qədər giriş dəyişmir.
 - `POST /auth/2fa/enable` `{code}` → `{recovery_codes: [10]}` (yalnız bir dəfə). 400 `invalid_two_factor_code`, 409 `two_factor_not_started`. İstifadəçinin digər sessiyaları bağlanır.
 - `POST /auth/2fa/disable` `{password, code}` → 204. 409 `two_factor_not_enabled`, `two_factor_is_required`.

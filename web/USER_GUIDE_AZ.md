@@ -185,6 +185,8 @@ Serverə uğursuz SSH girişlərindən sonra ban edilmiş ünvanları göstərir
 
 Hər dəyişiklik və hər giriş cəhdi vaxtı, istifadəçisi və ünvanı ilə. Qeydlər 180 gün saxlanılır.
 
+İki addımlı girişdə düzgün parolun öz qeydi var: **Kod istənildi**. Ardınca uğurlu giriş yoxdursa, parolu başqası da bilə bilər: onu dəyişin.
+
 ## Server (admin)
 
 | Tab | Məzmun |

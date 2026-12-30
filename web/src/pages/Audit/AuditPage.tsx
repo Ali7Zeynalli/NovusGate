@@ -16,10 +16,11 @@ import {
 } from '@/lib/auditText'
 import { networkLabel } from '@/lib/networkDisplay'
 
-const resultVariant: Record<AuditResult, 'success' | 'warning' | 'danger' | 'default'> = {
+const resultVariant: Record<AuditResult, 'success' | 'warning' | 'danger' | 'info' | 'default'> = {
   ok: 'success',
   denied: 'warning',
   error: 'danger',
+  codeAsked: 'info',
   none: 'default',
 }
 
@@ -220,7 +221,7 @@ export const AuditPage = () => {
                               <Badge variant={resultVariant[desc.result]}>
                                 {t(`result.${desc.result}`)}
                               </Badge>
-                              {desc.result !== 'ok' && code && (
+                              {(desc.result === 'denied' || desc.result === 'error') && code && (
                                 <span className="block text-xs text-gray-400">{code}</span>
                               )}
                             </span>
