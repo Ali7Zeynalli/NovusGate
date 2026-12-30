@@ -37,7 +37,7 @@ const { createJobLock } = require('./lib/jobs');
 const { createProjectArchive } = require('./lib/archive');
 const { resolveProjectRoot } = require('./lib/projectRoot');
 const { connect: connectSSH, sshConfig, sshError, setHostKeyStore, ptyWindow, loginMethods, uploadText } = require('./lib/ssh');
-const { validateJoinScript, normalizeScript, joinCommand } = require('./lib/join');
+const { validateJoinScript, normalizeScript, joinCommand, joinOptions, joinResult } = require('./lib/join');
 const { centerStale } = require('./lib/selfcheck');
 const { createAttemptLimiter, MIN_LENGTH: MASTER_PASSWORD_MIN } = require('./lib/vault');
 const { createAutoLock, validMinutes, DEFAULT_MINUTES } = require('./lib/autolock');
@@ -1121,10 +1121,13 @@ app.post('/api/servers/:id/command', async (req, res) => {
 });
 
 // POST /api/servers/:id/join-vpn - Join a server to the VPN (B10).
-// Body: { script }: the node install script the panel generates
-// (Devices → Connect → Linux → Generate install script). It is uploaded as a
-// 0700 file (the enrollment token never shows in `ps`), run as root and
-// removed; the output streams as SSE like an install.
+// Body: { script, replace?, ignoreRoutes? }: the node install script the
+// panel generates (Devices → Connect → Linux → Generate install script). It
+// is uploaded as a 0700 file (the enrollment token never shows in `ps`), run
+// as root and removed; the output streams as SSE like an install. The script
+// stops before it changes anything when the server has another VPN connection
+// or the VPN takes its own network's addresses; next in the last event names
+// the option to send for going on (lib/join.js).
 app.post('/api/servers/:id/join-vpn', async (req, res) => {
   const data = loadServers();
   const server = data.servers.find(s => s.id === req.params.id);
@@ -1152,11 +1155,10 @@ app.post('/api/servers/:id/join-vpn', async (req, res) => {
     const remotePath = `/tmp/novusgate-join-${crypto.randomBytes(6).toString('hex')}.sh`;
     await uploadText(conn, remotePath, normalizeScript(req.body.script), 0o700);
     sendLog('[INFO] Running the node install script...');
-    runScript(conn, joinCommand(remotePath), res, (code) => {
+    runScript(conn, joinCommand(remotePath, joinOptions(req.body)), res, (code) => {
       release();
       addHistory(server.id, { action: 'join-vpn', success: code === 0 });
-      const message = code === 0 ? '' : `The install script stopped with exit code ${code}. A used or expired token needs a new script from the panel.`;
-      res.write(`data: ${JSON.stringify({ done: true, success: code === 0, message })}\n\n`);
+      res.write(`data: ${JSON.stringify({ done: true, success: code === 0, ...joinResult(code) })}\n\n`);
       res.end();
     }, release);
   } catch (err) {

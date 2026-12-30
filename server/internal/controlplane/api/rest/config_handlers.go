@@ -326,7 +326,11 @@ func (s *Server) handleNodeInstallScript(w http.ResponseWriter, r *http.Request)
 		errorResponse(w, http.StatusInternalServerError, "failed to create enrollment token")
 		return
 	}
-	script := installScript(config, "http://"+hub+":8080/api/v1/nodes/"+node.ID+"/checkin", token)
+	pool := "" // only the script's advice names it: an unread pool does not stop the script
+	if p, err := s.vpnPool(r.Context()); err == nil {
+		pool = p.String()
+	}
+	script := installScript(config, "http://"+hub+":8080/api/v1/nodes/"+node.ID+"/checkin", token, pool)
 
 	w.Header().Set("Content-Type", "text/x-shellscript")
 	w.Write([]byte(script))

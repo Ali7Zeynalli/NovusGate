@@ -1096,12 +1096,15 @@
       <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 10px;">
         In the NovusGate panel open <strong>Devices → Connect → Linux → Generate install script</strong>,
         copy it and paste it here. It works once, for 15 minutes; it runs on this server as root.
+        It looks at the server first: if the server already has a VPN connection, or the VPN would take
+        addresses of the server's own network, it stops, says why and changes nothing.
       </p>
-      <label for="joinVpnScript" style="font-size: 0.85rem; font-weight: 600;">Install script <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The node install script from the NovusGate panel (Devices → Connect → Linux → Generate install script), pasted unchanged.</span><span><b>Who needs it:</b> Servers that should join the VPN as a node; not the server that runs the hub.</span><span><b>If you change it:</b> Center uploads it, runs it as root and deletes it. Its token works once, for 15 minutes. Text that does not start like the panel&#x27;s script is refused, and on the hub server it is refused because it would replace the hub&#x27;s wg0.</span></span></label>
+      <label for="joinVpnScript" style="font-size: 0.85rem; font-weight: 600;">Install script <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The node install script from the NovusGate panel (Devices → Connect → Linux → Generate install script), pasted unchanged.</span><span><b>Who needs it:</b> Servers that should join the VPN as a node; not the server that runs the hub.</span><span><b>If you change it:</b> Center uploads it, runs it as root and deletes it. Its token works once, for 15 minutes. Text that does not start like the panel&#x27;s script is refused, and on the hub server it is refused because it would replace the hub&#x27;s wg0. When the script stops before it changes anything, a button lets you go on: replace the old VPN connection (its configuration is kept as a copy), or join although a part of the server&#x27;s own network goes into the VPN.</span></span></label>
       <textarea id="joinVpnScript" rows="8" spellcheck="false" placeholder="#!/bin/bash&#10;# NovusGate node installer. ..." style="width: 100%; margin-top: 6px; font-family: monospace; font-size: 0.8rem; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-tertiary, #111); color: inherit; box-sizing: border-box;"></textarea>
       <div class="output-log" id="joinVpnLog" style="display: none; margin-top: 12px; max-height: 260px; overflow-y: auto;"></div>
       <div class="modal-actions" style="margin-top: 16px; padding-top: 12px;">
         <button class="btn btn-info" onclick="closeModal('joinVpnModal')">Close</button>
+        <button class="btn btn-warning" id="joinVpnNext" onclick="continueJoinVpn()" style="display: none;"></button>
         <button class="btn btn-primary" id="joinVpnRun" onclick="runJoinVpn()">Run on server</button>
       </div>
     </div>
@@ -2042,7 +2045,30 @@
       }
     }
     
-    // Join VPN (B10): run the panel's node install script on this server.
+    // Join VPN (B10): run the panel's node install script on this server. The
+    // script stops before it changes anything when the server has another VPN
+    // connection or the VPN takes its own network's addresses; the last event
+    // names what the person can decide then (next, lib/join.js).
+    const JOIN_NEXT = {
+      replace: {
+        label: 'Replace the old connection',
+        ask: 'Replace the VPN connection this server has now?\n\nWhoever reaches the server through the old connection loses it. The old configuration is kept on the server as a copy in /etc/wireguard.',
+      },
+      ignoreRoutes: {
+        label: 'Join anyway',
+        ask: "Join although the VPN takes addresses of this server's own network?\n\nWhat the reason above names is no longer reachable from this server after that. Another address pool in the panel (Settings → System) avoids it.",
+      },
+    };
+    let joinVpnOptions = {};
+    let joinVpnNext = '';
+
+    function showJoinVpnNext(next) {
+      joinVpnNext = JOIN_NEXT[next] ? next : '';
+      const button = document.getElementById('joinVpnNext');
+      button.style.display = joinVpnNext ? '' : 'none';
+      button.textContent = joinVpnNext ? JOIN_NEXT[joinVpnNext].label : '';
+    }
+
     function openJoinVpn() {
       if (!selectedServer) return;
       document.getElementById('joinVpnScript').value = '';
@@ -2050,21 +2076,34 @@
       log.textContent = '';
       log.style.display = 'none';
       document.getElementById('joinVpnRun').disabled = false;
+      showJoinVpnNext('');
       document.getElementById('joinVpnModal').classList.add('active');
     }
 
-    async function runJoinVpn() {
+    function runJoinVpn() {
+      joinVpnOptions = {};
+      return sendJoinVpn();
+    }
+
+    function continueJoinVpn() {
+      if (!joinVpnNext || !confirm(JOIN_NEXT[joinVpnNext].ask)) return;
+      joinVpnOptions[joinVpnNext] = true;
+      return sendJoinVpn();
+    }
+
+    async function sendJoinVpn() {
       const script = document.getElementById('joinVpnScript').value;
       const log = document.getElementById('joinVpnLog');
       const button = document.getElementById('joinVpnRun');
       log.style.display = 'block';
       log.textContent = '';
       button.disabled = true;
+      showJoinVpnNext('');
       try {
         const res = await fetch(`/api/servers/${selectedServer.id}/join-vpn`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ script })
+          body: JSON.stringify({ script, ...joinVpnOptions })
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
@@ -2088,6 +2127,7 @@
             if (data.error) log.textContent += '\n[ERROR] ' + data.error + '\n';
             if (data.done) {
               log.textContent += data.success ? '\n✅ Joined the VPN.\n' : '\n❌ ' + (data.message || 'Failed') + '\n';
+              showJoinVpnNext(data.next);
             }
             log.scrollTop = log.scrollHeight;
           }

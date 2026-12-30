@@ -22,6 +22,16 @@
 2. Skripti kopyalayın və ya yükləyin, yeni serverdə root kimi işə salın (`bash install-<node>.sh`).
 3. Skript 15 dəqiqə və bir dəfə işləyir. Vaxtı keçibsə, yenisini yaradın.
 
+Skript əvvəlcə serverə baxır və problem görəndə heç nəyi dəyişmədən dayanır (token işlənmir, eyni skript davam etdirilə bilər). Səbəbi və nə etməli olduğunu yazır:
+
+| Çıxış kodu | Səbəb | Davam etmək üçün |
+|---|---|---|
+| 40 | serverdə başqa VPN bağlantısı var (`wg0.conf` bu cihazın deyil). Eyni NovusGate-dirsə, ikinci qoşulma lazım deyil: başqa şəbəkəyə VPN qaydası kifayətdir | `--replace`: köhnə konfiq `wg0.conf.before-<vaxt>` kimi qalır |
+| 41 | VPN serverin işlətdiyi ünvanları götürər: serverin öz ünvanı hovuzun içindədir (buludda qalan alt şəbəkələr itər), öz şəbəkəsinin bir hissəsi, DNS serveri və ya sizin SSH ünvanınız | düzgün yol: hovuzu dəyişmək (**Parametrlər → Sistem**); bu ünvanlar lazım deyilsə, `--ignore-routes` |
+| 42 | VPN burada işləyə bilməz: eyni blok serverin öz şəbəkəsidir (məs. Docker-in `172.17.0.0/16`-sı VPN qaydasında), hub-ın VPN ünvanı serverin öz şəbəkəsindədir, VPN serverinin ünvanı hovuzdadır, `wg0`-ı başqa proqram yaradıb, və ya server hub-ın özüdür | yoxdur |
+
+Eyni cihazın konfiqi təzələnəndə (eyni açar, ya da eyni ünvan və hub) heç nə soruşulmur. Yeni bağlantı qalxmasa, əvvəlki geri qoyulur.
+
 Node checkin-i WireGuard qalxandan sonra VPN üzərindən edir, internetə heç bir port açılmır.
 
 ## Master açar (P4c)
@@ -57,7 +67,7 @@ Node checkin-i WireGuard qalxandan sonra VPN üzərindən edir, internetə heç 
 - **Uninstall:**
   - Yalnız NovusGate silinir: onun konteynerləri, volume-ları, qurduğu image-lər, wg interfeysləri, INPUT qaydaları, nft cədvəli, boot unit və fail2ban jail faylı.
   - Docker-in şəbəkə qaydaları və başqa tətbiqlərin image və volume-ları qalır.
-- **Join VPN:** paneldə Devices → Connect → Linux → "Generate install script" düyməsini basın, skripti Center-də Join VPN pəncərəsinə yapışdırın. Skript bir dəfə və 15 dəqiqə ərzində işləyir, serverdə root kimi icra olunur.
+- **Join VPN:** paneldə Devices → Connect → Linux → "Generate install script" düyməsini basın, skripti Center-də Join VPN pəncərəsinə yapışdırın. Skript bir dəfə və 15 dəqiqə ərzində işləyir, serverdə root kimi icra olunur. Heç nəyi dəyişmədən dayananda (40, 41) pəncərədə davam düyməsi çıxır.
 - **Non-root SSH istifadəçisi:** Center əmrləri `sudo -n` ilə işlədir, ona görə həmin istifadəçinin parolsuz sudo hüququ olmalıdır.
 - **Eyni server üçün iki əməliyyat:** ikincisi 409 alır və birincinin bitməsini gözləməlidir.
 

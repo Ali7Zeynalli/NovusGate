@@ -157,6 +157,11 @@ Connects **another** server to your VPN as a device:
 1. In the web panel create the device, then open **Connect → Linux** and click **Generate install script**. The script works once and expires after 15 minutes.
 2. In the Center select the server that should join, click **Join VPN**, paste the script unchanged and click **Run on server**.
 
+The script looks at the server first and changes nothing when it finds a problem. Read the reason in the window; a button lets you go on with the same script:
+
+- **Replace the old connection**: the server already has a VPN connection. If it belongs to this same NovusGate, you do not need a second one: to reach another network, add a VPN rule in the panel. The old configuration is kept as a copy in `/etc/wireguard`.
+- **Join anyway**: the VPN would take addresses of the server's own network, as with a 10.x address pool and a server in Azure, AWS or Google Cloud. The better way is another pool in the panel (**Settings → System → VPN address pool**, `100.64.0.0/10`) and a new script.
+
 Do not run it on the NovusGate server itself.
 
 ### 🧱 Firewall engine

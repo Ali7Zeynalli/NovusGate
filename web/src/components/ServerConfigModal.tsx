@@ -79,10 +79,12 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
     }
   }
 
+  // The name also stands in a command: letters, digits and . _ - only.
+  const scriptName = `install-${nodeName.toLowerCase().replace(/[^\p{L}\p{N}._-]+/gu, '-')}.sh`
   const handleScriptDownload = () => {
     const element = document.createElement('a')
     element.href = `data:text/x-shellscript;base64,${btoa(unescape(encodeURIComponent(installScript)))}`
-    element.download = `install-${nodeName.replace(/\s+/g, '-').toLowerCase()}.sh`
+    element.download = scriptName
     document.body.appendChild(element)
     element.click()
     document.body.removeChild(element)
@@ -352,7 +354,15 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
                 </button>
               )}
               {scriptError && <p className="text-xs text-red-400 mt-2">{scriptError}</p>}
-              <p className="text-xs text-yellow-500 mt-2">{t('connect.linux.scriptHint')}</p>
+              <p className="text-xs text-yellow-500 mt-2">
+                <Trans
+                  t={t}
+                  i18nKey="connect.linux.scriptHint"
+                  values={{ file: scriptName }}
+                  components={{ code: <code className="select-all" /> }}
+                />
+              </p>
+              <p className="text-xs text-gray-400 mt-2">{t('connect.linux.scriptChecks')}</p>
             </div>
 
             <div className="space-y-4">
@@ -375,7 +385,7 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
                 <p className="text-gray-500 dark:text-gray-400 mb-2">
                   # {t('connect.linux.startVpn')}
                 </p>
-                <p className="text-green-400">sudo wg-quick up wg0</p>
+                <p className="text-green-400">sudo systemctl enable --now wg-quick@wg0</p>
               </div>
             </div>
           </div>

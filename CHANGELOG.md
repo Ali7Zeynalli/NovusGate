@@ -46,6 +46,7 @@ Changes since 0.7.0, made in October 2026.
 - Real interface status of each network (Running or Down with the reason) and a **Restart** button.
 
 ### Changed
+- **The install script for Linux servers looks at the server before it changes anything.** It stops when the server already has another VPN connection (before, that connection was replaced without a word), and when the VPN would take addresses of the server's own network, its DNS server or your SSH connection. It says what to do; `--replace` replaces the old connection and keeps its configuration as a copy, `--ignore-routes` joins anyway. If the new connection does not start, the old one is put back. NovusGate Center → **Join VPN** offers both as a button.
 - The menu is grouped (VPN, Security, System) and a network's or device's page keeps its menu entry highlighted. The network selector left the sidebar: the Devices page has its own Network field, and a network's page links to its devices and to "Create device".
 - The open tab of a page is kept in the address (`?tab=`): a reload stays on it and the link can be shared. Server, Fail2Ban and Settings use the same tab strip as the other pages; Settings has three tabs instead of eight cards on one page.
 - "Are you sure?" questions use the panel's own dialog instead of the browser's; deleting a network asks for its name. The device page shows its network, has Delete, and Back returns to where you came from.

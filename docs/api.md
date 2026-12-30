@@ -193,10 +193,11 @@ Forma:
 
 ## Node enrollment və same-origin (P4b)
 - **`GET /api/v1/nodes/{id}/install.sh`** (panel sessiyası tələb edir): hər çağırış yeni, bir dəfəlik, 15 dəqiqəlik enrollment tokeni yaradır və onu skriptə yazır. Skript bu ardıcıllıqla işləyir:
-  1. WireGuard quraşdırılır;
-  2. `wg0.conf` quoted heredoc ilə yazılır, icazəsi `600`;
-  3. `wg-quick@wg0` qaldırılır;
-  4. node VPN üzərindən `http://<hub ünvanı>:8080/api/v1/nodes/{id}/checkin`-ə `X-Enrollment-Token` başlığı ilə checkin edir (2 saniyə ara ilə 30 cəhd).
+  1. serverə baxılır: başqa VPN bağlantısı (40) və ya VPN-in götürəcəyi öz ünvanları (41, 42) varsa, heç nə dəyişmədən həmin çıxış kodu ilə dayanır; `--replace` və `--ignore-routes` davam etdirir (`docs/deployment.md`, "Yeni node-un qoşulması");
+  2. WireGuard quraşdırılır;
+  3. köhnə bağlantı öz konfiqi ilə dayandırılır, `wg0.conf` yazılır, icazəsi `600`;
+  4. `wg-quick@wg0` qaldırılır; qalxmasa, əvvəlki konfiq geri qoyulur;
+  5. node VPN üzərindən `http://<hub ünvanı>:8080/api/v1/nodes/{id}/checkin`-ə `X-Enrollment-Token` başlığı ilə checkin edir (2 saniyə ara ilə 30 cəhd).
 
   Heç bir port internetə açılmır.
 - **`POST /api/v1/nodes/{id}/checkin`:**

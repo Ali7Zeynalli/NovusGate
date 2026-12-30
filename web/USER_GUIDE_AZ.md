@@ -102,7 +102,7 @@ Admin rejimi hər şəbəkə üçün **Dəyiş** düyməsi ilə seçir. Tək bir
 |-----|------|
 | **Konfiqurasiya və QR** | telefonda WireGuard tətbiqi ilə QR kodu skan edin və ya `.conf` faylını yükləyin |
 | **Windows**, **macOS** | WireGuard-ı quraşdırın, **Import tunnel(s) from file**, sonra **Activate** |
-| **Linux** | **Quraşdırma skriptini yarat** və onu cihazda root kimi icra edin, ya da əl ilə quraşdırın. Skript bir dəfə, 15 dəqiqə ərzində işləyir |
+| **Linux** | **Quraşdırma skriptini yarat** və onu cihazda root kimi icra edin, ya da əl ilə quraşdırın. Skript bir dəfə, 15 dəqiqə ərzində işləyir. Əvvəlcə serverə baxır: serverdə artıq VPN bağlantısı varsa (`--replace` onu əvəz edir, nüsxəsini saxlayır) və ya VPN serverin öz şəbəkəsinin ünvanlarını götürəcəksə (`--ignore-routes` yenə də qoşur), heç nəyi dəyişmədən dayanır |
 | **Docker** | WireGuard klient konteyneri üçün `docker run` əmri |
 
 Konfiqdə cihazın özəl açarı var. Fayl kimdədirsə, həmin cihaz kimi qoşula bilər. Hər cihaz üçün ayrıca konfiq işlədin.

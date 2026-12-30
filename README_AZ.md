@@ -290,7 +290,7 @@ curl -sk -o /dev/null -w '%{http_code}\n' https://10.99.0.1:3007
 - **Parametrlər → İstifadəçilər və rollar**: hər kəsə lazım olan rolu verin (Admin / Operator / İzləyici və ya **Parametrlər → İstifadəçilər və rollar → Rollar**-da yaratdığınız fərdi rol).
 - Panelə girən hər kəsə **Admin VPN**-də cihaz lazımdır: panel başqa şəbəkələrdən açılmır.
 - Bildirişləri qurun (Telegram, email və ya webhook). Ehtiyat nüsxəni **Parametrlər → Sistem → Ehtiyat nüsxələr → İndi ehtiyat nüsxə al** ilə alın (avtomatik cədvəl yoxdur) və serverdəki `.env` faylının surətini də saxlayın: nüsxənin içində o yoxdur, bərpa üçün isə oradakı master key lazımdır.
-- Başqa Linux serveri node kimi qoşmaq üçün: panel → Cihazlar → Qoşul → Linux → Quraşdırma skriptini yarat; sonra Center → **Join VPN** (hub-ın özündə işləmir — orada hub-ın `wg0`-ını əvəz edərdi).
+- Başqa Linux serveri node kimi qoşmaq üçün: panel → Cihazlar → Qoşul → Linux → Quraşdırma skriptini yarat; sonra Center → **Join VPN** (hub-ın özündə işləmir — orada hub-ın `wg0`-ını əvəz edərdi). Skript əvvəlcə serverə baxır: serverdə artıq VPN bağlantısı varsa və ya VPN serverin öz şəbəkəsinin ünvanlarını götürəcəksə, heç nəyi dəyişmir; davam edib-etməməyə siz qərar verirsiniz.
 
 ### nftables firewall mühərriki
 Yeni quraşdırmalar **nftables** mühərrikini işlədir. **Limit profilləri, trafik kvotası və Təkmil firewall tabı (port yönləndirmə, Canlı, Tarixçə və s.)** ona ehtiyac duyur və onunla paneldəki hər firewall dəyişikliyi təsdiqinizi gözləyir, təsdiq olunmasa özü geri qayıdır.

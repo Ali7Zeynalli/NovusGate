@@ -291,7 +291,7 @@ curl -sk -o /dev/null -w '%{http_code}\n' https://10.99.0.1:3007
 - **Settings → Users and roles**: give everyone the role they need (Admin / Operator / Viewer, or your own from **Settings → Users and roles → Roles**).
 - Everyone who opens the panel needs a device on the **Admin VPN**: the panel does not answer on the other networks.
 - Set up notifications (Telegram, email or webhook). Take backups with **Settings → System → Backups → Backup now** (there is no schedule) and keep a copy of the server's `.env`: the backup does not contain it, and restoring needs its master key.
-- To join another Linux server as a node: panel → Devices → Connect → Linux → Generate install script; then Center → **Join VPN** (it refuses to run on the hub itself, where it would replace the hub's `wg0`).
+- To join another Linux server as a node: panel → Devices → Connect → Linux → Generate install script; then Center → **Join VPN** (it refuses to run on the hub itself, where it would replace the hub's `wg0`). The script looks at the server first and changes nothing if the server already has a VPN connection or the VPN would take addresses of the server's own network; you decide whether to go on.
 
 ### nftables firewall engine
 New installations use the **nftables** engine. **Limit profiles, the traffic quota and the Advanced firewall tab (port forwarding, Live, History etc.)** need it, and with it every firewall change in the panel waits for your confirmation and undoes itself otherwise.

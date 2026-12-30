@@ -61,7 +61,7 @@ func TestInstallScript(t *testing.T) {
 			t.Errorf("script lacks %q", want)
 		}
 	}
-	umask, write := strings.Index(script, "umask 077"), strings.Index(script, "cat > /etc/wireguard/wg0.conf")
+	umask, write := strings.Index(script, "umask 077"), strings.Index(script, "<<'WGCONF'")
 	if umask < 0 || umask > write {
 		t.Errorf("umask 077 must come before the config is written (umask at %d, write at %d)", umask, write)
 	}
@@ -152,7 +152,7 @@ func TestInstallScriptIsValidBash(t *testing.T) {
 	if err != nil {
 		t.Skip("bash not available")
 	}
-	script := installScript("[Interface]\nPrivateKey = k$x`y`\nAddress = 10.66.0.3", "http://10.66.0.1:8080/api/v1/nodes/n/checkin", strings.Repeat("a", 64))
+	script := installScript("[Interface]\nPrivateKey = k$x`y`\nAddress = 10.66.0.3", "http://10.66.0.1:8080/api/v1/nodes/n/checkin", strings.Repeat("a", 64), "100.64.0.0/10")
 	cmd := exec.Command(bash, "-n")
 	cmd.Stdin = strings.NewReader(script)
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -213,7 +213,7 @@ func TestEnrollmentTokenSurvivesRejectedCheckin(t *testing.T) {
 }
 
 func TestInstallScriptHardening(t *testing.T) {
-	script := installScript("[Interface]", "http://10.66.0.1:8080/api/v1/nodes/n/checkin", strings.Repeat("b", 64))
+	script := installScript("[Interface]", "http://10.66.0.1:8080/api/v1/nodes/n/checkin", strings.Repeat("b", 64), "100.64.0.0/10")
 	for _, want := range []string{
 		"command -v curl",       // curl even when wg is already installed
 		"tr -cd 'A-Za-z0-9._-'", // hostname and arch cannot break the JSON

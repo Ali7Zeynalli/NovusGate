@@ -167,11 +167,12 @@
       "regenerate": "Yenidən yarat",
       "generate": "Quraşdırma skriptini yarat",
       "scriptError": "Quraşdırma skriptini yaratmaq alınmadı",
-      "scriptHint": "Onu yeni serverdə root kimi işə salın. Skript bir dəfə, 15 dəqiqə ərzində işləyir; müddəti bitsə, yenisini yaradın.",
+      "scriptHint": "Onu yeni serverdə fayl kimi saxlayıb root kimi işə salın: <code>sudo bash {{file}}</code>. Skript bir dəfə, 15 dəqiqə ərzində işləyir; müddəti bitsə, yenisini yaradın.",
+      "scriptChecks": "Skript əvvəlcə serverə baxır. Serverdə artıq VPN bağlantısı varsa və ya VPN serverin öz şəbəkəsinin ünvanlarını götürəcəksə, dayanır, səbəbini yazır və heç nəyi dəyişmir.",
       "manualInstall": "Əl ilə quraşdırma (Ubuntu/Debian)",
       "saveConfig": "Konfiqurasiyanı saxlayın",
       "pasteHint": "(Konfiqurasiyanın məzmununu bura yapışdırın)",
-      "startVpn": "VPN-i işə salın"
+      "startVpn": "VPN-i indi və hər yenidən başlamadan sonra işə salın"
     },
     "docker": {
       "intro": "WireGuard klientini Docker ilə asanlıqla işə sala bilərsiniz. <code>/path/to/wg0.conf</code> yolunu öz konfiqurasiya yolunuzla əvəz edin."

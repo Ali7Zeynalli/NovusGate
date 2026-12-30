@@ -159,6 +159,11 @@ Quraşdırma xarab olub, amma məlumatlar qalmalıdırsa. Kodu yenidən quraşd�
 1. Veb paneldə cihazı yaradın, sonra **Qoşul → Linux** bölməsində **Quraşdırma skriptini yarat** düyməsini basın. Skript bir dəfə işləyir və 15 dəqiqədən sonra etibarsız olur.
 2. Center-də qoşulacaq serveri seçin, **Join VPN** düyməsini basın, skripti dəyişmədən yapışdırın və **Run on server** basın.
 
+Skript əvvəlcə serverə baxır və problem görəndə heç nəyi dəyişmir. Səbəbi pəncərədə oxuyun; düymə ilə eyni skriptlə davam edə bilərsiniz:
+
+- **Replace the old connection**: serverdə artıq VPN bağlantısı var. O, bu NovusGate-ə aiddirsə, ikinci bağlantı lazım deyil: başqa şəbəkəyə çatmaq üçün paneldə VPN qaydası əlavə edin. Köhnə konfiqin nüsxəsi `/etc/wireguard` qovluğunda qalır.
+- **Join anyway**: VPN serverin öz şəbəkəsinin ünvanlarını götürər; məsələn, ünvan hovuzu 10.x-dir, server isə Azure, AWS və ya Google Cloud-dadır. Daha yaxşı yol paneldə başqa hovuz seçmək (**Parametrlər → Sistem → VPN ünvan hovuzu**, `100.64.0.0/10`) və yeni skript yaratmaqdır.
+
 Bunu NovusGate serverinin özündə etməyin.
 
 ### 🧱 Firewall engine

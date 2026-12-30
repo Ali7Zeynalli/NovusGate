@@ -102,7 +102,7 @@ An admin sets it per network with **Change**. One device can differ from its net
 |-----|-----|
 | **Config & QR** | scan the QR code in the phone's WireGuard app, or download the `.conf` file |
 | **Windows**, **macOS** | install WireGuard, **Import tunnel(s) from file**, **Activate** |
-| **Linux** | **Generate install script** and run it on the device as root, or install by hand. The script works once, within 15 minutes |
+| **Linux** | **Generate install script** and run it on the device as root, or install by hand. The script works once, within 15 minutes. It looks at the server first and changes nothing when the server already has a VPN connection (`--replace` replaces it and keeps a copy) or when the VPN would take addresses of the server's own network (`--ignore-routes` joins anyway) |
 | **Docker** | a `docker run` command for a WireGuard client container |
 
 A config contains the device's private key. Whoever has the file can connect as that device. Use one config per device.

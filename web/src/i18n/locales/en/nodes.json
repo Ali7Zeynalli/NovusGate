@@ -167,11 +167,12 @@
       "regenerate": "Regenerate",
       "generate": "Generate install script",
       "scriptError": "Failed to generate the install script",
-      "scriptHint": "Run it as root on the new server. It works once, for 15 minutes; generate a new one if it expires.",
+      "scriptHint": "Save it on the new server and run it as root: <code>sudo bash {{file}}</code>. It works once, for 15 minutes; generate a new one if it expires.",
+      "scriptChecks": "The script looks at the server first. If the server already has a VPN connection, or the VPN would take addresses of the server’s own network, it stops, says why and changes nothing.",
       "manualInstall": "Manual Install (Ubuntu/Debian)",
       "saveConfig": "Save Config",
       "pasteHint": "(Paste the config content here)",
-      "startVpn": "Start VPN"
+      "startVpn": "Start the VPN now and after every restart"
     },
     "docker": {
       "intro": "You can run a WireGuard client easily using Docker. Replace <code>/path/to/wg0.conf</code> with your config path."
