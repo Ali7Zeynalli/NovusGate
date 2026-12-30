@@ -34,6 +34,8 @@ Eyni cihazın konfiqi təzələnəndə (eyni açar, ya da eyni ünvan və hub) h
 
 Node checkin-i WireGuard qalxandan sonra VPN üzərindən edir, internetə heç bir port açılmır.
 
+Bütün server yox, bir konteyner qoşulacaqsa: cihazın **Qoşul → Docker** tabı. Buludlardakı serverlərin qoşulması, əlamətlər cədvəli və nəyin yoxlanıldığı: `docs/runbooks/cloud-servers.md`.
+
 ## Master açar (P4c)
 - **`.env`-dəki `MASTER_KEY`** (64 hex simvol) compose ilə control-plane-ə `NOVUSGATE_MASTER_KEY` kimi ötürülür və node private key-lərini şifrələyir.
 - **Center:**

@@ -7,6 +7,18 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-30: əsas məqsəd — buludlardakı serverlər və Docker konteynerləri VPN-də
+- **Niyə:** istifadəçi soruşdu ki, sistemin ilk məqsədi (Hetzner və Azure serverləri bir-birini görsün, birbaşa bir Docker konteynerinə qoşulmaq olsun) qorunubmu. Laboratoriyada real WireGuard və Docker ilə yoxlama beş nöqsan göstərdi, "hamısını düzəlt" qərarı ilə hamısı bağlandı.
+- **Hovuz:** `10.0.0.0/8` buludun öz şəbəkəsini (VNet, VPC) VPN-ə yönləndirirdi, server öz bazasını itirirdi. Yeni quraşdırma `100.64.0.0/10` alır (miqrasiya 035); köhnədə admin özü dəyişir, hovuz kartı bunu izah edir.
+- **Quraşdırma skripti:** mövcud VPN konfiqini soruşmadan əvəz edirdi. İndi əvvəl serverə baxır, 40/41/42 kodu ilə dayanır; davam üçün `--replace`, `--ignore-routes`, Center-də düymə.
+- **Hub-dakı konteynerlər:** VPN qaydasının yeni tərəfi "Bu serverdəki konteynerlər" (miqrasiya 036, `source_type`/`dest_type` = `containers`), hər iki mühərrikdə.
+- **Docker tabı:** heç bir tətbiqin işlətmədiyi `docker run` sətri əvəzinə tətbiqin özünü VPN-ə qoşan fayllar (`web/src/lib/dockerConnect.ts`, `DockerConnect.tsx`).
+- **Hub restartı:** Ubuntu 24.04 sshd-ni ilk qoşulmada başladır, mühərrik SSH portunu tapmayıb bir dəfəlik dayanırdı. Port indi `ssh.socket`-dən də oxunur, başlanğıc təkrar cəhd edilir.
+- **Yol boyu düzəldilən:** əl ilə quraşdırma restartdan sonra VPN-i itirirdi (`systemctl enable --now`); iptables-də konteyner bloklaması Docker restartından sonra işləmirdi; paneldəki iptables izahı səhv idi; Center-də yapışdırılan skript işıqlı rejimdə oxunmurdu.
+- **Fərziyyələr:** Docker tabı Compose 2.17+ istəyir (tabda yazılıb); `linuxserver/wireguard` image-inin versiyası bərkidilməyib; nft-də hub konteynerləri default bağlıdır, iptables-də əvvəlki kimi açıqdır.
+- **Real serverdə ilk addımlar, yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/cloud-servers.md`.
+- **Növbəti (qərar istifadəçidə):** Center-dən bir düymə ilə qoşulma, serverlərə ad (`azure.vpn`), Ansible/Terraform/CI üçün məhdud və ləğv olunan açar.
+
 ### 2026-12-30: serverin xətaları panelin dilində
 - **Kök səbəb:** server ingiliscə danışır; panel yalnız bəzi kodları tərcümə edirdi. Ümumi kodların (`bad_request`, `forbidden`, `conflict` …) arxasında onlarla fərqli cümlə var, adi cavabda gələn səbəblər (`interface_error`, `last_error`) isə heç tərcümə olunmurdu.
 - **Nəticə:** `web/src/api/serverTexts.ts` serverin cümlələrini tanıyır, mətnlər `serverTexts` və `apiErrors` namespace-lərindədir. Axtarış ardıcıllığı: cümlə → kod → serverin öz sözləri. Serverin kodları və cümlələri dəyişməyib.
@@ -261,6 +273,11 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-30 | Docker tabı: bir konteyneri VPN-ə qoşan hazır fayllar (yeni tətbiq, mövcud `docker-compose.yml`, konfiqi yeniləmək) | web `lib/dockerConnect.ts`, `components/{DockerConnect,ServerConfigModal,CopyButton}.tsx`, locales, testlər, bələdçilər | köhnə mətnlə qoşulan konteyneri heç bir tətbiq işlətmirdi |
+| 2026-12-30 | VPN qaydasında "Bu serverdəki konteynerlər", miqrasiya 036; iptables zəncirləri hər sinxronda əvvələ qayıdır | server/internal/{netctl/nft,controlplane/{firewall,store,api/rest}}, web `pages/Firewall`, NovusGate Center uninstall/firewall-engine, sənədlər | nftables-də hub konteynerləri VPN-ə bağlı idi |
+| 2026-12-30 | Quraşdırma skripti əvvəl serverə baxır (40/41/42, `--replace`, `--ignore-routes`), Center Join VPN-də davam düymələri | server `api/rest/enrollment.go` (+test), NovusGate Center/{lib/join.js,server.js,public/index.html}, web Linux tabı, sənədlər | mövcud VPN konfiqi soruşulmadan silinirdi |
+| 2026-12-30 | Yeni quraşdırmanın ünvan hovuzu `100.64.0.0/10`, miqrasiya 035, hovuz kartında bulud xəbərdarlığı | server `store/vpn_settings.go`, `migrations_sql/035`, NovusGate Center/scripts/install.sh, web `VPNPoolCard`, sənədlər | 10.x hovuz buluddakı serverin öz şəbəkəsini kəsirdi |
+| 2026-12-30 | nftables mühərriki hub restartından sonra özü başlayır (SSH portu `ssh.socket`-dən də, təkrar cəhd) | server `netctl/nft/detect.go`, `api/rest/firewall_engine.go`, `f2b/checks.go`, `cmd/control-plane` | Ubuntu 24.04-də sshd ilk qoşulmaya qədər işləmir |
 | 2026-12-30 | Serverin bütün xətaları panelin dilində (en+az), Go kodunu oxuyan qoruyucu test | web `api/{serverTexts,errors,client}.ts`, `i18n/`, `App`, `ServerConfigModal`, `NetworkStatus`, `pages/{Firewall,Nodes,Settings}`, testlər, sənədlər | istifadəçi tapşırığı |
 | 2026-12-30 | Grafana dashboard: başlıqlar və adlar dar ekranda və telefonda kəsilmir | web `public/grafana-novusgate.json`, `tests/monitoring.test.mjs`, sənədlər | istifadəçi tapşırığı |
 | 2026-12-30 | Audit: iki addımlı girişin birinci sorğusu uğursuz giriş kimi görünmür (`code_asked`) | server/internal/controlplane/api/rest/audit_handlers.go (+test), web `lib/auditText.ts`, `AuditPage`, locales, testlər, sənədlər | istifadəçi tapşırığı |
