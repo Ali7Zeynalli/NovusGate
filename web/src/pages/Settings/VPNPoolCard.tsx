@@ -24,6 +24,8 @@ export const VPNPoolCard = () => {
     if (data?.pool) setPool(data.pool)
   }, [data?.pool])
   const changed = !!data && pool.trim() !== data.pool
+  // The pool in use now, or the one just typed.
+  const collidesWithClouds = [data?.pool, pool.trim()].some((p) => p?.startsWith('10.'))
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -67,7 +69,7 @@ export const VPNPoolCard = () => {
         </p>
       )}
       <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">{t('vpnPool.warning')}</p>
-      {data?.pool.startsWith('10.') && (
+      {collidesWithClouds && (
         <div className="mt-3 flex items-start gap-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
           <Cloud className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
