@@ -82,7 +82,7 @@
     },
     "engineHint": {
       "nft": "Networks are kept apart; only rules allow traffic between them.",
-      "iptables": "Everything between networks is open; rules only block. Advanced features need nftables.",
+      "iptables": "Networks are kept apart; only rules allow traffic between them. Containers on this server are open to every VPN device until a rule blocks them. Advanced features need nftables.",
       "starting": "The nftables engine is taking over the current rules.",
       "unknown": "The engine could not be read."
     },
@@ -221,8 +221,25 @@
       "network": "A network",
       "node": "One device",
       "group": "A group",
+      "containers": "Containers on this server",
       "custom": "IP address",
       "any": "Anyone / anywhere"
+    },
+    "containers": {
+      "title": "Docker containers on the server NovusGate runs on",
+      "published": "Devices reach only the ports Docker publishes, for example ports: \"9300:8000\".",
+      "address": "Address for the devices: <code>{{address}}</code>",
+      "vpnOnly": "Docker opens a published port to the internet too. To keep it inside the VPN, publish it on the VPN address: <code>{{example}}</code>",
+      "afterRestart": "Run this once on this server, or after a restart such a container can stay stopped, because Docker may start before the VPN:",
+      "otherServer": "For a container on another server choose that server under “One device”.",
+      "starts": "Containers may start connections to the VPN address of the device, for example a backup to a database.",
+      "seenAs": "The device sees these connections coming from <code>{{hub}}</code>, the VPN address of this server.",
+      "iptables": "This server runs the iptables engine: here containers are open to every VPN device without a rule, so only a block changes something. With nftables they are closed until a rule opens them.",
+      "oneSide": "Containers can be on one side only: traffic between containers does not go through the VPN.",
+      "portHint": "The published port: 9300 in 9300:8000.",
+      "range": "172.17–172.31 is usually Docker's own range. Every device this rule covers would send it into the VPN and lose its own containers. For containers on this server choose “Containers on this server”.",
+      "serverAddress": "VPN address of this server",
+      "portWord": "port"
     },
     "whichNetwork": "Which network?",
     "deviceNetwork": "The device's network",
@@ -264,6 +281,7 @@
       "node": "device «{{name}}»",
       "group": "group «{{name}}»",
       "custom": "{{name}}",
+      "containers": "the containers on this server",
       "anySource": "anyone",
       "anyDest": "anywhere"
     },
@@ -286,7 +304,8 @@
     },
     "missing": {
       "source": "Finish step 1: choose who.",
-      "dest": "Finish step 2: choose to whom."
+      "dest": "Finish step 2: choose to whom.",
+      "what": "Change step 3: ping does not reach a container. Choose “Everything” or a port."
     },
     "more": "More: name, order, note",
     "nameOptional": "Name (optional)"

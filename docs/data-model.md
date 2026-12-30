@@ -112,6 +112,7 @@ Firewall dəyişiklik tarixçəsi. Hər tətbiq olunmuş dəyişiklikdən sonrak
 
 - `firewall_rules.source_group_id` / `dest_group_id` → `node_groups(id)` `ON DELETE RESTRICT`: qayda istifadə etdiyi qrupu silməyə imkan vermir.
 - `source_type`/`dest_type` CHECK-ə `group` əlavə olunub.
+- **036 (2026-12-30):** eyni CHECK-lərə `containers` (bu serverdəki Docker konteynerləri) əlavə olunub; ayrıca sütun yoxdur. Rollback: `migrations_rollback/036_container_rules.down.sql` (belə qaydaları **silir**, köhnə sxem onları saxlaya bilmir).
 - Rollback: `migrations_rollback/013_node_groups.down.sql`.
 
 ## `users.role` (014, P9a)

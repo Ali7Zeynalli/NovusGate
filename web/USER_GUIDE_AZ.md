@@ -142,7 +142,7 @@ Qrup istənilən şəbəkədən cihazları birləşdirir. Onu VPN qaydalarında 
 
 **VPN qaydası** beş sual verir:
 
-1. **Kim?** Əlaqəni başladan: şəbəkə, bir cihaz, qrup, IP ünvanı və ya hər kəs.
+1. **Kim?** Əlaqəni başladan: şəbəkə, bir cihaz, qrup, bu serverdəki konteynerlər, IP ünvanı və ya hər kəs.
 2. **Kimə?**
 3. **Nəyə?** Hər şeyə və ya yalnız müəyyən xidmətlərə (veb, SSH, uzaq masaüstü, fayl paylaşımı, ping və ya öz portunuz).
 4. **İstiqamət:** bir tərəfli (qarşı tərəf yalnız cavab verir) və ya qarşılıqlı.
@@ -151,6 +151,18 @@ Qrup istənilən şəbəkədən cihazları birləşdirir. Onu VPN qaydalarında 
 Forma qaydanı bir sadə cümlə ilə təkrarlayır. Qaydalar dərhal işləyir; cihazlarda heç nə etmək lazım deyil. Qaydaların sırası vacibdir, onu **Ətraflı** bölməsində təyin edirsiniz.
 
 **Kim kimi görür?** iki şəbəkə, cihaz və ya qrup üçün hər iki istiqamətdə cavab verir və qərarı verən qaydanın adını deyir. **Şəbəkə siyasətləri** eyni şeyi bütün şəbəkələr üçün cədvəldə göstərir.
+
+**Bu serverdəki konteynerlər** NovusGate-in işlədiyi serverdəki Docker konteynerləridir. Belə qayda ilə cihazlarınız oradakı tətbiqdən VPN ilə istifadə edir; onlara yeni konfiq lazım deyil:
+
+- Cihazlar yalnız Docker-in açdığı portlara çatır. `ports: "9300:8000"` üçün ünvan serverin VPN ünvanı və 9300 portudur, qaydadakı port da 9300-dür.
+- Docker açdığı portu internetə də açır. Portu yalnız VPN-də saxlamaq üçün onu VPN ünvanında açın (`ports: "100.64.0.1:9300:8000"`) və serverdə bunu bir dəfə icra edin, yoxsa yenidən başlatmadan sonra konteyner sönülü qala bilər, çünki Docker VPN-dən əvvəl qalxa bilər:
+  ```bash
+  echo "net.ipv4.ip_nonlocal_bind = 1" | sudo tee /etc/sysctl.d/90-vpn-ports.conf
+  sudo sysctl --system
+  ```
+- Əlaqəni konteyner başladanda cihaz onu serverin VPN ünvanından gələn kimi görür.
+- nftables ilə bu konteynerlər qayda açmayana qədər bağlıdır. Köhnə iptables mühərriki ilə isə bütün VPN cihazlarına açıqdır və yalnız bloklama nəyisə dəyişir.
+- **Başqa** serverdəki konteyner üçün qaydanı həmin server üçün, **Bir cihaz** kimi yazın.
 
 ### Server qorunması
 

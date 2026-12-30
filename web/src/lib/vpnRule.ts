@@ -12,6 +12,27 @@ export function withProtocol<F extends { protocol?: string; port?: string }>(
 // The rule form (VLAN plan M2) asks, in order: who starts the connection,
 // whom it reaches, what traffic, which direction and the decision.
 
+// reachesContainers: the rule lets somebody start connections to the
+// containers on this server ("containers" as the side that is reached). Docker
+// publishes ports, so ping never gets to one.
+export function reachesContainers(form: {
+  source_type?: string | null
+  dest_type?: string | null
+  bidirectional?: boolean
+}): boolean {
+  return (
+    form.dest_type === 'containers' || (form.source_type === 'containers' && !!form.bidirectional)
+  )
+}
+
+// isDockerRange: the address lies in 172.17.0.0-172.31.255.255, where Docker
+// puts its networks. A rule with such a range is routed into the VPN by every
+// device it covers, which cuts a device off from containers of its own.
+export function isDockerRange(address?: string | null): boolean {
+  const m = /^\s*172\.(\d+)\./.exec(address ?? '')
+  return !!m && +m[1] >= 17 && +m[1] <= 31
+}
+
 interface RuleSides {
   source_type?: string | null
   source_network_id?: string | null
@@ -23,6 +44,8 @@ interface RuleSides {
   dest_node_id?: string | null
   dest_group_id?: string | null
   dest_ip?: string | null
+  protocol?: string
+  bidirectional?: boolean
 }
 
 function sideChosen(
@@ -46,8 +69,9 @@ function sideChosen(
   }
 }
 
-// missingStep returns the first side whose choice is incomplete, or null.
-export function missingStep(form: RuleSides): 'source' | 'dest' | null {
+// missingStep returns the first step to finish: a side whose choice is
+// incomplete, or "what" for ping to containers. null when the rule is ready.
+export function missingStep(form: RuleSides): 'source' | 'dest' | 'what' | null {
   if (
     !sideChosen(
       form.source_type,
@@ -70,6 +94,7 @@ export function missingStep(form: RuleSides): 'source' | 'dest' | null {
   ) {
     return 'dest'
   }
+  if (form.protocol === 'icmp' && reachesContainers(form)) return 'what'
   return null
 }
 

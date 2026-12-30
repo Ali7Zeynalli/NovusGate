@@ -151,7 +151,7 @@ export type CreateServerRequest = S['CreateServerRequest']
 export type CreateServerResponse = S['CreateServerResponse']
 
 // VPN Firewall types
-export type VPNEndpointType = 'any' | 'network' | 'node' | 'group' | 'custom'
+export type VPNEndpointType = 'any' | 'network' | 'node' | 'group' | 'custom' | 'containers'
 export type VPNFirewallAction = 'accept' | 'drop' | 'reject'
 export type VPNFirewallProtocol = 'tcp' | 'udp' | 'icmp' | 'all'
 

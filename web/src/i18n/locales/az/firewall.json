@@ -82,7 +82,7 @@
     },
     "engineHint": {
       "nft": "Şəbəkələr bir-birindən ayrıdır; aralarında trafikə yalnız qaydalar icazə verir.",
-      "iptables": "Şəbəkələr arasında hər şey açıqdır, qaydalar yalnız bloklayır. Təkmil imkanlar nftables tələb edir.",
+      "iptables": "Şəbəkələr bir-birindən ayrıdır; aralarında trafikə yalnız qaydalar icazə verir. Bu serverdəki konteynerlər isə qayda bloklamayana qədər bütün VPN cihazlarına açıqdır. Təkmil imkanlar nftables tələb edir.",
       "starting": "nftables mühərriki mövcud qaydaları götürür.",
       "unknown": "Mühərriki oxumaq mümkün olmadı."
     },
@@ -221,8 +221,25 @@
       "network": "Şəbəkə",
       "node": "Bir cihaz",
       "group": "Qrup",
+      "containers": "Bu serverdəki konteynerlər",
       "custom": "IP ünvanı",
       "any": "Hər kəs / hər yer"
+    },
+    "containers": {
+      "title": "NovusGate-in işlədiyi serverdəki Docker konteynerləri",
+      "published": "Cihazlar yalnız Docker-in açdığı portlara çatır, məsələn ports: \"9300:8000\".",
+      "address": "Cihazlar üçün ünvan: <code>{{address}}</code>",
+      "vpnOnly": "Docker açdığı portu internetə də açır. Portu yalnız VPN-də saxlamaq üçün onu VPN ünvanında açın: <code>{{example}}</code>",
+      "afterRestart": "Bu serverdə bir dəfə icra edin, yoxsa yenidən başlatmadan sonra belə konteyner sönülü qala bilər, çünki Docker VPN-dən əvvəl qalxa bilər:",
+      "otherServer": "Başqa serverdəki konteyner üçün həmin serveri “Bir cihaz” altında seçin.",
+      "starts": "Konteynerlər cihazın VPN ünvanına əlaqə başlada bilər, məsələn verilənlər bazasının ehtiyat surəti üçün.",
+      "seenAs": "Cihaz bu əlaqələri <code>{{hub}}</code> ünvanından, yəni bu serverin VPN ünvanından gələn kimi görür.",
+      "iptables": "Bu server iptables mühərriki ilə işləyir: burada konteynerlər qaydasız da bütün VPN cihazlarına açıqdır, ona görə yalnız bloklama nəyisə dəyişir. nftables ilə isə qayda açmayana qədər bağlıdırlar.",
+      "oneSide": "Konteynerlər yalnız bir tərəfdə ola bilər: konteynerlər arasındakı trafik VPN-dən keçmir.",
+      "portHint": "Docker-in açdığı port: 9300:8000 yazılışında 9300.",
+      "range": "172.17–172.31 adətən Docker-in öz aralığıdır. Bu qaydanın əhatə etdiyi hər cihaz onu VPN-ə göndərər və öz konteynerlərini itirər. Bu serverdəki konteynerlər üçün “Bu serverdəki konteynerlər” seçin.",
+      "serverAddress": "bu serverin VPN ünvanı",
+      "portWord": "port"
     },
     "whichNetwork": "Hansı şəbəkə?",
     "deviceNetwork": "Cihazın şəbəkəsi",
@@ -264,6 +281,7 @@
       "node": "«{{name}}» cihazı",
       "group": "«{{name}}» qrupu",
       "custom": "{{name}}",
+      "containers": "bu serverdəki konteynerlər",
       "anySource": "hər kəs",
       "anyDest": "hər yer"
     },
@@ -286,7 +304,8 @@
     },
     "missing": {
       "source": "1-ci addımı tamamlayın: kimi seçin.",
-      "dest": "2-ci addımı tamamlayın: kimə olduğunu seçin."
+      "dest": "2-ci addımı tamamlayın: kimə olduğunu seçin.",
+      "what": "3-cü addımı dəyişin: ping konteynerə çatmır. “Hər şey” və ya port seçin."
     },
     "more": "Ətraflı: ad, sıra, qeyd",
     "nameOptional": "Ad (istəyə bağlı)"

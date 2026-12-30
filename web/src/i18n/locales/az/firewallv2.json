@@ -126,6 +126,7 @@
       "dockerPostgres": "Docker verilənlər bazasını bütün ünvanlarda dərc edir; digər interfeyslər ona çata bilmir.",
       "vpnPolicy": "VPN müştərilərinin trafiki VPN qaydalarından və şəbəkə siyasətlərindən keçir.",
       "forwardsToNodes": "VPN cihazlarına port yönləndirmələri.",
+      "containerPolicy": "Bu serverdəki konteynerlərin VPN-ə başladığı əlaqələr konteyner qaydalarından keçir.",
       "vpnInboundDrop": "VPN şəbəkələrinə gedən digər trafik atılır.",
       "sameNetwork": "Eyni şəbəkənin üzvləri bir-birinə çata bilir.",
       "egressAccept": "Tam tunel cihazları server üzərindən internetə çıxa bilər.",

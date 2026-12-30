@@ -66,6 +66,8 @@
     "any": "istənilən",
     "network": "şəbəkə",
     "node": "cihaz",
+    "group": "qrup",
+    "containers": "bu serverdəki konteynerlər",
     "custom": "xüsusi"
   },
   "admin": {

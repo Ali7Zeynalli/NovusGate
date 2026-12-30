@@ -174,7 +174,7 @@ NovusGate serverin firewall-unu nftables ilə idarə edir. Bu standart olmamış
 2. **Switch… → Check only** serverə baxır və heç nə dəyişmir. Server keçə bilmirsə, bütün səbəbləri bir dəfəyə sadalayır (nftables köhnədir, iptables legacy backend-dədir, control plane işləmir, SSH portu yeni qaydalarda yoxdur ...).
 3. **Switch to nftables** eyni yoxlamaları edir, sonra keçir. Təhlükəsizlik toru: server nəyisə dəyişməzdən əvvəl taymer qurur, Center isə sonra SSH ilə yenidən daxil olmalıdır. Keçidi yalnız həmin yeni giriş saxlayır. Yeni firewall SSH-i kəsibsə və ya Center bağlanıbsa, server 5 dəqiqə ərzində özü iptables-ə qayıdır.
 
-Keçid zamanı VPN bağlantıları qalır; control plane bir dəfə yenidən başlayır. Serverdə başqa Docker konteynerləri varsa, yoxlama xəbərdarlıq edir: nftables ilə öz Docker şəbəkələrindəki konteynerlər VPN cihazlarına çata bilmir.
+Keçid zamanı VPN bağlantıları qalır; control plane bir dəfə yenidən başlayır. Serverdə başqa Docker konteynerləri varsa, yoxlama xəbərdarlıq edir: nftables ilə VPN cihazları və bu konteynerlər bir-birinə yalnız paneldəki qayda icazə verəndə çatır (Firewall → Şəbəkələr arası → **VPN qaydası** → **Bu serverdəki konteynerlər**).
 
 iptables-ə geri qayıdış Center-də yoxdur; serverdə edilir və Docker-i yenidən başladır (`docs/runbooks/p3b2-firewall-cutover.md`).
 

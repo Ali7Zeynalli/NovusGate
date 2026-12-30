@@ -35,6 +35,8 @@
   "ruleSource": "VPN rule “{{name}}” is left out because of its source. {{why}}",
   "ruleDestination": "VPN rule “{{name}}” is left out because of its destination. {{why}}",
   "ruleSkipped": "VPN rule “{{name}}” is left out. {{why}}",
+  "containersBothSides": "The containers on this server can be on one side of a rule only: traffic between containers does not go through the VPN.",
+  "containersPing": "Ping does not reach a container. Choose “Everything” or a port that Docker publishes.",
   "ipRuleSkipped": "An IP rule is left out. {{why}}",
   "serviceSkipped": "An open port is left out. {{why}}",
   "forwardSkipped": "A port forward is left out. {{why}}",

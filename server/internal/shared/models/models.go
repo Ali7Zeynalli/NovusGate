@@ -153,13 +153,13 @@ type VPNFirewallRule struct {
 	Description string `json:"description,omitempty"`
 
 	// Source configuration
-	SourceType      string  `json:"source_type"` // any, network, node, custom
+	SourceType      string  `json:"source_type"` // any, network, node, custom, group, containers
 	SourceNetworkID *string `json:"source_network_id,omitempty"`
 	SourceNodeID    *string `json:"source_node_id,omitempty"`
 	SourceIP        string  `json:"source_ip,omitempty"`
 
 	// Destination configuration
-	DestType      string  `json:"dest_type"` // any, network, node, custom
+	DestType      string  `json:"dest_type"` // any, network, node, custom, group, containers
 	DestNetworkID *string `json:"dest_network_id,omitempty"`
 	DestNodeID    *string `json:"dest_node_id,omitempty"`
 	DestIP        string  `json:"dest_ip,omitempty"`

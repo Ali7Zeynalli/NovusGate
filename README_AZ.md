@@ -300,7 +300,7 @@ Yeni quraşdırmalar **nftables** mühərrikini işlədir. **Limit profilləri, 
 2. Center → **Firewall engine → Switch…** → **Check only** serverin keçə bilib-bilməyəcəyini deyir; heç nə dəyişmir.
 3. **Switch to nftables**. Server taymer qurur, keçir və Center SSH ilə yenidən daxil olur. Keçidi yalnız həmin yeni giriş saxlayır; o olmasa server 5 dəqiqə ərzində özü iptables-ə qayıdır.
 
-Başqa Docker konteynerləri olan serverdə: nftables ilə öz Docker şəbəkələrindəki konteynerlər VPN cihazlarına çata bilmir. Yoxlama onların adını çəkir.
+Başqa Docker konteynerləri olan serverdə: nftables ilə VPN cihazları və bu konteynerlər bir-birinə yalnız qayda icazə verəndə çatır (panel → Firewall → Şəbəkələr arası → **VPN qaydası** → **Bu serverdəki konteynerlər**). Yoxlama onların adını çəkir.
 
 iptables-ə geri qayıdış serverdə edilir və Docker-i yenidən başladır: [`docs/runbooks/p3b2-firewall-cutover.md`](./docs/runbooks/p3b2-firewall-cutover.md), "Geri qayıdış".
 

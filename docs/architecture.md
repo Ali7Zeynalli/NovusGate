@@ -7,7 +7,7 @@
   - `CheckProtection` SSH lockout-a qarşı qoruyur (fail closed);
   - `Executor` nft CLI üzərindən `Check`, `Apply` və `Snapshot` edir;
   - `SafeApplier` snapshot + `systemd-run` host timer + prosesdaxili timer ilə "60 saniyəyə təsdiqlə, yoxsa geri qayıt" mexanizmini qurur.
-- `server/internal/controlplane/firewall` — DB-dəki şəbəkələri və VPN qaydalarını mühərrik modelinə çevirir və host faktlarını (`sshd -T`, `ip route get`) aşkarlayır.
+- `server/internal/controlplane/firewall` — DB-dəki şəbəkələri və VPN qaydalarını mühərrik modelinə çevirir və host faktlarını (`sshd -T`, `ss`, `ssh.socket`, `ip route get`) aşkarlayır.
 - `novusgate-server firewall preview [--check]` — DB-dən ruleset-i göstərir. Hostu **dəyişmir**: `--check` yalnız `nft -c` edir.
 - Hazırda heç bir HTTP endpoint və ya startup kodu nft tətbiq etmir. Tətbiq P3b-də `FIREWALL_ENGINE` bayrağı ilə gələcək.
 - Semantika: nftables-də `accept` yekun deyil, `drop` yekundur. Siyasət drop ilə tətbiq olunur, Docker-in və fail2ban-ın cədvəllərinə toxunulmur.
@@ -145,7 +145,8 @@
 
 ## Network Policies matrisi və System Rules (P3c, 2026-10-15)
 - **Matris** backend-də hesablanır (`firewall.PolicyMatrix`, `GET /api/v1/firewall/policy-matrix`). Qaydaların ünvanları kompilyatordakı kimi həll olunur (node `/32`, custom prefiks) və hər şəbəkənin CIDR-i ilə müqayisə edilir. Mənbə VPN qaydalarıdır, API-nin verdiyi sıra ilə (`priority`, sonra `created_at`), ilk uyğun gələn qayda qalib gəlir — kompilyatordakı `vpn_policy` ilə eyni.
-  - Default: nft-də eyni şəbəkə daxilində allow, şəbəkələr arasında deny; iptables və shadow rejimində allow (`NOVUSGATE-VPN` zəncirindən sonra wg ACCEPT-ləri gəlir).
+  - Default bütün rejimlərdə eynidir: şəbəkə daxilində allow, şəbəkələr arasında deny (iptables-də `NOVUSGATE-VPN` zəncirinin sonundakı təcrid sətirləri, `docs/api.md` → "VLAN tipli icazə, M1").
+  - Konteynerlər haqqındakı qaydalar (`containers`) matrisə və "Kim kimi görür?"ə daxil deyil.
   - Port, protokol, node və ya custom ünvanla məhdudlaşan qayda nəticədən fərqlənirsə, xana `partial` olur.
 - **System Rules** (`web/src/lib/systemRules.ts`) `/firewall/v2/preview` skriptini parse edir. `svc:`/`ip:`/`rule:`/`fwd:` comment-li sətirlər istifadəçinin qaydalarıdır və göstərilmir. İzahlar regex cədvəlindədir. Tanınmayan qayda izahsız göstərilir, siyahıdan çıxarılmır. Bu view iptables rejimində (engine yoxdur) mövcud deyil.
 

@@ -96,7 +96,7 @@ func newContractServer(t *testing.T) (*Server, *store.Store, *hostStub) {
 		db.Close()
 	})
 
-	stub := &hostStub{out: map[string]string{}}
+	stub := &hostStub{out: map[string]string{"iptables -S FORWARD": "-P FORWARD DROP\n"}}
 	origHost, origCmd, origKeys, origSSH, origLog := execHostCommand, execCommand, generateKeys, legacySSHPorts, openFail2BanLog
 	execHostCommand, execCommand = stub.run, stub.run
 	openFail2BanLog = func() (io.ReadCloser, error) { return nil, os.ErrNotExist }

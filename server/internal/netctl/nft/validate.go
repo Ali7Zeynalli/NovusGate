@@ -124,10 +124,20 @@ func Validate(rs Ruleset) error {
 		if !idRe.MatchString(r.ID) {
 			return fmt.Errorf("invalid VPN rule id %q", r.ID)
 		}
+		if r.SrcContainers && r.DstContainers {
+			return fmt.Errorf("VPN rule %s: containers can be on one side only", r.ID)
+		}
+		if r.DstContainers && r.Proto == ICMP {
+			return fmt.Errorf("VPN rule %s: containers are reached on published tcp and udp ports, not with icmp", r.ID)
+		}
 		for _, end := range []struct {
-			set    string
-			prefix netip.Prefix
-		}{{r.SrcSet, r.Src}, {r.DstSet, r.Dst}} {
+			containers bool
+			set        string
+			prefix     netip.Prefix
+		}{{r.SrcContainers, r.SrcSet, r.Src}, {r.DstContainers, r.DstSet, r.Dst}} {
+			if end.containers {
+				continue
+			}
 			if end.set != "" {
 				if !groups[end.set] {
 					return fmt.Errorf("VPN rule %s: unknown group set %q", r.ID, end.set)

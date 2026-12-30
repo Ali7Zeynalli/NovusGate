@@ -16,7 +16,7 @@
       "effect": "Yalnız saxlanır və göstərilir; trafikə təsiri yoxdur."
     },
     "endpointType": {
-      "what": "Mənbənin (trafikin gəldiyi yer) və ya təyinatın (getdiyi yer) nə olduğu: istənilən ünvan, bütöv VPN şəbəkəsi, bir cihaz (cihaz), cihaz qrupu və ya öz IPv4 ünvanınız/aralığınız.",
+      "what": "Mənbənin (trafikin gəldiyi yer) və ya təyinatın (getdiyi yer) nə olduğu: istənilən ünvan, bütöv VPN şəbəkəsi, bir cihaz, cihaz qrupu, bu serverdəki Docker konteynerləri və ya öz IPv4 ünvanınız/aralığınız.",
       "who": "Qayda yazan hər kəs: qaydanın kimin trafikinə aid olduğunu bununla bildirirsiniz.",
       "effect": "\"İstənilən\" bütün ünvanlara uyğun gəlir. Növü dəyişəndə bu tərəf üçün əvvəl seçilmiş şəbəkə, cihaz, qrup və ya IP silinir."
     },
@@ -40,6 +40,11 @@
       "who": "Girişi tək cihazlar əvəzinə rol və ya komanda üzrə idarə edən operatorlar.",
       "effect": "Qrup növü üçün məcburidir; mövcud olmayan qrupu server rədd edir. Üzv əlavə etmək və ya çıxarmaq qaydanın kimi əhatə etdiyini dəyişir; boş qrup heç nəyə uyğun gəlmir."
     },
+    "containers": {
+      "what": "NovusGate-in özünün işlədiyi serverdəki Docker konteynerləri, qaydanın bir tərəfi kimi. O biri tərəf şəbəkə, cihaz, qrup və ya ünvandır.",
+      "who": "NovusGate ilə yanaşı Docker-də tətbiq, verilənlər bazası və ya izləmə aləti saxlayan və ona VPN ilə qoşulmaq istəyən komandalar.",
+      "effect": "Cihazlar yalnız Docker-in açdığı portlara çatır, konteynerin başqa heç nəyinə; ping keçmir. Heç bir cihaza yeni konfiq lazım deyil. 5432 portu yalnız admin şəbəkəsinə açıq qalır, network_mode: host ilə işləyən konteyner isə hər proqram kimi “Server qorunması” bölməsində açılır."
+    },
     "customIp": {
       "what": "Öz ünvanınız və ya aralığınız: bir IPv4 ünvanı (məs., 10.10.0.5) və ya IPv4 CIDR (məs., 10.10.0.0/24).",
       "who": "Bütöv şəbəkə, cihaz və ya qrup olmayan aralığa ehtiyacı olan operatorlar, məsələn şlüz cihazının arxasındakı LAN.",
@@ -51,7 +56,7 @@
       "effect": "\"Hamısı\" bütün protokollara uyğun gəlir. Port yalnız TCP və ya UDP ilə verilə bilər; \"Hamısı\" və ICMP seçiləndə port sahəsi bağlıdır."
     },
     "port": {
-      "what": "TCP və ya UDP üçün təyinat portu və ya portları: bir port (80), siyahı (80,443) və ya aralıq (8000-9000 və ya 8000:9000), hər biri 1–65535.",
+      "what": "TCP və ya UDP üçün təyinat portu və ya portları: bir port (80), siyahı (80,443) və ya aralıq (8000-9000 və ya 8000:9000), hər biri 1–65535. Konteynerlər üçün bu, Docker-in açdığı portdur: 9300:8000 yazılışında 9300.",
       "who": "Yalnız bir servisi açan və ya bağlayan operatorlar, məsələn SSH (22) və ya veb tətbiq.",
       "effect": "Boş olanda bütün portlar deməkdir. Yanlış portları və TCP/UDP-dən başqa protokolla verilən portu server rədd edir."
     },
@@ -66,12 +71,12 @@
       "effect": "Deaktiv qayda saxlanılır, amma tətbiq olunmur; trafik onda digər qaydalarla həll olunur."
     },
     "who": {
-      "what": "Əlaqəni başladan tərəf: bütöv şəbəkə, bir cihaz, cihaz qrupu, IP ünvanı və ya hər kəs.",
+      "what": "Əlaqəni başladan tərəf: bütöv şəbəkə, bir cihaz, cihaz qrupu, bu serverdəki konteynerlər, IP ünvanı və ya hər kəs.",
       "who": "Qayda yazan hər kəs.",
       "effect": "Qaydanın icazə verdiyi əlaqəni yalnız bu cihazlar aça bilər. Növü dəyişəndə əvvəlki seçim silinir."
     },
     "toWhom": {
-      "what": "Əlaqənin getdiyi yer: şəbəkə, bir cihaz, qrup, IP ünvanı və ya hər yer.",
+      "what": "Əlaqənin getdiyi yer: şəbəkə, bir cihaz, qrup, bu serverdəki konteynerlər, IP ünvanı və ya hər yer.",
       "who": "Qayda yazan hər kəs.",
       "effect": "1-ci addımla birlikdə qaydanın hansı cütə aid olduğunu bildirir. Növü dəyişəndə əvvəlki seçim silinir."
     },

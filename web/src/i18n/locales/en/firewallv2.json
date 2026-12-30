@@ -126,6 +126,7 @@
       "dockerPostgres": "Docker publishes the database on all addresses; other interfaces cannot reach it.",
       "vpnPolicy": "Traffic from VPN clients goes through the VPN rules and network policies.",
       "forwardsToNodes": "Port forwards to VPN devices.",
+      "containerPolicy": "Connections that containers on this server start toward the VPN go through the rules about containers.",
       "vpnInboundDrop": "Other traffic into the VPN networks is dropped.",
       "sameNetwork": "Devices of the same network can reach each other.",
       "egressAccept": "Full-tunnel devices may reach the internet through the server.",

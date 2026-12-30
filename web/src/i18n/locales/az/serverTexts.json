@@ -35,6 +35,8 @@
   "ruleSource": "“{{name}}” VPN qaydası mənbəyinə görə nəzərə alınmır. {{why}}",
   "ruleDestination": "“{{name}}” VPN qaydası təyinatına görə nəzərə alınmır. {{why}}",
   "ruleSkipped": "“{{name}}” VPN qaydası nəzərə alınmır. {{why}}",
+  "containersBothSides": "Bu serverdəki konteynerlər qaydanın yalnız bir tərəfində ola bilər: konteynerlər arasındakı trafik VPN-dən keçmir.",
+  "containersPing": "Ping konteynerə çatmır. “Hər şey” və ya Docker-in açdığı portu seçin.",
   "ipRuleSkipped": "Bir IP qaydası nəzərə alınmır. {{why}}",
   "serviceSkipped": "Bir açıq port nəzərə alınmır. {{why}}",
   "forwardSkipped": "Bir port yönləndirmə nəzərə alınmır. {{why}}",

@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { autoRuleName, missingStep, presetOf, ruleSummary, withPreset } from '../src/lib/vpnRule.ts'
+import {
+  autoRuleName,
+  isDockerRange,
+  missingStep,
+  presetOf,
+  reachesContainers,
+  ruleSummary,
+  withPreset,
+} from '../src/lib/vpnRule.ts'
 
 // VLAN plan M2: the rule form asks Who → To whom → What → Direction →
 // Decision and says the result in one plain sentence.
@@ -15,6 +23,23 @@ test('missingStep names the first side that still needs a choice', () => {
   assert.equal(missingStep({ ...base, source_type: 'custom', source_ip: '10.0.0.0/24' }), null)
   // A device is picked after its network; the network alone is not enough.
   assert.equal(missingStep({ ...base, source_type: 'node', source_network_id: 'n1' }), 'source')
+})
+
+test('containers on this server need no further choice, but ping does not reach them', () => {
+  const to = { ...base, dest_type: 'containers' }
+  const from = { ...base, source_type: 'containers' }
+  assert.equal(missingStep(to), null)
+  assert.equal(missingStep(from), null)
+  assert.equal(missingStep({ ...to, protocol: 'icmp' }), 'what')
+  assert.equal(missingStep({ ...from, protocol: 'icmp' }), null) // a container may ping a device
+  assert.equal(missingStep({ ...from, protocol: 'icmp', bidirectional: true }), 'what')
+  assert.equal(missingStep({ ...to, source_type: 'network', protocol: 'icmp' }), 'source') // in order
+  assert.deepEqual([to, from, { ...from, bidirectional: true }, base].map(reachesContainers), [true, false, true, false])
+})
+
+test('an address of a Docker network is recognised', () => {
+  assert.deepEqual(['172.17.0.0/16', ' 172.31.5.4', '172.20.0.2'].map(isDockerRange), [true, true, true])
+  assert.deepEqual(['172.16.0.0/16', '172.32.0.1', '10.172.17.1', '', undefined].map(isDockerRange), [false, false, false, false, false])
 })
 
 test('autoRuleName shows the direction', () => {

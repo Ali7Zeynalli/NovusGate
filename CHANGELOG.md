@@ -36,6 +36,7 @@ Changes since 0.7.0, made in October 2026.
 - Every page and every tab has a **?** that opens a short explanation in four parts: what it is for, what it does, its rules and how to use it (English and Azerbaijani).
 - Two-step login for panel users: a code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy ...) after the password, ten one-time recovery codes, an admin reset for a lost phone, and a setting that requires it of every user.
 - **VPN rules in five questions**, one-way or both ways, with the result in one plain sentence.
+- **VPN rules for the Docker containers on the NovusGate server**: "Containers on this server" as one side of a rule opens the ports Docker publishes to the networks, devices or groups you choose, or lets the containers start connections to them. No device needs a new config. With nftables such containers were closed to the VPN, and the only way around it (Docker's own address range in a rule) cut off the containers of every other server that runs Docker.
 - **"Who can reach whom?"** for two networks, devices or groups, with the rule that decides.
 - **Custom roles**: hidden, view or change for each section; for every network, chosen networks, or only the networks a user creates, up to a limit.
 - **VPN address pool** (`100.64.0.0/10` in new installations, which clouds and offices rarely use for themselves; `10.0.0.0/8` where networks already exist): networks get the next free `/24`, and a new network or rule needs no new device config.
@@ -58,6 +59,7 @@ Changes since 0.7.0, made in October 2026.
 ### Fixed
 - Fail2Ban stopped banning after the firewall engine changed: a plain reload left the SSH jail without a ban action. The firewall setup and Uninstall now restart the jails, and the panel's Protection check reports a jail without a ban action.
 - After a restart of an Ubuntu 24.04 server the nftables engine did not start until somebody had logged in over SSH: the rules loaded at boot went on working, but a network or a rule made later never reached the firewall until the control plane was restarted. The SSH port is now also read from systemd, which listens for sshd there, and a start that fails is tried again until it works.
+- In iptables mode a VPN rule that blocks a Docker container kept working only until Docker restarted, because Docker then puts its own rules first. NovusGate now puts its rules back to the top. The firewall page also no longer says that networks are open to each other with this engine: they are separate until a rule allows it.
 - The hand-over to nftables did not finish on Debian 12 servers without Docker's `DOCKER-USER` chain (iptables 1.8.9 reports a missing chain as "incompatible").
 - Passwords of panel users must be at least 8 characters (at most 72 bytes); before, any password such as `123` was accepted.
 - A network, device or user name that is already taken, empty or too long gets a clear message instead of a server error, and a database message is no longer shown.

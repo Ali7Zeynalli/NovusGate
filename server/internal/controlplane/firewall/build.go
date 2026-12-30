@@ -44,6 +44,31 @@ func NetworksFromModels(networks []*models.Network) ([]nft.VPNNetwork, []error) 
 	return out, errs
 }
 
+// ContainersEnd is the source_type and dest_type of a rule side that stands
+// for the Docker containers on this server.
+const ContainersEnd = "containers"
+
+// ruleEnd is one side of a rule: a group's set, a prefix or the containers.
+type ruleEnd struct {
+	set        string
+	prefix     netip.Prefix
+	containers bool
+}
+
+// CheckContainerEnds refuses what a rule about containers cannot mean: both
+// sides containers (their traffic does not cross the VPN), and ping towards
+// a container, which is reached only on the ports Docker publishes.
+func CheckContainerEnds(source, dest, protocol string, mutual bool) error {
+	from, to := source == ContainersEnd, dest == ContainersEnd
+	if from && to {
+		return fmt.Errorf("containers can be on one side of a rule only")
+	}
+	if protocol == string(nft.ICMP) && (to || from && mutual) {
+		return fmt.Errorf("containers are reached on their published TCP and UDP ports, not with ping")
+	}
+	return nil
+}
+
 // VPNRulesFromModels converts stored VPN rules in their stored order.
 // Disabled rules are skipped; a rule that cannot be converted is reported
 // and skipped so one bad rule never blocks the rest.
@@ -69,11 +94,15 @@ func vpnRulesWithGroups(rules []*models.VPNFirewallRule, networks map[string]*mo
 		setName[id] = setName2("grp", byID[id].SetNo, i)
 	}
 	used := map[string]nft.Group{}
-	// end resolves one side of a rule to a set name or a prefix.
-	end := func(kind string, groupID, networkID, nodeID *string, custom string) (string, netip.Prefix, error) {
+	// end resolves one side of a rule to a set name, a prefix or the
+	// containers on this server.
+	end := func(kind string, groupID, networkID, nodeID *string, custom string) (ruleEnd, error) {
+		if kind == ContainersEnd {
+			return ruleEnd{containers: true}, nil
+		}
 		if kind == "group" {
 			if groupID == nil || byID[*groupID] == nil {
-				return "", netip.Prefix{}, fmt.Errorf("group not found")
+				return ruleEnd{}, fmt.Errorf("group not found")
 			}
 			name := setName[*groupID]
 			if _, ok := used[name]; !ok {
@@ -85,14 +114,14 @@ func vpnRulesWithGroups(rules []*models.VPNFirewallRule, networks map[string]*mo
 				}
 				used[name] = g
 			}
-			return name, netip.Prefix{}, nil
+			return ruleEnd{set: name}, nil
 		}
 		p, err := endpoint(kind, networkID, nodeID, custom, networks, nodes)
 		if err != nil {
-			return "", p, err
+			return ruleEnd{}, err
 		}
 		p, err = ipv4Prefix(p)
-		return "", p, err
+		return ruleEnd{prefix: p}, err
 	}
 	var out []nft.VPNRule
 	var errs []error
@@ -100,12 +129,16 @@ func vpnRulesWithGroups(rules []*models.VPNFirewallRule, networks map[string]*mo
 		if !r.Enabled {
 			continue
 		}
-		srcSet, src, err := end(r.SourceType, r.SourceGroupID, r.SourceNetworkID, r.SourceNodeID, r.SourceIP)
+		if err := CheckContainerEnds(r.SourceType, r.DestType, r.Protocol, r.Bidirectional); err != nil {
+			errs = append(errs, fmt.Errorf("rule %s: %v", r.Name, err))
+			continue
+		}
+		src, err := end(r.SourceType, r.SourceGroupID, r.SourceNetworkID, r.SourceNodeID, r.SourceIP)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("rule %s source: %v", r.Name, err))
 			continue
 		}
-		dstSet, dst, err := end(r.DestType, r.DestGroupID, r.DestNetworkID, r.DestNodeID, r.DestIP)
+		dst, err := end(r.DestType, r.DestGroupID, r.DestNetworkID, r.DestNodeID, r.DestIP)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("rule %s destination: %v", r.Name, err))
 			continue
@@ -121,9 +154,13 @@ func vpnRulesWithGroups(rules []*models.VPNFirewallRule, networks map[string]*mo
 				continue
 			}
 		}
-		out = append(out, nft.VPNRule{ID: r.ID, Src: src, Dst: dst, SrcSet: srcSet, DstSet: dstSet, Proto: proto, Ports: ports, Action: r.Action})
+		rule := func(from, to ruleEnd) nft.VPNRule {
+			return nft.VPNRule{ID: r.ID, Src: from.prefix, Dst: to.prefix, SrcSet: from.set, DstSet: to.set,
+				SrcContainers: from.containers, DstContainers: to.containers, Proto: proto, Ports: ports, Action: r.Action}
+		}
+		out = append(out, rule(src, dst))
 		if r.Bidirectional { // mutual: the other end may start connections too
-			out = append(out, nft.VPNRule{ID: r.ID, Src: dst, Dst: src, SrcSet: dstSet, DstSet: srcSet, Proto: proto, Ports: ports, Action: r.Action})
+			out = append(out, rule(dst, src))
 		}
 	}
 	sets := make([]nft.Group, 0, len(used))

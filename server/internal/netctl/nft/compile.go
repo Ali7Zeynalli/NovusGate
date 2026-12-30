@@ -215,14 +215,29 @@ func writeForward(b *builder, rs Ruleset) {
 	b.line(2, `meta l4proto tcp ct original proto-dst 5432 ct status dnat counter drop comment "docker-published postgres"`)
 	b.line(2, fmt.Sprintf(`iifname %q jump vpn_policy`, VPNInterfacePattern))
 	b.line(2, fmt.Sprintf(`oifname %q ct status dnat accept`, VPNInterfacePattern))
+	// Containers on this server reach VPN devices only where a rule says so.
+	if hasContainerSources(rs) {
+		b.line(2, fmt.Sprintf(`iifname != %q meta iifkind "bridge" oifname %q jump container_policy`, rs.EgressInterface, VPNInterfacePattern))
+	}
 	b.line(2, fmt.Sprintf(`oifname %q counter drop`, VPNInterfacePattern))
 	b.line(1, "}")
+}
+
+func hasContainerSources(rs Ruleset) bool {
+	for _, r := range rs.VPNRules {
+		if r.SrcContainers {
+			return true
+		}
+	}
+	return false
 }
 
 func writeVPNPolicy(b *builder, rs Ruleset) {
 	b.line(1, "chain vpn_policy {")
 	for _, r := range rs.VPNRules {
-		b.line(2, vpnRuleLine(r))
+		if !r.SrcContainers {
+			b.line(2, vpnRuleLine(r, rs.EgressInterface))
+		}
 	}
 	// Peers of the same network have always been able to talk to each other.
 	for _, n := range sortedNetworks(rs.Networks) {
@@ -231,17 +246,36 @@ func writeVPNPolicy(b *builder, rs Ruleset) {
 	b.line(2, fmt.Sprintf(`oifname %q ip saddr @egress_v4 accept`, rs.EgressInterface))
 	b.line(2, `counter drop comment "vpn default drop"`)
 	b.line(1, "}")
+	if !hasContainerSources(rs) {
+		return
+	}
+	// No default here: what no rule names returns to the drop in forward.
+	b.line(1, "chain container_policy {")
+	for _, r := range rs.VPNRules {
+		if r.SrcContainers {
+			b.line(2, vpnRuleLine(r, rs.EgressInterface))
+		}
+	}
+	b.line(1, "}")
 }
 
-func vpnRuleLine(r VPNRule) string {
+// vpnRuleLine renders one rule. The chain it stands in already says that the
+// packet comes from the VPN, or from a container (SrcContainers).
+func vpnRuleLine(r VPNRule, egress string) string {
 	var parts []string
 	switch {
+	case r.SrcContainers:
 	case r.SrcSet != "":
 		parts = append(parts, "ip saddr @"+r.SrcSet)
 	case r.Src.Bits() != 0:
 		parts = append(parts, "ip saddr "+r.Src.Masked().String())
 	}
 	switch {
+	case r.DstContainers:
+		// Docker has rewritten the destination of a published port, and the
+		// packet leaves through a bridge. A server whose internet interface is
+		// a bridge itself has other machines behind that one, not containers.
+		parts = append(parts, fmt.Sprintf(`oifname != %q meta oifkind "bridge" ct status dnat`, egress))
 	case r.DstSet != "":
 		parts = append(parts, "ip daddr @"+r.DstSet)
 	case r.Dst.Bits() != 0:
@@ -249,7 +283,10 @@ func vpnRuleLine(r VPNRule) string {
 	}
 	switch r.Proto {
 	case TCP, UDP:
-		if len(r.Ports) > 0 {
+		if len(r.Ports) > 0 && r.DstContainers {
+			// The port the device asked for, not the one inside the container.
+			parts = append(parts, fmt.Sprintf("meta l4proto %s ct original proto-dst { %s }", r.Proto, strings.Join(rangeElems(r.Ports), ", ")))
+		} else if len(r.Ports) > 0 {
 			parts = append(parts, fmt.Sprintf("%s dport { %s }", r.Proto, strings.Join(rangeElems(r.Ports), ", ")))
 		} else {
 			parts = append(parts, "meta l4proto "+string(r.Proto))

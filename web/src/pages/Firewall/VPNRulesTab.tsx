@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   ArrowRight,
+  Box,
   CheckCircle,
   Info,
   Monitor,
@@ -82,6 +83,13 @@ export const VPNRulesTab = ({
         )
       case 'custom':
         return <span className="font-mono text-sm">{ip}</span>
+      case 'containers':
+        return (
+          <span className="flex items-center gap-1">
+            <Box className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
+            {t('ruleForm.type.containers')}
+          </span>
+        )
       default:
         return <span className="text-gray-500 dark:text-gray-400">-</span>
     }

@@ -1,4 +1,4 @@
-import { Activity, Copy } from 'lucide-react'
+import { Activity } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -10,6 +10,7 @@ import {
 } from '@/api/client'
 import { serverText } from '@/api/errors'
 import { useConfirm } from '@/components/Confirm'
+import { CopyButton } from '@/components/CopyButton'
 import { HelpTip } from '@/components/HelpTip'
 import { Button, Card, Input, Select } from '@/components/ui'
 import { formatDateTime } from '@/i18n'
@@ -27,26 +28,6 @@ import { hubAddress, isAdminInterface, networkLabel } from '@/lib/networkDisplay
 import { LogSection } from './LogSection'
 import { DashboardLink, ModuleStatus, MonitoringSection } from './MonitoringSection'
 import { ServiceHeaders, ServiceTest } from './ServiceFields'
-
-const CopyButton = ({ text }: { text: string }) => {
-  const { t } = useTranslation('settings')
-  const [copied, setCopied] = useState(false)
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="sm"
-      onClick={async () => {
-        await navigator.clipboard?.writeText(text)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
-      }}
-    >
-      <Copy className="mr-1 h-4 w-4" aria-hidden="true" />
-      {t(copied ? 'common:actions.copied' : 'common:actions.copy')}
-    </Button>
-  )
-}
 
 // useServiceForm holds what is typed for a module that sends; it starts with
 // what is stored.

@@ -77,6 +77,8 @@ export const SENTENCES: Record<string, string[]> = {
   ruleSource: ['rule {{name}} source: {{why}}'],
   ruleDestination: ['rule {{name}} destination: {{why}}'],
   ruleSkipped: ['rule {{name}}: {{why}}'],
+  containersBothSides: ['containers can be on one side of a rule only'],
+  containersPing: ['containers are reached on their published TCP and UDP ports, not with ping'],
   ipRuleSkipped: ['IP rule {{id}}: {{why}}'],
   serviceSkipped: ['service {{id}}: {{why}}'],
   forwardSkipped: ['forward {{id}}: {{why}}'],

@@ -735,6 +735,7 @@ export const Firewall: React.FC = () => {
         isEditing={!!editingVPNRule}
         loading={createVPNRuleMutation.isPending || updateVPNRuleMutation.isPending}
         networks={networks || []}
+        engine={engine}
       />
     </div>
   )

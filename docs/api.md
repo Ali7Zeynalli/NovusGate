@@ -61,7 +61,7 @@ Allow qaydası admin (3007, 5432) və API (8080, 8443) portlarını heç vaxt a�
 - Parametrsiz çağırış əvvəlki kimi dərhal tətbiq olunur (başqa API klientləri üçün davranış dəyişmir). Panel həmişə `?confirm=true` göndərir. Fail2Ban daimi banları dərhal tətbiq olunur. iptables rejimi parametri nəzərə almır.
 
 ## Köhnə firewall endpoint-ləri `FIREWALL_ENGINE=iptables` rejimində
-- Close Port və Delete aşkarlanan bütün SSH portlarını (`sshd -T`, `ss`) qoruyur və `force` olmadan **403** qaytarır. Əvvəllər yalnız 22 qorunurdu.
+- Close Port və Delete aşkarlanan bütün SSH portlarını (`sshd -T`, `ss`, `ssh.socket`) qoruyur və `force` olmadan **403** qaytarır. Əvvəllər yalnız 22 qorunurdu.
 - Panel qaydanı `POST /firewall/host/rules/delete` ilə silir. Əvvəllər panel qeydiyyatdan keçməmiş `DELETE /firewall/host/rules` route-unu çağırırdı.
 
 ## Kontrakt testləri (P2a)
@@ -332,6 +332,7 @@ Ayarlar yalnız admin üçündür. Qurulma və göstəricilərin siyahısı: `do
 - `DELETE /groups/{id}` → 204; VPN qaydası qrupu istifadə edirsə 409 `group_in_use`.
 - `PUT /groups/{id}/members` `{node_ids: []}` → üzvləri tam əvəz edir (transaksiya), sonra VPN qaydaları yenidən tətbiq olunur.
 - VPN qaydası: `source_type`/`dest_type` üçün yeni dəyər `group`; sorğuda `source_group_id`/`dest_group_id`, cavabda əlavə olaraq `source_group_name`/`dest_group_name`.
+- VPN qaydası: `source_type`/`dest_type` üçün yeni dəyər `containers` (2026-12-30) — NovusGate-in işlədiyi serverdəki Docker konteynerləri. Yalnız bir tərəfdə ola bilər və `protocol` `icmp` ola bilməz (hər ikisi 400 `bad_request`). `port` Docker-in açdığı portdur (`9300:8000` üçün `9300`); konteynerlər mənbədirsə, cihazın portudur. Belə qayda cihaz konfiqlərinə marşrut əlavə etmir; matris və "Kim kimi görür?" onu saymır, çünki onlar cihazlar haqqındadır.
 - VPN qaydasında custom `0.0.0.0/0` (hər ünvan) 400 ilə rədd edilir — `any` tipi işlədilir (2026-10-19). Kənar IP aralığı yalnız qaydanın digər tərəfindəki cihazların konfiqinə yazılır.
 - VPN qaydası `bidirectional` (bool, default `false`): `true` = qarşılıqlı — hər iki tərəf əlaqə başlada bilər (hub əks istiqamətli qaydanı da yazır); `false` = bir tərəfli — yalnız mənbə başlayır, cavablar həmişə qayıdır.
 - nft rejimində qrup `set grp_N { type ipv4_addr; }` kimi kompilyasiya olunur; iptables rejimində hər üzv cütü üçün ayrıca qayda yazılır.

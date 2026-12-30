@@ -172,7 +172,7 @@ NovusGate enforces the server's firewall with nftables. A server installed befor
 2. **Switch… → Check only** looks at the server and changes nothing. It lists every reason at once when the server cannot switch (nftables too old, iptables on the legacy backend, the control plane not running, SSH port not in the new rules ...).
 3. **Switch to nftables** runs the same checks, then switches. The safety net: the server arms a timer before it changes anything, and the Center must log in again over SSH afterwards. Only that new login keeps the switch. If the new firewall cut SSH, or the Center was closed, the server returns to iptables by itself within 5 minutes.
 
-VPN connections stay up during the switch; the control plane restarts once. If other Docker containers run on the server, the check warns: with nftables, containers on their own Docker networks cannot reach the VPN devices.
+VPN connections stay up during the switch; the control plane restarts once. If other Docker containers run on the server, the check warns: with nftables, VPN devices and these containers reach each other only when a rule in the panel allows it (Firewall → Between networks → **VPN Rule** → **Containers on this server**).
 
 The way back to iptables is not in the Center; it is done on the server and restarts Docker (`docs/runbooks/p3b2-firewall-cutover.md`).
 

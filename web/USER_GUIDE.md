@@ -142,7 +142,7 @@ A group collects devices from any network. Use it in VPN rules and limit profile
 
 **VPN Rule** asks five questions:
 
-1. **Who?** starts the connection: a network, one device, a group, an IP address or anyone.
+1. **Who?** starts the connection: a network, one device, a group, the containers on this server, an IP address or anyone.
 2. **To whom?**
 3. **What?** Everything, or only certain services (web, SSH, remote desktop, file sharing, ping, or your own port).
 4. **Direction:** one-way (the other side only answers) or both ways.
@@ -151,6 +151,18 @@ A group collects devices from any network. Use it in VPN rules and limit profile
 The form repeats the rule in one plain sentence. Rules work at once; nothing has to be done on the devices. The order of rules matters, and you set it under **More**.
 
 **Who can reach whom?** answers for two networks, devices or groups, in both directions, and names the rule that decides. **Network policies** shows the same for all networks in a table.
+
+**Containers on this server** are the Docker containers on the server NovusGate runs on. With such a rule your devices use an application there over the VPN; they need no new config:
+
+- Devices reach only the ports Docker publishes. For `ports: "9300:8000"` the address is the server's VPN address and port 9300, and 9300 is also the port of the rule.
+- Docker opens a published port to the internet too. To keep it inside the VPN, publish it on the VPN address (`ports: "100.64.0.1:9300:8000"`) and run this once on the server, or after a restart the container can stay stopped, because Docker may start before the VPN:
+  ```bash
+  echo "net.ipv4.ip_nonlocal_bind = 1" | sudo tee /etc/sysctl.d/90-vpn-ports.conf
+  sudo sysctl --system
+  ```
+- When a container starts the connection, the device sees it coming from the VPN address of the server.
+- With nftables these containers are closed until a rule opens them. With the older iptables engine they are open to every VPN device, and only a block changes something.
+- For a container on **another** server make the rule for that server, as **One device**.
 
 ### Server protection
 

@@ -301,7 +301,7 @@ A server installed earlier still runs the **iptables** engine. NovusGate Center 
 2. Center → **Firewall engine → Switch…** → **Check only** says whether the server can switch; nothing is changed.
 3. **Switch to nftables**. The server arms a timer, switches, and the Center logs in again over SSH. Only that new login keeps the switch; without it the server returns to iptables by itself within 5 minutes.
 
-On a server that runs other Docker containers: with nftables, containers on their own Docker networks cannot reach the VPN devices. The check names them.
+On a server that runs other Docker containers: with nftables, VPN devices and these containers reach each other only when a rule allows it (panel → Firewall → Between networks → **VPN Rule** → **Containers on this server**). The check names them.
 
 The way back to iptables is done on the server and restarts Docker: [`docs/runbooks/p3b2-firewall-cutover.md`](./docs/runbooks/p3b2-firewall-cutover.md), "Geri qayıdış".
 

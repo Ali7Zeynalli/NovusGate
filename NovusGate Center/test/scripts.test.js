@@ -150,6 +150,9 @@ test('uninstall removes every NovusGate host artifact', () => {
     'iptables -t mangle -X NOVUSGATE-ADMIN',
     'iptables -D FORWARD -i wg+ -j NOVUSGATE-VPN',
     'iptables -X NOVUSGATE-VPN',
+    'iptables -D FORWARD -i docker0 -o wg+ -j NOVUSGATE-DOCKER',
+    'iptables -D FORWARD -i br-+ -o wg+ -j NOVUSGATE-DOCKER',
+    'iptables -X NOVUSGATE-DOCKER',
     'ip6tables -t mangle -X NOVUSGATE-ADMIN',
   ]) {
     assert.ok(s.includes(piece), `missing: ${piece}`);

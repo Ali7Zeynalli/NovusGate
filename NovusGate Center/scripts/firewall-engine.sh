@@ -134,7 +134,7 @@ check() {
   local others
   others="$(docker ps --format '{{.Names}}' 2> /dev/null | grep -vi '^novusgate' | paste -sd, -)"
   if [ -n "$others" ]; then
-    warn "other containers run here ($others). With the nftables engine, containers on their own Docker networks cannot reach the VPN devices; services they publish are opened in the panel (Firewall)."
+    warn "other containers run here ($others). With the nftables engine the VPN devices and these containers reach each other only when a rule allows it: panel, Firewall, Between networks, VPN Rule, \"Containers on this server\"."
   fi
   [ "$PROBLEMS" -eq 0 ]
 }

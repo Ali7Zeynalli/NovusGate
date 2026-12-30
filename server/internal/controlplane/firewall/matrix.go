@@ -145,6 +145,9 @@ func matrixCell(same bool, from, to netip.Prefix, rules []nft.VPNRule, sets map[
 	var scoped []string
 	final, reason, key, rule := "", "", "", ""
 	for _, r := range rules {
+		if r.SrcContainers || r.DstContainers {
+			continue // about containers on this server, not about two networks
+		}
 		s, d := endScope(r.SrcSet, r.Src, sets, from), endScope(r.DstSet, r.Dst, sets, to)
 		if s == scopeNone || d == scopeNone {
 			continue
