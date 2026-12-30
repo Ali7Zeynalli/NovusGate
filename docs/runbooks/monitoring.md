@@ -21,6 +21,8 @@ Prometheus və Grafana **başqa kompüterdə** olmalıdır: sönmüş server öz
 3. Göstərilən mətni `prometheus.yml`-ə yapışdırın, Prometheus-u yenidən başladın. Bir dəqiqə ərzində kartda **Is read** yazılmalıdır.
 4. **Download the dashboard** → Grafana-da Dashboards → New → Import.
 
+**Dashboard-un yeni variantı** (NovusGate yeniləməsindən sonra) Grafana-ya özü düşmür: faylı paneldən yenidən yükləyib eyni yolla idxal edin və **Import (Overwrite)** basın. Köhnənin yerinə yazılır. Orada özünüz etdiyiniz dəyişikliklər də əvəz olunur, əvvəlki variant Grafana-nın versiya siyahısında qalır. Log dashboard-u üçün də belədir.
+
 **Bir neçə server:** hər serverin öz tokeni var, ona görə hər biri üçün ayrıca `scrape_configs` bəndi lazımdır. Prometheus eyni `job_name`-i iki dəfə qəbul etmir, dashboard isə `job="novusgate"` axtarır. Bəndlərə fərqli ad verib etiketi geri qaytarın:
 
 ```yaml
@@ -138,6 +140,17 @@ scrape_configs:
 Prometheus tərəfdə: `http://<prometheus>:9090/targets`.
 
 **Söndürmək:** açarı götürüb **Save**: ünvan dərhal 404 verir. Token yalnız **New token** ilə ləğv olunur.
+
+## Yoxlanılıb: rəqəmlər dashboard-unun görünüşü (2026-12-30)
+
+Grafana 13.4.1, 12.4.18 və 11.6.16, real Prometheus. Rəqəmlər sınaq proqramından: üç server, 24 saat, uzun adlar, biri susur, bir şəbəkə sönükdür.
+
+- heç bir panelin və bölmənin başlığı kəsilmir: üç versiyada menyu açıq 1280 və 1440 px, 390 və 360 px; 13.4.1-də 1920 və 768 px də. Əvvəl 1280 və 1440 px-də altı qutunun altısının başlığı kəsilirdi;
+- 13.4.1-də bir serverlə, məlumat olmayanda və cihaz rəqəmləri sönülü olanda da; cihaz panelləri boş olanda hansı açarın yandırılmalı olduğunu yazır;
+- sorğular dəyişməyib (köhnə faylla tutuşdurulub);
+- paneldən yüklənən fayl köhnə dashboard-un üstünə Grafana-nın öz Import səhifəsindən idxal edildi: ikinci surət yaranmadı.
+
+**Məhdudiyyət:** menyu açıq 1280 px-də üç kiçik qrafikin altındakı siyahıda uzun adlar sürüşdürüləndə görünür. **WireGuard and DNS** və **Protection** zolaqlarının yanında çox uzun server adının əvvəli kəsilir, şəbəkənin adı qalır. Grafana 11-də telefonda üç sətrə bükülən ad cədvəl xanasından daşır (12 və 13-də yox).
 
 ## Yoxlanılıb: log modulu (2026-12-29)
 

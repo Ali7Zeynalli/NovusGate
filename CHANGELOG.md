@@ -61,6 +61,7 @@ Changes since 0.7.0, made in October 2026.
 - The "confirm change" bar of a firewall change shows on every page, so a change is not rolled back unnoticed after going to another page.
 - An unknown address shows "Page not found" instead of a blank page; the audit log names role, tunnel, owner, key and address pool changes instead of showing the API path.
 - Audit log: the first step of a two-step login (right password, code not entered yet) no longer looks like a failed login. It has an entry of its own, “Code required”: if no login follows it, somebody else may know the password. Entries from before the update stay as they are.
+- Monitoring: the titles and names on the Grafana dashboard are no longer cut off on small screens and phones, and empty device panels say which switch fills them. If you imported the dashboard before, download it again and choose **Import (Overwrite)** in Grafana.
 - Light mode: grey text in the device list stays readable while the pointer is on its row, and the "—" marks and edit/delete icons are darker.
 - NovusGate Center Join VPN names the panel's menu as it is now: Devices → Connect → Linux → Generate install script.
 - Topology: device and network boxes no longer overlap, also in a network with many devices; the map zooms out far enough to show all of it.

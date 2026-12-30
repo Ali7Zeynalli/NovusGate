@@ -65,7 +65,7 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 4,
+        "w": 8,
         "h": 4
       },
       "targets": [
@@ -112,7 +112,10 @@
         "graphMode": "area",
         "textMode": "auto",
         "justifyMode": "auto",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
       }
     },
     {
@@ -125,9 +128,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 4,
+        "x": 8,
         "y": 0,
-        "w": 4,
+        "w": 8,
         "h": 4
       },
       "targets": [
@@ -187,7 +190,10 @@
         "graphMode": "area",
         "textMode": "auto",
         "justifyMode": "auto",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
       }
     },
     {
@@ -200,9 +206,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 8,
-        "y": 0,
-        "w": 4,
+        "x": 0,
+        "y": 4,
+        "w": 8,
         "h": 4
       },
       "targets": [
@@ -258,7 +264,10 @@
         "graphMode": "area",
         "textMode": "auto",
         "justifyMode": "auto",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
       }
     },
     {
@@ -271,9 +280,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 4,
+        "x": 8,
+        "y": 4,
+        "w": 8,
         "h": 4
       },
       "targets": [
@@ -329,7 +338,10 @@
         "graphMode": "area",
         "textMode": "auto",
         "justifyMode": "auto",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
       }
     },
     {
@@ -344,7 +356,7 @@
       "gridPos": {
         "x": 16,
         "y": 0,
-        "w": 4,
+        "w": 8,
         "h": 4
       },
       "targets": [
@@ -400,7 +412,10 @@
         "graphMode": "area",
         "textMode": "auto",
         "justifyMode": "auto",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
       }
     },
     {
@@ -413,9 +428,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 20,
-        "y": 0,
-        "w": 4,
+        "x": 16,
+        "y": 4,
+        "w": 8,
         "h": 4
       },
       "targets": [
@@ -459,7 +474,10 @@
         "graphMode": "area",
         "textMode": "auto",
         "justifyMode": "auto",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
       }
     },
     {
@@ -469,7 +487,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 8,
         "w": 24,
         "h": 1
       },
@@ -478,7 +496,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Received from the devices",
+      "title": "Received from devices",
       "description": "Average of 5 minutes.",
       "datasource": {
         "type": "prometheus",
@@ -486,7 +504,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 9,
         "w": 8,
         "h": 8
       },
@@ -530,7 +548,7 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "Sent to the devices",
+      "title": "Sent to devices",
       "description": "Average of 5 minutes.",
       "datasource": {
         "type": "prometheus",
@@ -538,7 +556,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 5,
+        "y": 9,
         "w": 8,
         "h": 8
       },
@@ -582,16 +600,16 @@
     {
       "id": 10,
       "type": "state-timeline",
-      "title": "WireGuard and DNS of each network",
-      "description": "DNS: whether the server answers the devices' name lookups. When it does not, their configs name the DNS servers directly.",
+      "title": "WireGuard and DNS",
+      "description": "Of each network. DNS: whether the server answers the devices' name lookups. When it does not, their configs name the DNS servers directly.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
-        "y": 13,
-        "w": 16,
+        "y": 17,
+        "w": 24,
         "h": 8
       },
       "targets": [
@@ -602,7 +620,7 @@
             "uid": "${datasource}"
           },
           "expr": "novusgate_network_up{instance=~\"$server\"}",
-          "legendFormat": "WireGuard {{network}} · {{instance}}"
+          "legendFormat": "{{instance}} · {{network}} · WireGuard"
         },
         {
           "refId": "B",
@@ -611,7 +629,7 @@
             "uid": "${datasource}"
           },
           "expr": "novusgate_network_dns_up{instance=~\"$server\"}",
-          "legendFormat": "DNS {{network}} · {{instance}}"
+          "legendFormat": "{{instance}} · {{network}} · DNS"
         }
       ],
       "fieldConfig": {
@@ -668,7 +686,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 5,
+        "y": 9,
         "w": 8,
         "h": 8
       },
@@ -719,9 +737,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 16,
-        "y": 13,
-        "w": 8,
+        "x": 0,
+        "y": 26,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -753,7 +771,11 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "minWidth": 70
+            "minWidth": 90,
+            "cellOptions": {
+              "type": "auto",
+              "wrapText": true
+            }
           }
         },
         "overrides": [
@@ -788,6 +810,42 @@
                 "value": {
                   "type": "color-text"
                 }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Answers"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Release"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Server"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 170
               }
             ]
           }
@@ -833,11 +891,11 @@
     {
       "id": 13,
       "type": "row",
-      "title": "Security",
+      "title": "Servers and security",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 25,
         "w": 24,
         "h": 1
       },
@@ -853,8 +911,8 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 0,
-        "y": 22,
+        "x": 12,
+        "y": 26,
         "w": 12,
         "h": 8
       },
@@ -905,10 +963,10 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
-        "y": 22,
-        "w": 12,
-        "h": 8
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 7
       },
       "targets": [
         {
@@ -918,7 +976,7 @@
             "uid": "${datasource}"
           },
           "expr": "novusgate_fail2ban_up{instance=~\"$server\"}",
-          "legendFormat": "Fail2Ban {{instance}}"
+          "legendFormat": "{{instance}} · Fail2Ban"
         },
         {
           "refId": "B",
@@ -927,7 +985,7 @@
             "uid": "${datasource}"
           },
           "expr": "novusgate_firewall_up{instance=~\"$server\"}",
-          "legendFormat": "Firewall {{instance}}"
+          "legendFormat": "{{instance}} · Firewall"
         },
         {
           "refId": "C",
@@ -936,7 +994,7 @@
             "uid": "${datasource}"
           },
           "expr": "novusgate_peers_in_sync{instance=~\"$server\"}",
-          "legendFormat": "Devices as in the panel {{instance}}"
+          "legendFormat": "{{instance}} · Devices as in the panel"
         }
       ],
       "fieldConfig": {
@@ -985,11 +1043,11 @@
     {
       "id": 16,
       "type": "row",
-      "title": "Devices (switch on \"Also give the numbers of every device\" in NovusGate)",
+      "title": "Devices",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 41,
         "w": 24,
         "h": 1
       },
@@ -998,7 +1056,7 @@
     {
       "id": 17,
       "type": "timeseries",
-      "title": "The 10 devices with the most traffic",
+      "title": "Top 10 devices by traffic",
       "description": "Received and sent together, average of 5 minutes.",
       "datasource": {
         "type": "prometheus",
@@ -1006,9 +1064,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 31,
-        "w": 12,
-        "h": 10
+        "y": 42,
+        "w": 24,
+        "h": 8
       },
       "targets": [
         {
@@ -1031,6 +1089,7 @@
             "spanNulls": false
           },
           "min": 0,
+          "noValue": "No data. Is \"Also give the numbers of every device\" switched on in NovusGate?",
           "unit": "bps"
         },
         "overrides": []
@@ -1050,16 +1109,16 @@
     {
       "id": 18,
       "type": "table",
-      "title": "Devices",
+      "title": "All devices",
       "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
-        "y": 31,
-        "w": 12,
+        "x": 0,
+        "y": 50,
+        "w": 24,
         "h": 10
       },
       "targets": [
@@ -1091,8 +1150,13 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "minWidth": 70
-          }
+            "minWidth": 120,
+            "cellOptions": {
+              "type": "auto",
+              "wrapText": true
+            }
+          },
+          "noValue": "No data. Is \"Also give the numbers of every device\" switched on in NovusGate?"
         },
         "overrides": [
           {
@@ -1142,6 +1206,34 @@
               {
                 "id": "decimals",
                 "value": 0
+              },
+              {
+                "id": "noValue",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Online"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last seen ago"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
               }
             ]
           }

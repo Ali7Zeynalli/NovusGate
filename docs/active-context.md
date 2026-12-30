@@ -7,6 +7,13 @@
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
 - **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
+### 2026-12-30: Grafana dashboard-unda kəsilən başlıqlar
+- **Kök səbəb:** Grafana-nın menyusu açıq olanda 1280 px ekranda səhifəyə 847 px qalır; altı qutu bir sırada idi, hərəsinə başlıq üçün 47–71 px düşürdü ("Addresses banned now" 161 px-dir).
+- **Nəticə:** qutular iki sırada (3 + 3), uzun başlıqlar qısaldılıb, zolaqlı panellər tam enlidə, etiketlərdə əvvəl server, cədvəldə uzun ad bükülür. Boş cihaz panelləri hansı açarın yandırılmalı olduğunu deyir. Sorğular və panel id-ləri dəyişməyib.
+- **Qoruma:** `web/tests/monitoring.test.mjs` hər iki dashboard-da başlığın enini hərf-hərf hesablayıb ölçülmüş yerlə tutuşdurur. Yeni panel əlavə edəndə başlıq qısa olmalıdır.
+- **İstifadəçi tərəfi:** dashboard-u yenidən idxal edin (**Import (Overwrite)**).
+- **Yoxlanılıb / məhdudiyyət:** `docs/runbooks/monitoring.md`.
+
 ### 2026-12-30: iki addımlı girişin birinci sorğusu audit-də
 - **Kök səbəb:** API düzgün parola kodsuz da 401 verir, audit qeydində isə yalnız status saxlanılırdı: səhv paroldan seçilmirdi.
 - **Nəticə:** `auditMiddleware` qeydə `details.code_asked: true` yazır; panel "parol düzgündür, kod istənildi" və mavi "Kod istənildi" nişanı göstərir. Qeyd silinmir: ardınca giriş yoxdursa, parolu başqası da bilə bilər. İstifadəçi süzgəcinin "?" mətni də düzəldilib (uğursuz giriş heç kimin adına düşmür).
@@ -246,6 +253,7 @@
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
+| 2026-12-30 | Grafana dashboard: başlıqlar və adlar dar ekranda və telefonda kəsilmir | web `public/grafana-novusgate.json`, `tests/monitoring.test.mjs`, sənədlər | istifadəçi tapşırığı |
 | 2026-12-30 | Audit: iki addımlı girişin birinci sorğusu uğursuz giriş kimi görünmür (`code_asked`) | server/internal/controlplane/api/rest/audit_handlers.go (+test), web `lib/auditText.ts`, `AuditPage`, locales, testlər, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | Monitorinq: serverin log-unun Loki-yə göndərilməsi, girişlər və dəyişikliklər serverin log-unda, ikinci dashboard, miqrasiya 034 | server/internal/controlplane/{logs,otlp,store,api/rest,notify,quota}, cmd/control-plane, web `LogSection`, `ServiceFields`, `MonitoringCard`, `public/grafana-novusgate-logs.json`, locales, sənədlər | istifadəçi tapşırığı |
 | 2026-12-29 | Monitorinq: rəqəmlərin OpenTelemetry ilə göndərilməsi, miqrasiya 033 | server/internal/controlplane/{otlp,store,api/rest,notify}, cmd/control-plane, web `MonitoringCard`, `MonitoringSection`, `public/grafana-novusgate.json`, locales, sənədlər | istifadəçi tapşırığı |

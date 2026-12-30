@@ -171,14 +171,52 @@ test('the log dashboard asks only for lines the server writes', { skip: missing 
   )
 })
 
-// Measured in Grafana 13 on a 1280 px screen with its menu open: the dashboard
-// is 868 px wide, and a panel needs the rest for its edges and its "i".
-test('the titles and the addresses on the log dashboard are not cut off', () => {
-  const { panels } = JSON.parse(read('../public/grafana-novusgate-logs.json'))
-  for (const p of panels) {
-    const room = (p.gridPos.w / 24) * 868 - (p.description ? 97 : 69)
-    assert.ok(p.title.length * 7.6 < room, `${p.title}: too narrow for its title`)
-    // Beside its bar a name gets 40 % of the width, too little for IPv6.
-    if (p.type === 'bargauge') assert.equal(p.options.namePlacement, 'top', p.title)
+// The width of a title in Grafana's font (Inter, 14 px), a little on the wide side.
+const titleWidth = (title) =>
+  [...title].reduce((sum, c) => {
+    if (/[ ,.ijlI]/.test(c)) return sum + 4
+    if (/[frt()"-]/.test(c)) return sum + 5.5
+    if (/[mwMW]/.test(c)) return sum + 12.5
+    return sum + (/[A-Z]/.test(c) ? 10 : 8.3)
+  }, 0)
+
+// Measured in Grafana 13 on the narrowest screens: 1280 px with its menu open
+// and a scroll bar (the dashboard is 847 px wide), and a phone of 360 px, where
+// every panel takes the whole width.
+for (const name of ['grafana-novusgate', 'grafana-novusgate-logs'])
+  test(`no title and no name is cut off on ${name}`, () => {
+    for (const p of JSON.parse(read(`../public/${name}.json`)).panels) {
+      const width = titleWidth(p.title)
+      if (p.type === 'row') {
+        assert.ok((width * 16) / 14 < 229, `${p.title}: too long for a phone`)
+        continue
+      }
+      const { w } = p.gridPos
+      const room = Math.min(w * 27.6 + (w - 1) * 8 - 78, 217) - (p.description ? 28 : 0) // its "i"
+      assert.ok(width < room, `${p.title}: ${Math.round(width)} px, there are ${Math.round(room)}`)
+      // Beside its bar a name gets 40 % of the width, too little for IPv6.
+      if (p.type === 'bargauge') assert.equal(p.options.namePlacement, 'top', p.title)
+      // There the start of a long name is cut: the server comes first, what the
+      // bar is about last.
+      if (p.type === 'state-timeline') {
+        assert.equal(w, 24, p.title)
+        for (const t of p.targets) assert.match(t.legendFormat, /^\{\{instance\}\} · .*\w$/, p.title)
+      }
+      if (p.type === 'table') assert.equal(p.fieldConfig.defaults.custom.cellOptions.wrapText, true, p.title)
+    }
+  })
+
+test('an empty panel of devices names the switch that fills it', () => {
+  const { devices } = locale('en', 'settings').monitoring
+  const { panels } = JSON.parse(read('../public/grafana-novusgate.json'))
+  const ofDevices = panels.filter((p) => p.targets?.some((t) => t.expr.includes('novusgate_device_')))
+  assert.equal(ofDevices.length, 2)
+  for (const p of ofDevices) {
+    const [, name] = p.fieldConfig.defaults.noValue.match(/"(.+)"/)
+    assert.ok(devices.startsWith(name), `${p.title}: ${name}`)
   }
+  // The same text would stand in the cell of a device that never connected.
+  const [table] = ofDevices.filter((p) => p.type === 'table')
+  const seen = table.fieldConfig.overrides.find((o) => o.matcher.options === 'Last seen ago')
+  assert.equal(seen.properties.find((x) => x.id === 'noValue').value, 'never')
 })
