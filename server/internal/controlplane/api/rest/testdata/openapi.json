@@ -167,6 +167,33 @@
         ],
         "type": "object"
       },
+      "ChannelStatus": {
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "last_error": {
+            "type": "string"
+          },
+          "last_error_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "last_sent_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "last_error",
+          "last_error_at",
+          "last_sent_at"
+        ],
+        "type": "object"
+      },
       "ClientDNSRequest": {
         "properties": {
           "client_dns": {
@@ -526,6 +553,21 @@
         ],
         "type": "object"
       },
+      "Fail2BanChecksResponse": {
+        "properties": {
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Fail2BanProblem"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "problems"
+        ],
+        "type": "object"
+      },
       "Fail2BanHistoryEntry": {
         "properties": {
           "action": {
@@ -647,13 +689,24 @@
           "bantime": {
             "type": "string"
           },
+          "enabled": {
+            "nullable": true,
+            "type": "boolean"
+          },
           "findtime": {
             "type": "string"
+          },
+          "increment": {
+            "nullable": true,
+            "type": "boolean"
           },
           "jail": {
             "type": "string"
           },
           "maxretry": {
+            "type": "string"
+          },
+          "maxtime": {
             "type": "string"
           }
         },
@@ -661,9 +714,20 @@
       },
       "Fail2BanJailSettingsResponse": {
         "properties": {
+          "ban_sequence": {
+            "items": {
+              "type": "integer"
+            },
+            "nullable": true,
+            "type": "array"
+          },
           "bantime": {
             "nullable": true,
             "type": "string"
+          },
+          "enabled": {
+            "nullable": true,
+            "type": "boolean"
           },
           "findtime": {
             "nullable": true,
@@ -673,16 +737,28 @@
             "nullable": true,
             "type": "string"
           },
+          "increment": {
+            "nullable": true,
+            "type": "boolean"
+          },
           "jail": {
             "type": "string"
           },
           "maxretry": {
             "nullable": true,
             "type": "string"
+          },
+          "maxtime": {
+            "nullable": true,
+            "type": "string"
+          },
+          "saved": {
+            "type": "boolean"
           }
         },
         "required": [
-          "jail"
+          "jail",
+          "saved"
         ],
         "type": "object"
       },
@@ -741,6 +817,28 @@
         "required": [
           "alive",
           "message"
+        ],
+        "type": "object"
+      },
+      "Fail2BanProblem": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "level"
         ],
         "type": "object"
       },
@@ -1366,6 +1464,9 @@
       },
       "LoginRequest": {
         "properties": {
+          "code": {
+            "type": "string"
+          },
           "password": {
             "type": "string"
           },
@@ -1499,6 +1600,9 @@
             "nullable": true,
             "type": "object"
           },
+          "recovery_codes_left": {
+            "type": "integer"
+          },
           "role": {
             "type": "string"
           },
@@ -1511,6 +1615,12 @@
           "scope_mode": {
             "type": "string"
           },
+          "two_factor_enabled": {
+            "type": "boolean"
+          },
+          "two_factor_required": {
+            "type": "boolean"
+          },
           "username": {
             "type": "string"
           }
@@ -1519,8 +1629,171 @@
           "id",
           "network_ids",
           "permissions",
+          "recovery_codes_left",
           "role",
+          "two_factor_enabled",
+          "two_factor_required",
           "username"
+        ],
+        "type": "object"
+      },
+      "MonitoringRequest": {
+        "properties": {
+          "device_metrics": {
+            "type": "boolean"
+          },
+          "logs_enabled": {
+            "type": "boolean"
+          },
+          "logs_headers": {
+            "nullable": true,
+            "type": "string"
+          },
+          "logs_url": {
+            "type": "string"
+          },
+          "otlp_enabled": {
+            "type": "boolean"
+          },
+          "otlp_headers": {
+            "nullable": true,
+            "type": "string"
+          },
+          "otlp_url": {
+            "type": "string"
+          },
+          "prometheus_enabled": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "MonitoringResponse": {
+        "properties": {
+          "device_metrics": {
+            "type": "boolean"
+          },
+          "last_failed_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "last_failure": {
+            "type": "string"
+          },
+          "last_read_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "last_read_from": {
+            "type": "string"
+          },
+          "last_refused": {
+            "type": "string"
+          },
+          "last_refused_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "logs_enabled": {
+            "type": "boolean"
+          },
+          "logs_header_names": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "logs_headers_set": {
+            "type": "boolean"
+          },
+          "logs_last_failed_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "logs_last_failure": {
+            "type": "string"
+          },
+          "logs_last_sent_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "logs_lost": {
+            "type": "integer"
+          },
+          "logs_url": {
+            "type": "string"
+          },
+          "logs_waiting": {
+            "type": "integer"
+          },
+          "otlp_enabled": {
+            "type": "boolean"
+          },
+          "otlp_header_names": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "otlp_headers_set": {
+            "type": "boolean"
+          },
+          "otlp_last_failed_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "otlp_last_failure": {
+            "type": "string"
+          },
+          "otlp_last_sent_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "otlp_url": {
+            "type": "string"
+          },
+          "prometheus_enabled": {
+            "type": "boolean"
+          },
+          "prometheus_token_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "prometheus_token_set": {
+            "type": "boolean"
+          },
+          "refused_from": {
+            "type": "string"
+          },
+          "server_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_metrics",
+          "logs_enabled",
+          "logs_header_names",
+          "logs_headers_set",
+          "logs_lost",
+          "logs_url",
+          "logs_waiting",
+          "otlp_enabled",
+          "otlp_header_names",
+          "otlp_headers_set",
+          "otlp_url",
+          "prometheus_enabled",
+          "prometheus_token_set",
+          "server_name"
         ],
         "type": "object"
       },
@@ -2095,6 +2368,30 @@
           "chat_id": {
             "type": "string"
           },
+          "cpu_high": {
+            "type": "boolean"
+          },
+          "cpu_threshold": {
+            "type": "integer"
+          },
+          "disk_full": {
+            "type": "boolean"
+          },
+          "disk_threshold": {
+            "type": "integer"
+          },
+          "email_enabled": {
+            "type": "boolean"
+          },
+          "email_from": {
+            "type": "string"
+          },
+          "email_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -2103,6 +2400,18 @@
           },
           "firewall_change": {
             "type": "boolean"
+          },
+          "heartbeat_enabled": {
+            "type": "boolean"
+          },
+          "heartbeat_host": {
+            "type": "string"
+          },
+          "memory_high": {
+            "type": "boolean"
+          },
+          "memory_threshold": {
+            "type": "integer"
           },
           "node_expired": {
             "type": "boolean"
@@ -2113,19 +2422,82 @@
           "quota_exceeded": {
             "type": "boolean"
           },
+          "reboot_required": {
+            "type": "boolean"
+          },
+          "security_updates": {
+            "type": "boolean"
+          },
+          "smtp_host": {
+            "type": "string"
+          },
+          "smtp_password_set": {
+            "type": "boolean"
+          },
+          "smtp_port": {
+            "type": "integer"
+          },
+          "smtp_security": {
+            "type": "string"
+          },
+          "smtp_username": {
+            "type": "string"
+          },
           "token_set": {
+            "type": "boolean"
+          },
+          "web_down": {
+            "type": "boolean"
+          },
+          "webhook_enabled": {
+            "type": "boolean"
+          },
+          "webhook_format": {
+            "type": "string"
+          },
+          "webhook_host": {
+            "type": "string"
+          },
+          "webhook_secret_set": {
+            "type": "boolean"
+          },
+          "wireguard_down": {
             "type": "boolean"
           }
         },
         "required": [
           "chat_id",
+          "cpu_high",
+          "cpu_threshold",
+          "disk_full",
+          "disk_threshold",
+          "email_enabled",
+          "email_from",
+          "email_to",
           "enabled",
           "fail2ban_ban",
           "firewall_change",
+          "heartbeat_enabled",
+          "heartbeat_host",
+          "memory_high",
+          "memory_threshold",
           "node_expired",
           "node_offline",
           "quota_exceeded",
-          "token_set"
+          "reboot_required",
+          "security_updates",
+          "smtp_host",
+          "smtp_password_set",
+          "smtp_port",
+          "smtp_security",
+          "smtp_username",
+          "token_set",
+          "web_down",
+          "webhook_enabled",
+          "webhook_format",
+          "webhook_host",
+          "webhook_secret_set",
+          "wireguard_down"
         ],
         "type": "object"
       },
@@ -2137,6 +2509,30 @@
           "chat_id": {
             "type": "string"
           },
+          "cpu_high": {
+            "type": "boolean"
+          },
+          "cpu_threshold": {
+            "type": "integer"
+          },
+          "disk_full": {
+            "type": "boolean"
+          },
+          "disk_threshold": {
+            "type": "integer"
+          },
+          "email_enabled": {
+            "type": "boolean"
+          },
+          "email_from": {
+            "type": "string"
+          },
+          "email_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -2146,6 +2542,18 @@
           "firewall_change": {
             "type": "boolean"
           },
+          "heartbeat_enabled": {
+            "type": "boolean"
+          },
+          "heartbeat_url": {
+            "type": "string"
+          },
+          "memory_high": {
+            "type": "boolean"
+          },
+          "memory_threshold": {
+            "type": "integer"
+          },
           "node_expired": {
             "type": "boolean"
           },
@@ -2154,6 +2562,53 @@
           },
           "quota_exceeded": {
             "type": "boolean"
+          },
+          "reboot_required": {
+            "type": "boolean"
+          },
+          "security_updates": {
+            "type": "boolean"
+          },
+          "smtp_host": {
+            "type": "string"
+          },
+          "smtp_password": {
+            "type": "string"
+          },
+          "smtp_port": {
+            "type": "integer"
+          },
+          "smtp_security": {
+            "type": "string"
+          },
+          "smtp_username": {
+            "type": "string"
+          },
+          "web_down": {
+            "type": "boolean"
+          },
+          "webhook_enabled": {
+            "type": "boolean"
+          },
+          "webhook_format": {
+            "type": "string"
+          },
+          "webhook_secret": {
+            "type": "string"
+          },
+          "webhook_url": {
+            "type": "string"
+          },
+          "wireguard_down": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationTestRequest": {
+        "properties": {
+          "channel": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -2323,6 +2778,17 @@
           "rx",
           "t",
           "tx"
+        ],
+        "type": "object"
+      },
+      "PrometheusTokenResponse": {
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
         ],
         "type": "object"
       },
@@ -2549,6 +3015,25 @@
           },
           "to": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SecuritySettings": {
+        "properties": {
+          "require_two_factor": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "require_two_factor"
+        ],
+        "type": "object"
+      },
+      "SecuritySettingsInput": {
+        "properties": {
+          "require_two_factor": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -2973,6 +3458,67 @@
         },
         "type": "object"
       },
+      "TwoFactorDisableRequest": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TwoFactorEnableRequest": {
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TwoFactorEnableResponse": {
+        "properties": {
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "recovery_codes"
+        ],
+        "type": "object"
+      },
+      "TwoFactorSetupRequest": {
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TwoFactorSetupResponse": {
+        "properties": {
+          "otpauth_url": {
+            "type": "string"
+          },
+          "qr_png": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "otpauth_url",
+          "qr_png",
+          "secret"
+        ],
+        "type": "object"
+      },
       "UpdateNodeRequest": {
         "properties": {
           "expires_at": {
@@ -3060,6 +3606,9 @@
             "nullable": true,
             "type": "string"
           },
+          "two_factor_enabled": {
+            "type": "boolean"
+          },
           "username": {
             "type": "string"
           }
@@ -3068,6 +3617,7 @@
           "created_at",
           "id",
           "role",
+          "two_factor_enabled",
           "username"
         ],
         "type": "object"
@@ -3676,6 +4226,122 @@
         ]
       }
     },
+    "/api/v1/auth/2fa/disable": {
+      "post": {
+        "operationId": "post_auth_2fa_disable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorDisableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Turn two-step login off for the own account: password and a code (409 two_factor_not_enabled, two_factor_is_required)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/2fa/enable": {
+      "post": {
+        "operationId": "post_auth_2fa_enable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorEnableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorEnableResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Confirm the setup with a code from the app; returns the recovery codes once and ends the user's other sessions (400 invalid_two_factor_code; 409 two_factor_not_started)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/2fa/setup": {
+      "post": {
+        "operationId": "post_auth_2fa_setup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorSetupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorSetupResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start two-step login for the own account: a secret and its QR code (400 invalid_password; 409 two_factor_already_enabled)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "post_auth_login",
@@ -3712,7 +4378,7 @@
           }
         },
         "security": [],
-        "summary": "Log in",
+        "summary": "Log in (401 invalid_credentials; with two-step login: 401 two_factor_required without a code, 401 invalid_two_factor_code)",
         "tags": [
           "auth"
         ]
@@ -4193,6 +4859,17 @@
     "/api/v1/firewall/host/ip/allow": {
       "post": {
         "operationId": "post_firewall_host_ip_allow",
+        "parameters": [
+          {
+            "description": "true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once",
+            "in": "query",
+            "name": "confirm",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4234,6 +4911,17 @@
     "/api/v1/firewall/host/ip/block": {
       "post": {
         "operationId": "post_firewall_host_ip_block",
+        "parameters": [
+          {
+            "description": "true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once",
+            "in": "query",
+            "name": "confirm",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4275,6 +4963,17 @@
     "/api/v1/firewall/host/port/close": {
       "post": {
         "operationId": "post_firewall_host_port_close",
+        "parameters": [
+          {
+            "description": "true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once",
+            "in": "query",
+            "name": "confirm",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4316,6 +5015,17 @@
     "/api/v1/firewall/host/port/open": {
       "post": {
         "operationId": "post_firewall_host_port_open",
+        "parameters": [
+          {
+            "description": "true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once",
+            "in": "query",
+            "name": "confirm",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4357,6 +5067,17 @@
     "/api/v1/firewall/host/reset": {
       "post": {
         "operationId": "post_firewall_host_reset",
+        "parameters": [
+          {
+            "description": "true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once",
+            "in": "query",
+            "name": "confirm",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -4430,6 +5151,17 @@
     "/api/v1/firewall/host/rules/delete": {
       "post": {
         "operationId": "post_firewall_host_rules_delete",
+        "parameters": [
+          {
+            "description": "true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once",
+            "in": "query",
+            "name": "confirm",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -5725,6 +6457,201 @@
         ]
       }
     },
+    "/api/v1/metrics": {
+      "get": {
+        "operationId": "get_metrics",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "The server's numbers in the Prometheus text format. Needs no session and no API key but the module's token (Authorization: Bearer), from an address in the VPN; 404 monitoring_disabled while the module is off",
+        "tags": [
+          "monitoring"
+        ]
+      }
+    },
+    "/api/v1/monitoring/logs/test": {
+      "post": {
+        "operationId": "post_monitoring_logs_test",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusMessageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send a test line to the saved log service (admin; on or off; 502 logs_failed with the reason)",
+        "tags": [
+          "monitoring"
+        ]
+      }
+    },
+    "/api/v1/monitoring/otlp/test": {
+      "post": {
+        "operationId": "post_monitoring_otlp_test",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusMessageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send the numbers once to the saved OpenTelemetry service (admin; on or off; 502 otlp_failed with the reason)",
+        "tags": [
+          "monitoring"
+        ]
+      }
+    },
+    "/api/v1/monitoring/prometheus/token": {
+      "post": {
+        "operationId": "post_monitoring_prometheus_token",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrometheusTokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create or replace the token Prometheus reads with (admin); shown once, the old one stops working",
+        "tags": [
+          "monitoring"
+        ]
+      }
+    },
+    "/api/v1/monitoring/settings": {
+      "get": {
+        "operationId": "get_monitoring_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Monitoring modules and how the last reads went (admin)",
+        "tags": [
+          "monitoring"
+        ]
+      },
+      "put": {
+        "operationId": "put_monitoring_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitoringRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the monitoring settings (admin; 400 monitoring_token_required before a token exists, otlp_url_required, invalid_otlp_url, invalid_otlp_headers, otlp_headers_required when the service changed, and the same for logs)",
+        "tags": [
+          "monitoring"
+        ]
+      }
+    },
     "/api/v1/networks": {
       "get": {
         "operationId": "get_networks",
@@ -6784,7 +7711,7 @@
             "description": "Error"
           }
         },
-        "summary": "Telegram notification settings (the bot token is never returned)",
+        "summary": "Notification channels and events (stored secrets are never returned)",
         "tags": [
           "notifications"
         ]
@@ -6823,7 +7750,42 @@
             "description": "Error"
           }
         },
-        "summary": "Update the Telegram notification settings; an empty bot_token keeps the stored one",
+        "summary": "Replace the notification settings; a secret that is left out keeps its stored value",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/status": {
+      "get": {
+        "operationId": "get_notifications_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelStatus"
+                  },
+                  "nullable": true,
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "How the last deliveries of each channel went, since the control plane started",
         "tags": [
           "notifications"
         ]
@@ -6832,6 +7794,16 @@
     "/api/v1/notifications/test": {
       "post": {
         "operationId": "post_notifications_test",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -6854,7 +7826,7 @@
             "description": "Error"
           }
         },
-        "summary": "Send a test message to the configured chat",
+        "summary": "Send a test message through one saved channel, on or off",
         "tags": [
           "notifications"
         ]
@@ -7475,6 +8447,47 @@
         ]
       }
     },
+    "/api/v1/settings/security": {
+      "put": {
+        "operationId": "put_settings_security",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecuritySettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecuritySettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Require two-step login of every user, or lift that (admin; 409 two_factor_needed_first)",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/v1/settings/vpn": {
       "get": {
         "operationId": "get_settings_vpn",
@@ -7668,6 +8681,37 @@
         ]
       }
     },
+    "/api/v1/system/fail2ban/checks": {
+      "get": {
+        "operationId": "get_system_fail2ban_checks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fail2BanChecksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What keeps fail2ban from protecting the server",
+        "tags": [
+          "fail2ban"
+        ]
+      }
+    },
     "/api/v1/system/fail2ban/jail/control": {
       "post": {
         "operationId": "post_system_fail2ban_jail_control",
@@ -7773,16 +8817,6 @@
             },
             "description": "OK"
           },
-          "206": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Fail2BanUpdateSettingsResponse"
-                }
-              }
-            },
-            "description": "Partial Content"
-          },
           "default": {
             "content": {
               "application/json": {
@@ -7794,7 +8828,7 @@
             "description": "Error"
           }
         },
-        "summary": "Update jail settings; 206 when only some were applied",
+        "summary": "Save jail settings: written to NovusGate's fail2ban file, tested and reloaded; refused as a whole (409 fail2ban_rejected) when fail2ban does not take them",
         "tags": [
           "fail2ban"
         ]
@@ -8132,7 +9166,7 @@
             "description": "Error"
           }
         },
-        "summary": "Add or remove an ignored IP",
+        "summary": "Add or remove an address that is never banned (every jail); saved like the jail settings",
         "tags": [
           "fail2ban"
         ]
@@ -8272,6 +9306,40 @@
           }
         },
         "summary": "Delete a user",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/2fa": {
+      "delete": {
+        "operationId": "delete_users_by_id_2fa",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Turn two-step login off for a user who lost the phone (admin); ends the user's sessions",
         "tags": [
           "users"
         ]

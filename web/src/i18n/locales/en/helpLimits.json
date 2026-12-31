@@ -25,7 +25,7 @@
     "size": {
       "what": "How much traffic each bound device may use per period, in GB (1 GB = 1000 MB = 10⁹ bytes). Download and upload count together.",
       "who": "Networks with a limited or paid data volume, or to stop one device from using too much in a month.",
-      "effect": "Empty means no quota; the most is 1000000 GB. The use is counted every 5 minutes, so a device can go slightly over before it is stopped. At 80% and at 100% a Telegram notification is sent if that notification is switched on. Raising the quota lets a stopped device go again."
+      "effect": "Empty means no quota; the most is 1000000 GB. The use is counted every 5 minutes, so a device can go slightly over before it is stopped. At 80% and at 100% a notification is sent if notifications are switched on for it. Raising the quota lets a stopped device go again."
     },
     "action": {
       "what": "What happens to a device that has used up its quota: its VPN traffic is blocked, or it is slowed down.",

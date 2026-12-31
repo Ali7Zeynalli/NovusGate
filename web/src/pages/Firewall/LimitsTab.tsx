@@ -12,6 +12,7 @@ import {
   useSetLimitBindings,
   useUpdateLimit,
 } from '@/api/client'
+import { useConfirm } from '@/components/Confirm'
 import { HelpTip } from '@/components/HelpTip'
 import { Badge, Button, Card, EmptyState, Input, Modal } from '@/components/ui'
 import { formatRate, kbpsToMbps, mbpsToKbps, scheduleSummary } from '@/lib/limits'
@@ -29,6 +30,7 @@ function dayNames(t: (k: string) => string): string[] {
 // limits, bound to nodes or groups. Only the nftables engine enforces them.
 export const LimitsTab = () => {
   const { t } = useTranslation('limits')
+  const ask = useConfirm()
   const { data, isLoading, isError } = useLimits()
   const { data: groupData } = useGroups()
   const canEdit = useAllowed('limits', 'edit')
@@ -42,8 +44,9 @@ export const LimitsTab = () => {
   )
   const names = dayNames(t)
 
-  if (isLoading) return <p className="text-sm text-gray-500">{t('common:state.loading')}</p>
-  if (isError) return <p className="text-sm text-red-600">{t('loadError')}</p>
+  if (isLoading)
+    return <p className="text-sm text-gray-500 dark:text-gray-400">{t('common:state.loading')}</p>
+  if (isError) return <p className="text-sm text-red-600 dark:text-red-400">{t('loadError')}</p>
 
   return (
     <div className="space-y-4">
@@ -52,7 +55,7 @@ export const LimitsTab = () => {
       )}
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-gray-500">{t('intro')}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t('intro')}</p>
           {canEdit && (
             <Button size="sm" onClick={() => setEditing('new')}>
               <Plus className="mr-1 h-4 w-4" /> {t('add')}
@@ -106,7 +109,7 @@ export const LimitsTab = () => {
                       })}
                     </p>
                   )}
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     {t('boundSummary', {
                       nodes: nodes.length,
                       groups:
@@ -132,8 +135,9 @@ export const LimitsTab = () => {
                       size="sm"
                       title={t('common:actions.delete')}
                       loading={deleteLimit.isPending && deleteLimit.variables === p.id}
-                      onClick={() => {
-                        if (confirm(t('deleteConfirm', { name: p.name }))) deleteLimit.mutate(p.id)
+                      onClick={async () => {
+                        if (await ask(t('deleteConfirm', { name: p.name }), { danger: true }))
+                          deleteLimit.mutate(p.id)
                       }}
                     >
                       <Trash2 className="h-4 w-4 text-red-500" />
@@ -258,7 +262,7 @@ const ProfileModal = ({
   return (
     <Modal isOpen onClose={onClose} title={profile ? t('editTitle') : t('addTitle')} size="lg">
       <form onSubmit={submit} className="space-y-4">
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
         <Input
           label={t('name')}
           help="helpLimits:profile.name"
@@ -292,7 +296,7 @@ const ProfileModal = ({
             inputMode="numeric"
           />
         </div>
-        <p className="text-xs text-gray-500">{t('perNodeHint')}</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">{t('perNodeHint')}</p>
 
         <div className="space-y-2">
           <p className="text-sm font-medium">{t('quota')}</p>
@@ -343,7 +347,7 @@ const ProfileModal = ({
               </select>
             </label>
           </div>
-          <p className="text-xs text-gray-500">{t('quotaHint')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('quotaHint')}</p>
         </div>
 
         <div className="space-y-2">
@@ -356,7 +360,7 @@ const ProfileModal = ({
               <Plus className="mr-1 h-4 w-4" /> {t('addWindow')}
             </Button>
           </div>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
             {windows.length === 0 ? t('scheduleNone') : t('scheduleHint')}
           </p>
           {windows.map((w, i) => (
@@ -503,7 +507,7 @@ const BindingsModal = ({
             <HelpTip k="helpLimits:bindings.groups" />
           </p>
           {groups.length === 0 ? (
-            <p className="text-sm text-gray-500">{t('noGroups')}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('noGroups')}</p>
           ) : (
             <div className="mt-1 flex flex-wrap gap-3">
               {groups.map((g) => (
@@ -544,9 +548,11 @@ const BindingsModal = ({
         {networkId && (
           <div className="max-h-56 overflow-y-auto rounded-lg border dark:border-gray-600">
             {isLoading ? (
-              <p className="p-3 text-sm text-gray-500">{t('common:state.loading')}</p>
+              <p className="p-3 text-sm text-gray-500 dark:text-gray-400">
+                {t('common:state.loading')}
+              </p>
             ) : nodes.length === 0 ? (
-              <p className="p-3 text-sm text-gray-500">{t('noNodes')}</p>
+              <p className="p-3 text-sm text-gray-500 dark:text-gray-400">{t('noNodes')}</p>
             ) : (
               nodes.map((n) => {
                 const label = `${n.name} (${n.virtual_ip})`
@@ -576,7 +582,7 @@ const BindingsModal = ({
             ))}
           </div>
         </div>
-        <p className="text-xs text-gray-500">{t('bindingsHint')}</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">{t('bindingsHint')}</p>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>
             {t('common:actions.cancel')}

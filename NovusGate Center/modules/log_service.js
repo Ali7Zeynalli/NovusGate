@@ -1,33 +1,19 @@
 const { Client } = require('ssh2');
+const { sshConfig, sshError } = require('../lib/ssh');
 
 class LogService {
   constructor() {
     this.activeStreams = new Map();
   }
 
-  // Create SSH connection (Duplicated helper to allow standalone usage if needed, 
-  // or we can pass the connection factory from server.js. For now, let's keep it self-contained or exported)
-  // BETTER: Receive the server config and create connection here.
-  
+  // The same connection settings as everywhere else (lib/ssh.js): the key
+  // passphrase and the host key check included.
   createConnection(server) {
     return new Promise((resolve, reject) => {
       const conn = new Client();
+      const config = sshConfig(server);
       conn.on('ready', () => resolve(conn));
-      conn.on('error', reject);
-      
-      const config = {
-        host: server.host,
-        port: server.port || 22,
-        username: server.username,
-        readyTimeout: 30000
-      };
-      
-      if (server.privateKey) {
-        config.privateKey = server.privateKey;
-      } else if (server.password) {
-        config.password = server.password;
-      }
-      
+      conn.on('error', (err) => reject(sshError(config, err)));
       conn.connect(config);
     });
   }

@@ -100,7 +100,7 @@ export function dnsState(network: {
 }
 
 // hubAddress is the first address of an IPv4 CIDR ("" when it is not one).
-function hubAddress(cidr: string): string {
+export function hubAddress(cidr: string): string {
   const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)\/\d+$/.exec(cidr)
   if (!m) return ''
   const n = ((+m[1] << 24) >>> 0) + (+m[2] << 16) + (+m[3] << 8) + +m[4] + 1

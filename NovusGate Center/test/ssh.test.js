@@ -3,16 +3,23 @@ const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
 const { sshConfig, asRoot, ptyWindow } = require('../lib/ssh');
 
+// plain: the connection settings without the host key check, which has its
+// own tests (hostkey.test.js).
+function plain(cfg) {
+  const { hostVerifier, ...rest } = cfg;
+  return rest;
+}
+
 // The terminal built its own config and dropped the key passphrase, so an
 // encrypted key worked for installs but not for the terminal.
 test('sshConfig keeps the key passphrase and prefers the key over a password', () => {
   const cfg = sshConfig({ host: 'h', username: 'u', privateKey: 'KEY', passphrase: 'pw', password: 'x' });
-  assert.deepStrictEqual(cfg, { host: 'h', port: 22, username: 'u', readyTimeout: 30000, privateKey: 'KEY', passphrase: 'pw' });
+  assert.deepStrictEqual(plain(cfg), { host: 'h', port: 22, username: 'u', readyTimeout: 30000, privateKey: 'KEY', passphrase: 'pw' });
 });
 
 test('sshConfig uses the password without a key and keeps a custom port', () => {
   const cfg = sshConfig({ host: 'h', port: 2222, username: 'u', password: 'x' });
-  assert.deepStrictEqual(cfg, { host: 'h', port: 2222, username: 'u', readyTimeout: 30000, password: 'x' });
+  assert.deepStrictEqual(plain(cfg), { host: 'h', port: 2222, username: 'u', readyTimeout: 30000, password: 'x' });
 });
 
 test('asRoot leaves root commands alone and wraps others in sudo -n', () => {

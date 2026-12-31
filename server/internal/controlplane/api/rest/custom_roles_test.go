@@ -3,6 +3,7 @@ package rest
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"strings"
 	"testing"
 
@@ -203,13 +204,28 @@ func TestRoleKeepsADeletedNetwork(t *testing.T) {
 	}
 }
 
-// Review: the scope check fails closed on a device id it cannot look up.
-func TestScopedRoleRefusesAnUnreadableDeviceID(t *testing.T) {
+// An id that is no UUID names no device: the store answers "not found" for
+// it without asking the database (store/names.go), so a scoped role gets the
+// same 404 as for any device that does not exist, and no device data. The
+// scope check still fails closed when a lookup itself fails (custom_roles.go).
+func TestScopedRoleGetsNotFoundForAnIDThatNamesNoDevice(t *testing.T) {
 	s, st, _ := newContractServer(t)
 	seed := seedContract(t, st)
 	token, _ := customUser(t, s, "scoped-bad-id", `{"name":"Scoped bad id","permissions":{"devices":"view"},"network_ids":["`+seed.network.ID+`"]}`)
-	if rec := callWith(t, s, token, "GET", "/api/v1/nodes/not-a-uuid", ""); rec.Code != 403 {
-		t.Fatalf("unreadable id = %d %s", rec.Code, rec.Body)
+	for _, id := range []string{"not-a-uuid", "00000000-0000-0000-0000-00000000dead"} {
+		rec := callWith(t, s, token, "GET", "/api/v1/nodes/"+id, "")
+		if rec.Code != 404 || strings.Contains(rec.Body.String(), "virtual_ip") {
+			t.Fatalf("id %q = %d %s, want 404 without device data", id, rec.Code, rec.Body)
+		}
+	}
+	// A device outside the role's networks is still refused.
+	other := &models.Node{NetworkID: seed.empty.ID, Name: "contract-outside", VirtualIP: net.ParseIP("10.68.0.9"),
+		PublicKey: strings.Repeat("O", 43) + "=", Labels: map[string]string{}, Status: models.NodeStatusOnline}
+	if err := st.CreateNode(context.Background(), other); err != nil {
+		t.Fatal(err)
+	}
+	if rec := callWith(t, s, token, "GET", "/api/v1/nodes/"+other.ID, ""); rec.Code != 403 {
+		t.Fatalf("a device in another network = %d %s, want 403", rec.Code, rec.Body)
 	}
 }
 

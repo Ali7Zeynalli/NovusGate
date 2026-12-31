@@ -13,6 +13,10 @@ import (
 type LoginRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
+	// Code is the second step for a user with two-step login: six digits
+	// from the authenticator app, or a recovery code. Without it such a
+	// login answers 401 two_factor_required.
+	Code string `json:"code,omitempty"`
 }
 
 type UpdatePasswordRequest struct {
@@ -56,11 +60,16 @@ type Fail2BanBanRequest struct {
 	Permanent bool   `json:"permanent"` // true: block in the host firewall instead of the jail
 }
 
+// Fail2BanJailSettingsRequest: what is sent is changed, the rest stays.
+// Times are seconds or units ("600", "10m", "1h", "1d", "1w").
 type Fail2BanJailSettingsRequest struct {
-	Jail     string `json:"jail"`
-	Bantime  string `json:"bantime"` // seconds, "-1" bans permanently
-	Maxretry string `json:"maxretry"`
-	Findtime string `json:"findtime"` // seconds
+	Jail      string `json:"jail"`
+	Bantime   string `json:"bantime"` // "-1" bans permanently
+	Maxretry  string `json:"maxretry"`
+	Findtime  string `json:"findtime"`
+	Increment *bool  `json:"increment,omitempty"` // each further ban of an address is longer
+	Maxtime   string `json:"maxtime,omitempty"`   // the longest ban while bans grow
+	Enabled   *bool  `json:"enabled,omitempty"`   // recidive only: switch the jail on or off
 }
 
 type Fail2BanWhitelistRequest struct {

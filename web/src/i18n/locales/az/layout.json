@@ -11,9 +11,6 @@
     "groups": "Qruplar",
     "server": "Server"
   },
-  "network": "Şəbəkə",
-  "selectNetwork": "Şəbəkə seçin...",
-  "cidr": "CIDR: {{cidr}}",
   "language": "Dil",
   "logout": "Çıxış",
   "logoutConfirm": "Çıxmaq istədiyinizə əminsiniz?",
@@ -35,7 +32,11 @@
     "password": "Parol",
     "signIn": "Daxil ol",
     "signingIn": "Daxil olunur...",
-    "failed": "Giriş alınmadı"
+    "failed": "Giriş alınmadı",
+    "code": "Authenticator proqramındakı kod",
+    "codeHint": "Telefon itib? Əvəzinə ehtiyat kodlarınızdan birini yazın.",
+    "wrongCode": "Kod düzgün deyil və ya artıq işlənib. Növbəti kodu gözləyib yenidən cəhd edin.",
+    "backToPassword": "Parola qayıt"
   },
   "crash": {
     "title": "Bu səhifə işləmir",
@@ -47,5 +48,10 @@
     "developedBy": "Hazırlayan",
     "github": "GitHub profili",
     "linkedin": "LinkedIn profili"
+  },
+  "navGroup": {
+    "vpn": "VPN",
+    "security": "Təhlükəsizlik",
+    "system": "Sistem"
   }
 }

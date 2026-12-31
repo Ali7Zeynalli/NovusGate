@@ -111,3 +111,19 @@
 
 ## Nəticələr
 <!-- Hər addım: tarix · əmr · real çıxış -->
+
+### 2026-12-23 — konteyner stendi (real server DEYİL)
+Mühit: `golang:1.23` konteyneri (Debian 12, `--cap-add NET_ADMIN`, öz şəbəkə ad fəzası) — real `nftables 1.0.6`, `iptables 1.8.9 (nf_tables)`, `fail2ban 1.0.2`, real `sshd`, işçi ağacdan qurulmuş real control plane + Postgres; `systemd` və `docker` əvəzləyici skriptlərlə (taymer = yatmış proses, `docker compose up` = control plane prosesinin yenidən başladılması). Kənardan ayrı konteynerdən `nc` ilə yoxlanılıb. 4-cü addımın əl ilə variantı əvəzinə Center-in `firewall-engine.sh` skripti işlədilib (taymer 45 s-ə qısaldılıb).
+
+| Addım | Nəticə |
+|---|---|
+| iptables bazası (`setup-firewall.sh`) | `-P INPUT DROP`, 14 qayda; kənardan 22 açıq, 5555/8080/3007 bağlı |
+| `check` | nftables 1.0.6 ✓, nf_tables backend ✓, boot unit ✓, qaydalar `nft -c`-dən keçdi ✓, SSH 22 qaydalarda ✓ |
+| `switch` | log: `iptables INPUT handed over to nftables (11 rules removed)`; `iptables -S INPUT` → `-P INPUT ACCEPT`; `table inet novusgate`, `ssh_ports = { 22 }`, input `policy drop`; kənardan 22 açıq, qalanları bağlı |
+| təsdiq verilmədi | 45 s sonra taymer geri qaytardı: `.env` əvvəlki kimi, `-P INPUT DROP` 14 qayda, `table inet novusgate` yoxdur, fail2ban `iptables-multiport`, 22 açıq |
+| `switch` + `confirm` | 60 s sonra hələ nft; taymer dayanıb; `.env` surəti və geri qaytarma skripti silinib |
+| nft rejimində ban (10-cu addım) | `sshd` jail-i `nftables-multiport`: banlanmış ünvan üçün 22 bağlandı, unban-dan sonra açıldı; `recidive` (`iptables-allports`) də bağladı |
+
+**Tapılan və düzəldilən:** (1) `iptables 1.8.9` olmayan zəncir üçün "is incompatible, use 'nft' tool" yazır — təhvil `DOCKER-USER` zənciri olmayan hostda dayanırdı (`cutover.go`); (2) `banaction` dəyişəndən sonra adi `fail2ban reload` jail-i hərəkətsiz qoyur ("No actions for jail sshd") — 5-ci addımdakı `setup-firewall.sh` indi jail-ləri yenidən başladır (`fail2ban-client reload --restart --all`).
+
+**Bu stenddə yoxlanılmayıb:** real Docker daemon və onun zəncirləri (`DOCKER-USER`, 11-ci addım M8), WireGuard interfeysləri, reboot (9-cu addım), systemd-nin real taymeri, iki SSH portu, Ubuntu 22.04/24.04.

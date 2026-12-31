@@ -89,6 +89,19 @@ const EXIT_PREFLIGHT = 5;
 // and PREFLIGHT_DIR are overridable for tests.
 const PREFLIGHT_FN = load('preflight.sh');
 
+// Host setup: automatic security updates, time sync and the Docker log
+// limit, each detected, set up where missing and verified
+// (HOST_SETUP_SCRIPT: "check" changes nothing, "apply <list>" sets up the
+// named components). The Center runs it on servers installed earlier
+// (Server setup) and uploads it for the installer, which runs it on a fresh
+// server. It is a file of its own and not a part of the install script:
+// that one is sent as a single SSH command and has to stay small.
+const HOST_SETUP_FN = load('host-setup.sh');
+const HOST_SETUP_COMPONENTS = ['updates', 'time', 'docker-logs'];
+// Exit code of the check when a component is missing (not a failure).
+const EXIT_SETUP_MISSING = 20;
+const HOST_SETUP_SCRIPT = template('host-setup-run.sh')({ SHELL_HELPERS, HOST_SETUP_FN, EXIT_SETUP_MISSING });
+
 const installTemplate = template('install.sh');
 const GENERATE_INSTALL_SCRIPT = (config) =>
   installTemplate({
@@ -96,6 +109,7 @@ const GENERATE_INSTALL_SCRIPT = (config) =>
     ALREADY_INSTALLED_GUARD,
     PREFLIGHT_FN,
     EXIT_PREFLIGHT,
+    HOST_SETUP_SCRIPT: shellQuote(config.hostSetupPath || ''), // where the Center uploaded it
     MASTER_KEY_GEN,
     ADMIN_USERNAME: shellQuote(config.adminUsername || 'admin'),
     ADMIN_PASSWORD: shellQuote(config.adminPassword || ''), // empty: generated on the server
@@ -137,6 +151,39 @@ const UPDATE_SCRIPT = template('update.sh')({
 // Database-only migration script (no file changes)
 const DATABASE_MIGRATE_SCRIPT = template('migrate.sh')({ SHELL_HELPERS });
 
+// The switch from the iptables firewall engine to nftables (check, switch,
+// confirm). After a switch the server puts iptables back by itself unless
+// the Center confirms within FIREWALL_CONFIRM_SECONDS.
+const EXIT_ALREADY_NFT = 10;
+const EXIT_NOTHING_TO_CONFIRM = 11;
+const FIREWALL_CONFIRM_SECONDS = 300;
+const FIREWALL_ENGINE_SCRIPT = template('firewall-engine.sh')({
+  SHELL_HELPERS,
+  EXIT_ALREADY_NFT,
+  EXIT_NOTHING_TO_CONFIRM,
+  CONFIRM_SECONDS: FIREWALL_CONFIRM_SECONDS,
+});
+
+// SSH access: how sshd lets people in and the keys of the account the
+// Center logs in with (check, add-key, remove-key, password-off, confirm,
+// undo, password-on). After password-off the server puts the old settings
+// back by itself unless the Center confirms within
+// SSH_ACCESS_CONFIRM_SECONDS.
+const EXIT_SSH_NO_CHANGE = 10;
+const EXIT_SSH_NOTHING_TO_CONFIRM = 11;
+const SSH_ACCESS_CONFIRM_SECONDS = 300;
+const SSH_ACCESS_SCRIPT = template('ssh-access.sh')({
+  SHELL_HELPERS,
+  EXIT_NO_CHANGE: EXIT_SSH_NO_CHANGE,
+  EXIT_NOTHING_TO_CONFIRM: EXIT_SSH_NOTHING_TO_CONFIRM,
+  CONFIRM_SECONDS: SSH_ACCESS_CONFIRM_SECONDS,
+});
+
+// The part of the security overview no other check covers: firewall,
+// fail2ban, waiting updates and reboot. It changes nothing (lib/security.js
+// reads its [FACTS] line).
+const SECURITY_CHECK_SCRIPT = template('security-check.sh')({ SHELL_HELPERS });
+
 module.exports = {
   render,
   shellQuote,
@@ -155,4 +202,17 @@ module.exports = {
   UNINSTALL_SCRIPT,
   UPDATE_SCRIPT,
   DATABASE_MIGRATE_SCRIPT,
+  FIREWALL_ENGINE_SCRIPT,
+  SECURITY_CHECK_SCRIPT,
+  EXIT_ALREADY_NFT,
+  EXIT_NOTHING_TO_CONFIRM,
+  FIREWALL_CONFIRM_SECONDS,
+  HOST_SETUP_FN,
+  HOST_SETUP_COMPONENTS,
+  EXIT_SETUP_MISSING,
+  HOST_SETUP_SCRIPT,
+  SSH_ACCESS_SCRIPT,
+  EXIT_SSH_NO_CHANGE,
+  EXIT_SSH_NOTHING_TO_CONFIRM,
+  SSH_ACCESS_CONFIRM_SECONDS,
 };

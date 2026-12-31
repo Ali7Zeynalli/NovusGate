@@ -27,6 +27,10 @@ test('a failed login is nobody\'s action in the user filter', () => {
   const names = { network: {}, group: {}, limit: {}, user: {}, node: {} }
   assert.equal(describeAudit(login(401, 'admin'), names).filterUser, '')
   assert.equal(describeAudit(login(200, 'admin'), names).filterUser, 'admin')
+  // Two-step login: with the right password it is the user's own login again.
+  const asked = login(401, 'admin')
+  asked.details.code_asked = true
+  assert.equal(describeAudit(asked, names).filterUser, 'admin')
   const change = { action: 'POST /api/v1/networks', username: 'operator1', details: { path: '/api/v1/networks', status: 201 } }
   assert.equal(describeAudit(change, names).filterUser, 'operator1')
 })

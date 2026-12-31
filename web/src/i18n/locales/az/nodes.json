@@ -21,8 +21,9 @@
     "description": "VPN şəbəkələrinizə qoşulan cihazları idarə edin",
     "createPeer": "Cihaz yarat",
     "noNetwork": {
-      "title": "Şəbəkə seçilməyib",
-      "description": "Cihazlara baxmaq üçün yan paneldən şəbəkə seçin"
+      "title": "Hələ şəbəkə yoxdur",
+      "description": "Cihazlar VPN şəbəkəsinə qoşulur. Əvvəlcə şəbəkə yaradın, sonra ona cihaz əlavə edin.",
+      "action": "Şəbəkələrə keç"
     },
     "adminWarning": {
       "title": "Admin şəbəkəsi üzrə təhlükəsizlik xəbərdarlığı",
@@ -49,7 +50,8 @@
     },
     "groupFilter": "Qrup",
     "allGroups": "Bütün qruplar",
-    "adminInstallConfig": "Quraşdırmada verilən admin-vpn.conf yalnız Admin VPN-i görür. Digər şəbəkələrə də çatmaq üçün burada özünüzə cihaz yaradın və onun konfiqini işlədin: o, bütün şəbəkələri marşrutlayır və yeni şəbəkə əlavə olunanda “konfiq köhnədir” deyə xəbər verir. Hara çata biləcəyini Firewall → Şəbəkələr arası bölməsindəki qaydalar həll edir (qayda icazə verməyənə qədər şəbəkələr ayrıdır)."
+    "adminInstallConfig": "Quraşdırmada verilən admin-vpn.conf yalnız Admin VPN-i görür. Digər şəbəkələrə də çatmaq üçün burada özünüzə cihaz yaradın və onun konfiqini işlədin: o, bütün şəbəkələri marşrutlayır və yeni şəbəkə əlavə olunanda “konfiq köhnədir” deyə xəbər verir. Hara çata biləcəyini Firewall → Şəbəkələr arası bölməsindəki qaydalar həll edir (qayda icazə verməyənə qədər şəbəkələr ayrıdır).",
+    "networkFilter": "Şəbəkə"
   },
   "detail": {
     "notFound": {
@@ -82,7 +84,9 @@
     "downloadFailed": "Konfiqurasiyanı yükləmək alınmadı",
     "syncFailed": "Bağlantını bərpa etmək alınmadı",
     "synced": "Bağlantılar yoxlanıldı",
-    "syncResult": "Yenidən əlavə edildi: {{added}}; əlavə edilmədi (müddəti bitmiş, deaktiv və ya artıq qoşulu): {{skipped}}."
+    "syncResult": "Yenidən əlavə edildi: {{added}}; əlavə edilmədi (müddəti bitmiş, deaktiv və ya artıq qoşulu): {{skipped}}.",
+    "inNetwork": "Şəbəkə:",
+    "deleteConfirm": "\"{{name}}\" cihazı silinsin? O dərhal ayrılır və konfiqi işləməz olur. Bu geri qaytarılmır."
   },
   "create": {
     "title": "Yeni cihaz yarat",
@@ -163,14 +167,43 @@
       "regenerate": "Yenidən yarat",
       "generate": "Quraşdırma skriptini yarat",
       "scriptError": "Quraşdırma skriptini yaratmaq alınmadı",
-      "scriptHint": "Onu yeni serverdə root kimi işə salın. Skript bir dəfə, 15 dəqiqə ərzində işləyir; müddəti bitsə, yenisini yaradın.",
+      "scriptHint": "Onu yeni serverdə fayl kimi saxlayıb root kimi işə salın: <code>sudo bash {{file}}</code>. Skript bir dəfə, 15 dəqiqə ərzində işləyir; müddəti bitsə, yenisini yaradın.",
+      "scriptChecks": "Skript əvvəlcə serverə baxır. Serverdə artıq VPN bağlantısı varsa və ya VPN serverin öz şəbəkəsinin ünvanlarını götürəcəksə, dayanır, səbəbini yazır və heç nəyi dəyişmir.",
       "manualInstall": "Əl ilə quraşdırma (Ubuntu/Debian)",
       "saveConfig": "Konfiqurasiyanı saxlayın",
       "pasteHint": "(Konfiqurasiyanın məzmununu bura yapışdırın)",
-      "startVpn": "VPN-i işə salın"
+      "startVpn": "VPN-i indi və hər yenidən başlamadan sonra işə salın"
     },
     "docker": {
-      "intro": "WireGuard klientini Docker ilə asanlıqla işə sala bilərsiniz. <code>/path/to/wg0.conf</code> yolunu öz konfiqurasiya yolunuzla əvəz edin."
+      "intro": "Bu, bütün serveri yox, bir konteyneri VPN-ə qoşur. İçindəki tətbiqin VPN ünvanı bu cihazın ünvanıdır: <code>{{address}}</code>. Digər cihazlarınız ona orada çatır.",
+      "wholeServer": "Bütün server VPN-də ola bilərsə, Linux tabını işlədin. Onda konteynerlərin açdığı portlara serverin VPN ünvanı ilə çatılır.",
+      "caseLabel": "Tətbiqiniz",
+      "case": {
+        "new": "Yenidir: aşağıdakı fayllarla işə sal",
+        "existing": "Artıq docker-compose.yml faylı var",
+        "renew": "Artıq VPN-dədir: yalnız konfiqi yenilə"
+      },
+      "image": "Tətbiqin Docker image-i",
+      "imageExample": "{{image}} yalnız sınaq üçün nümunədir. Səhifəsini görmək üçün başqa cihazdan http://{{address}} ünvanını açın.",
+      "imageError": "Bu, image adı deyil. Nümunələr: nginx:alpine, ghcr.io/company/app:1.4",
+      "run": {
+        "new": "Bunu Docker olan serverdə icra edin. İki faylı olan <code>{{folder}}</code> qovluğunu yaradır və hər iki konteyneri işə salır. Qovluq artıq varsa, heç nəyi dəyişmir.",
+        "existing": "1. docker-compose.yml faylının olduğu qovluqda VPN konfiqini saxlayın:",
+        "compose": "2. Bunu docker-compose.yml faylına əlavə edin, sonra <code>docker compose up -d</code> icra edin:",
+        "renew": "Bunu <code>wg_confs</code> olan qovluqda icra edin. Köhnə konfiq orada <code>wg0.conf.old</code> adı ilə qalır."
+      },
+      "notesTitle": "Bilmək lazımdır",
+      "notes": {
+        "port": "VPN-də tətbiq özünün dinlədiyi portda cavab verir; bunun üçün <code>ports:</code> lazım deyil.",
+        "publish": "Portu bu serverdə də açmaq üçün <code>ports:</code> sətrini tətbiqin yox, <code>vpn</code>-in altında yazın. Docker onu internetə də açır.",
+        "publishFull": "Bu cihaz bütün trafikini VPN-dən göndərir. Ona görə <code>ports:</code> ilə (tətbiqin yox, <code>vpn</code>-in altında) açılan port yalnız bu serverin özündən cavab verir, internetə yox.",
+        "names": "Digər konteynerləriniz tətbiqə bundan sonra <code>vpn</code> adı ilə çatır.",
+        "restart": "Server yenidən başlayanda hər iki konteyner özü qayıdır. Özünüz yenidən başladanda ikisini birlikdə başladın: <code>docker compose restart</code>. Yalnız VPN konteyneri yenidən başlasa, tətbiq şəbəkəsiz qalır.",
+        "version": "Docker Compose 2.17 və ya yenisi lazımdır (<code>docker compose version</code>). Köhnəsi “Additional property restart is not allowed” yazıb dayanır: əvvəl Docker-i yeniləyin.",
+        "check": "İşləmir? <code>docker compose exec vpn wg</code> VPN serverinin son cavabını göstərir (latest handshake).",
+        "secret": "<code>wg_confs</code> qovluğunda bu cihazın özəl açarı var: onu yazışmalara və repozitoriyalara qoymayın.",
+        "hub": "NovusGate-in öz serverində bu lazım deyil. Oradakı konteynerləri VPN qaydası ilə açın: Firewall → VPN qaydası → Bu serverdəki konteynerlər."
+      }
     }
   },
   "traffic": {

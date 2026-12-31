@@ -108,7 +108,7 @@ export const TunnelChoice = ({
         })}
       </div>
       {fullBlocked && (
-        <p id={`${name}-full-blocked`} className="mt-1 text-xs text-gray-500">
+        <p id={`${name}-full-blocked`} className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           {fullBlocked}
         </p>
       )}
@@ -241,7 +241,7 @@ export const TunnelModeDialog = ({
             </p>
           )}
           {(engine === 'nft' || engine === 'iptables') && (
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               {t(engine === 'nft' ? 'tunnel.engineNft' : 'tunnel.engineIptables')}
             </p>
           )}
@@ -317,7 +317,7 @@ export const NodeTunnel = ({ node }: { node: Node }) => {
   return (
     <div className="space-y-2 border-b py-2 dark:border-gray-700">
       <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="text-gray-500">{t('nodes:tunnel.label')}</span>
+        <span className="text-gray-500 dark:text-gray-400">{t('nodes:tunnel.label')}</span>
         <TunnelBadge mode={effectiveTunnel(current, network?.tunnel_mode)} />
       </div>
       {isAdmin && (

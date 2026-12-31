@@ -165,6 +165,9 @@ interface AccessCheckerProps {
 // reason and the deciding rule.
 export const AccessChecker = ({ onCreateRule }: AccessCheckerProps) => {
   const { t } = useTranslation('firewall')
+  // matrixReason takes a plain (key, vars) function; i18next's t does not
+  // accept an explicit undefined for the variables.
+  const tr = (key: string, vars?: Record<string, string>) => t(key, vars ?? {})
   const { data: networks } = useNetworks()
   const [from, setFrom] = useState<CheckSide>({ type: 'network' })
   const [to, setTo] = useState<CheckSide>({ type: 'network' })
@@ -189,7 +192,7 @@ export const AccessChecker = ({ onCreateRule }: AccessCheckerProps) => {
         <Search className="mt-0.5 h-5 w-5 shrink-0 text-blue-500" />
         <div className="min-w-0">
           <h3 className="text-lg font-semibold">{t('accessCheck.title')}</h3>
-          <p className="text-sm text-gray-500">{t('accessCheck.help')}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t('accessCheck.help')}</p>
         </div>
       </div>
       <div className="grid gap-4 md:grid-cols-[1fr_auto_1fr] md:items-start">
@@ -211,11 +214,11 @@ export const AccessChecker = ({ onCreateRule }: AccessCheckerProps) => {
         aria-live="polite"
       >
         {!a || !b ? (
-          <p className="text-gray-500">{t('accessCheck.choose')}</p>
+          <p className="text-gray-500 dark:text-gray-400">{t('accessCheck.choose')}</p>
         ) : isError ? (
-          <p className="text-red-600">{t('accessCheck.error')}</p>
+          <p className="text-red-600 dark:text-red-400">{t('accessCheck.error')}</p>
         ) : !res || isFetching ? (
-          <p className="text-gray-500">{t('accessCheck.loading')}</p>
+          <p className="text-gray-500 dark:text-gray-400">{t('accessCheck.loading')}</p>
         ) : (
           <div className="space-y-3">
             <p className="flex items-start gap-2 font-medium">
@@ -245,12 +248,12 @@ export const AccessChecker = ({ onCreateRule }: AccessCheckerProps) => {
                   >
                     {t(`matrix.${d.v.verdict}`, { defaultValue: d.v.verdict })}
                   </span>
-                  <span className="text-gray-600 dark:text-gray-300">{matrixReason(t, d.v)}</span>
+                  <span className="text-gray-600 dark:text-gray-300">{matrixReason(tr, d.v)}</span>
                 </li>
               ))}
             </ul>
             {(res.forward.rules ?? []).length + (res.reverse.rules ?? []).length > 0 && (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
                 {t('accessCheck.rules', {
                   rules: [
                     ...new Set([...(res.forward.rules ?? []), ...(res.reverse.rules ?? [])]),

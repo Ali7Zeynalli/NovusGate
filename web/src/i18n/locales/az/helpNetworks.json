@@ -10,7 +10,7 @@
     "effect": "Unikal olmalıdır. Sonradan dəyişdirilə bilmir: dəyişmək üçün şəbəkəni silib yenidən yaratmaq lazımdır."
   },
   "cidr": {
-    "what": "Şəbəkənin ünvan aralığı — ünvan hovuzunun (Tənzimləmələr) içində bir /24. Boş qalsa, server növbəti boşunu seçir. İlk ünvanı hub götürür; cihazlar üçüncüdən başlayır.",
+    "what": "Şəbəkənin ünvan aralığı — ünvan hovuzunun (Parametrlər) içində bir /24. Boş qalsa, server növbəti boşunu seçir. İlk ünvanı hub götürür; cihazlar üçüncüdən başlayır.",
     "who": "Hər şəbəkə üçün lazımdır: cihazlarının hansı ünvanları işlədəcəyini müəyyən edir.",
     "effect": "Başqa şəbəkə ilə üst-üstə düşə bilməz və sonradan dəyişdirilmir. Cihaz konfiqləri bütün hovuzu marşrutlayır, ona görə hovuzun içində yeni şəbəkə heç bir cihazda yeni konfiq tələb etmir. Serverdə yeni WireGuard interfeysi (wg1, wg2…) wg0-ın 51820 portundan sonrakı ilk boş UDP portu ilə yaranır; bu port internetdən əlçatan olmalıdır."
   },

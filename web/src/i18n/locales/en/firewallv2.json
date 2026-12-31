@@ -21,7 +21,8 @@
     "submit": "Open service",
     "empty": "No services",
     "removeAria": "Remove service",
-    "confirmRemove": "Close {{protocol}}/{{ports}}?"
+    "confirmRemove": "Close {{protocol}}/{{ports}}?",
+    "sameList": "The same list as Firewall → Server protection → Open ports; this form has every option (port range, sources, interface, comment)."
   },
   "ipRules": {
     "title": "IP rules",
@@ -43,7 +44,8 @@
     "origin": "Origin",
     "removeAria": "Remove IP rule",
     "confirmRemoveBlock": "Remove the block rule for {{prefix}}?",
-    "confirmRemoveAllow": "Remove the allow rule for {{prefix}}?"
+    "confirmRemoveAllow": "Remove the allow rule for {{prefix}}?",
+    "sameList": "The same list as the blocked and allowed addresses on Server protection; this form has every option (protocol, ports, expiry, comment)."
   },
   "forwards": {
     "title": "Port forwarding",
@@ -57,11 +59,6 @@
     "target": "Target",
     "removeAria": "Remove port forward",
     "confirmRemove": "Remove the forward of {{protocol}}/{{port}}?"
-  },
-  "egress": {
-    "title": "Full tunnel (internet through the server)",
-    "intro": "Devices of the network selected in the sidebar. Enabling it changes the device's config (all IPv4 traffic, DNS 1.1.1.1): download the config again on the device.",
-    "noNodes": "No devices in the selected network."
   },
   "preview": {
     "title": "Ruleset preview",
@@ -129,6 +126,7 @@
       "dockerPostgres": "Docker publishes the database on all addresses; other interfaces cannot reach it.",
       "vpnPolicy": "Traffic from VPN clients goes through the VPN rules and network policies.",
       "forwardsToNodes": "Port forwards to VPN devices.",
+      "containerPolicy": "Connections that containers on this server start toward the VPN go through the rules about containers.",
       "vpnInboundDrop": "Other traffic into the VPN networks is dropped.",
       "sameNetwork": "Devices of the same network can reach each other.",
       "egressAccept": "Full-tunnel devices may reach the internet through the server.",

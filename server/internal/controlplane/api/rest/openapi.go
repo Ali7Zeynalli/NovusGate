@@ -14,6 +14,7 @@ import (
 	"github.com/novusgate/novusgate/internal/controlplane/backup"
 	"github.com/novusgate/novusgate/internal/controlplane/firewall"
 	"github.com/novusgate/novusgate/internal/controlplane/hostadmin"
+	"github.com/novusgate/novusgate/internal/controlplane/notify"
 	"github.com/novusgate/novusgate/internal/shared/models"
 	"github.com/novusgate/novusgate/internal/shared/version"
 )
@@ -51,6 +52,12 @@ var docQueryParams = map[string][]docParam{
 	"POST /api/v1/system/fail2ban/reload":           {{"jail", "string", "reload only this jail"}},
 	"GET /api/v1/system/fail2ban/ban-history":       {{"jail", "string", "only this jail"}, {"limit", "integer", "newest entries to return (default 100)"}},
 	"POST /api/v1/firewall/v2/services":             {confirmParam},
+	"POST /api/v1/firewall/host/port/open":          {legacyConfirmParam},
+	"POST /api/v1/firewall/host/port/close":         {legacyConfirmParam},
+	"POST /api/v1/firewall/host/ip/block":           {legacyConfirmParam},
+	"POST /api/v1/firewall/host/ip/allow":           {legacyConfirmParam},
+	"POST /api/v1/firewall/host/rules/delete":       {legacyConfirmParam},
+	"POST /api/v1/firewall/host/reset":              {legacyConfirmParam},
 	"DELETE /api/v1/firewall/v2/services/{id}":      {confirmParam},
 	"POST /api/v1/firewall/v2/ip-rules":             {confirmParam},
 	"DELETE /api/v1/firewall/v2/ip-rules/{id}":      {confirmParam},
@@ -67,19 +74,26 @@ var docQueryParams = map[string][]docParam{
 
 var confirmParam = docParam{"confirm", "boolean", "false applies at once; otherwise the change rolls back unless confirmed"}
 
+// legacyConfirmParam documents the opposite default of the old host
+// firewall routes (firewall_v1_nft.go, legacyConfirm).
+var legacyConfirmParam = docParam{"confirm", "boolean", "true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once"}
+
 // docExtraResponses documents a second success status of an operation,
 // keyed by "METHOD path".
-var docExtraResponses = map[string]map[int]any{
-	"PUT /api/v1/system/fail2ban/jail/settings": {http.StatusPartialContent: Fail2BanUpdateSettingsResponse{}},
-}
+var docExtraResponses = map[string]map[int]any{}
 
 // docOps lists every registered route; TestEveryRouteIsDocumented keeps it complete.
 var docOps = []docOp{
 	{"GET", "/health", "Liveness and component checks (always 200)", "meta", nil, 200, HealthResponse{}, true},
 	{"GET", "/api/v1/openapi.json", "This document", "meta", nil, 200, freeform{}, false},
-	{"POST", "/api/v1/auth/login", "Log in", "auth", LoginRequest{}, 200, LoginResponse{}, true},
+	{"POST", "/api/v1/auth/login", "Log in (401 invalid_credentials; with two-step login: 401 two_factor_required without a code, 401 invalid_two_factor_code)", "auth", LoginRequest{}, 200, LoginResponse{}, true},
 	{"PUT", "/api/v1/auth/password", "Change a password", "auth", UpdatePasswordRequest{}, 200, StatusResponse{}, false},
 	{"POST", "/api/v1/auth/logout", "Log out (revokes this session)", "auth", nil, 204, nil, false},
+	{"POST", "/api/v1/auth/2fa/setup", "Start two-step login for the own account: a secret and its QR code (400 invalid_password; 409 two_factor_already_enabled)", "auth", TwoFactorSetupRequest{}, 200, TwoFactorSetupResponse{}, false},
+	{"POST", "/api/v1/auth/2fa/enable", "Confirm the setup with a code from the app; returns the recovery codes once and ends the user's other sessions (400 invalid_two_factor_code; 409 two_factor_not_started)", "auth", TwoFactorEnableRequest{}, 200, TwoFactorEnableResponse{}, false},
+	{"POST", "/api/v1/auth/2fa/disable", "Turn two-step login off for the own account: password and a code (409 two_factor_not_enabled, two_factor_is_required)", "auth", TwoFactorDisableRequest{}, 204, nil, false},
+	{"DELETE", "/api/v1/users/{id}/2fa", "Turn two-step login off for a user who lost the phone (admin); ends the user's sessions", "users", nil, 204, nil, false},
+	{"PUT", "/api/v1/settings/security", "Require two-step login of every user, or lift that (admin; 409 two_factor_needed_first)", "settings", SecuritySettings{}, 200, SecuritySettings{}, false},
 	{"GET", "/api/v1/users", "List users", "users", nil, 200, []models.User{}, false},
 	{"POST", "/api/v1/users", "Create a user", "users", CreateUserRequest{}, 201, models.User{}, false},
 	{"DELETE", "/api/v1/users/{id}", "Delete a user", "users", nil, 204, nil, false},
@@ -143,11 +157,18 @@ var docOps = []docOp{
 	{"GET", "/api/v1/audit", "Audit log: changes made through the API and login attempts, newest first", "audit", nil, 200, AuditLogResponse{}, false},
 	{"GET", "/api/v1/auth/sessions", "Login sessions that have not expired (current marks the caller's)", "auth", nil, 200, SessionsResponse{}, false},
 	{"DELETE", "/api/v1/auth/sessions/{id}", "End a login session", "auth", nil, 204, nil, false},
-	{"GET", "/api/v1/notifications/settings", "Telegram notification settings (the bot token is never returned)", "notifications", nil, 200, models.NotificationSettings{}, false},
-	{"PUT", "/api/v1/notifications/settings", "Update the Telegram notification settings; an empty bot_token keeps the stored one", "notifications", NotificationSettingsRequest{}, 200, models.NotificationSettings{}, false},
+	{"GET", "/api/v1/notifications/settings", "Notification channels and events (stored secrets are never returned)", "notifications", nil, 200, models.NotificationSettings{}, false},
+	{"GET", "/api/v1/notifications/status", "How the last deliveries of each channel went, since the control plane started", "notifications", nil, 200, []notify.ChannelStatus{}, false},
+	{"PUT", "/api/v1/notifications/settings", "Replace the notification settings; a secret that is left out keeps its stored value", "notifications", NotificationSettingsRequest{}, 200, models.NotificationSettings{}, false},
 	{"GET", "/api/v1/settings/vpn", "Address pool every device config routes, and the /24 a new network would get", "settings", nil, 200, VPNSettingsResponse{}, false},
 	{"PUT", "/api/v1/settings/vpn", "Change the address pool (admin); devices need their config once more", "settings", VPNSettingsRequest{}, 200, VPNSettingsResponse{}, false},
-	{"POST", "/api/v1/notifications/test", "Send a test message to the configured chat", "notifications", nil, 200, StatusMessageResponse{}, false},
+	{"POST", "/api/v1/notifications/test", "Send a test message through one saved channel, on or off", "notifications", NotificationTestRequest{}, 200, StatusMessageResponse{}, false},
+	{"GET", "/api/v1/monitoring/settings", "Monitoring modules and how the last reads went (admin)", "monitoring", nil, 200, MonitoringResponse{}, false},
+	{"PUT", "/api/v1/monitoring/settings", "Change the monitoring settings (admin; 400 monitoring_token_required before a token exists, otlp_url_required, invalid_otlp_url, invalid_otlp_headers, otlp_headers_required when the service changed, and the same for logs)", "monitoring", MonitoringRequest{}, 200, MonitoringResponse{}, false},
+	{"POST", "/api/v1/monitoring/prometheus/token", "Create or replace the token Prometheus reads with (admin); shown once, the old one stops working", "monitoring", nil, 200, PrometheusTokenResponse{}, false},
+	{"POST", "/api/v1/monitoring/otlp/test", "Send the numbers once to the saved OpenTelemetry service (admin; on or off; 502 otlp_failed with the reason)", "monitoring", nil, 200, StatusMessageResponse{}, false},
+	{"POST", "/api/v1/monitoring/logs/test", "Send a test line to the saved log service (admin; on or off; 502 logs_failed with the reason)", "monitoring", nil, 200, StatusMessageResponse{}, false},
+	{"GET", "/api/v1/metrics", "The server's numbers in the Prometheus text format. Needs no session and no API key but the module's token (Authorization: Bearer), from an address in the VPN; 404 monitoring_disabled while the module is off", "monitoring", nil, 200, mediaType("text/plain"), true},
 	{"GET", "/api/v1/debug/wireguard/{networkId}", "Compare DB nodes with live peers", "networks", nil, 200, DebugWireGuardResponse{}, false},
 	{"GET", "/api/v1/stats/overview", "Dashboard counters", "system", nil, 200, StatsOverviewResponse{}, false},
 	{"GET", "/api/v1/system/info", "Host CPU, memory, disk, uptime", "system", nil, 200, SystemInfoResponse{}, false},
@@ -156,15 +177,16 @@ var docOps = []docOp{
 	{"POST", "/api/v1/system/fail2ban/unban", "Unban an IP", "fail2ban", Fail2BanJailIPRequest{}, 200, StatusMessageResponse{}, false},
 	{"POST", "/api/v1/system/fail2ban/ban", "Ban an IP", "fail2ban", Fail2BanBanRequest{}, 200, Fail2BanBanResponse{}, false},
 	{"GET", "/api/v1/system/fail2ban/jail/settings", "Jail settings", "fail2ban", nil, 200, Fail2BanJailSettingsResponse{}, false},
-	{"PUT", "/api/v1/system/fail2ban/jail/settings", "Update jail settings; 206 when only some were applied", "fail2ban", Fail2BanJailSettingsRequest{}, 200, Fail2BanUpdateSettingsResponse{}, false},
+	{"PUT", "/api/v1/system/fail2ban/jail/settings", "Save jail settings: written to NovusGate's fail2ban file, tested and reloaded; refused as a whole (409 fail2ban_rejected) when fail2ban does not take them", "fail2ban", Fail2BanJailSettingsRequest{}, 200, Fail2BanUpdateSettingsResponse{}, false},
 	{"GET", "/api/v1/system/fail2ban/whitelist", "Ignored IPs of a jail", "fail2ban", nil, 200, Fail2BanWhitelistResponse{}, false},
-	{"PUT", "/api/v1/system/fail2ban/whitelist", "Add or remove an ignored IP", "fail2ban", Fail2BanWhitelistRequest{}, 200, StatusMessageResponse{}, false},
+	{"PUT", "/api/v1/system/fail2ban/whitelist", "Add or remove an address that is never banned (every jail); saved like the jail settings", "fail2ban", Fail2BanWhitelistRequest{}, 200, StatusMessageResponse{}, false},
 	{"GET", "/api/v1/system/fail2ban/permanent-bans", "Permanent bans", "fail2ban", nil, 200, PermanentBansResponse{}, false},
 	{"DELETE", "/api/v1/system/fail2ban/permanent-bans", "Remove a permanent ban", "fail2ban", Fail2BanIPRequest{}, 200, StatusMessageResponse{}, false},
 	{"POST", "/api/v1/system/fail2ban/jail/control", "Start or stop a jail", "fail2ban", Fail2BanJailControlRequest{}, 200, StatusMessageResponse{}, false},
 	{"POST", "/api/v1/system/fail2ban/reload", "Reload fail2ban", "fail2ban", nil, 200, Fail2BanReloadResponse{}, false},
 	{"GET", "/api/v1/system/fail2ban/ping", "Is fail2ban alive", "fail2ban", nil, 200, Fail2BanPingResponse{}, false},
 	{"GET", "/api/v1/system/fail2ban/ban-history", "Ban/unban history, newest first", "fail2ban", nil, 200, Fail2BanHistoryResponse{}, false},
+	{"GET", "/api/v1/system/fail2ban/checks", "What keeps fail2ban from protecting the server", "fail2ban", nil, 200, Fail2BanChecksResponse{}, false},
 	{"GET", "/api/v1/firewall/host/rules", "Host firewall chains (iptables, or a synthetic view in nft mode)", "firewall-host", nil, 200, FirewallStatus{}, false},
 	{"POST", "/api/v1/firewall/host/port/open", "Open a port", "firewall-host", OpenPortRequest{}, 200, OpenPortResponse{}, false},
 	{"POST", "/api/v1/firewall/host/port/close", "Close a port", "firewall-host", ClosePortRequest{}, 200, ClosePortResponse{}, false},
@@ -314,6 +336,27 @@ func (g *schemaGen) structSchema(t reflect.Type) map[string]any {
 		s["required"] = required
 	}
 	return s
+}
+
+// routeSummary is a route's documented summary, up to its first details.
+func routeSummary(method, path string) string {
+	for _, op := range docOps {
+		if op.Method == method && op.Path == path {
+			return op.Summary[:shortest(op.Summary, " (", ": ", "; ")]
+		}
+	}
+	return ""
+}
+
+// shortest is where the first of the marks stands, or the end of the text.
+func shortest(text string, marks ...string) int {
+	end := len(text)
+	for _, m := range marks {
+		if i := strings.Index(text[:end], m); i >= 0 {
+			end = i
+		}
+	}
+	return end
 }
 
 // openAPIDocument builds the OpenAPI 3.0.3 document from docOps.

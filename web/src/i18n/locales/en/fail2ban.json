@@ -1,5 +1,5 @@
 {
-  "title": "Fail2Ban Control Panel",
+  "title": "Fail2Ban",
   "description": "Intrusion prevention and IP ban management",
   "responsive": "Responsive",
   "jailLabel": "Jail:",
@@ -56,22 +56,31 @@
     "emptyHint": "All clear in {{jail}} jail"
   },
   "whitelist": {
-    "title": "Whitelist for {{jail}}",
-    "subtitle": "IPs that will never be banned",
+    "title": "Whitelist",
+    "subtitle": "Addresses that are never banned, in every jail. Saved on the server.",
     "placeholder": "Enter IP or CIDR (e.g., 192.168.1.0/24)",
     "confirmRemove": "Remove {{ip}} from whitelist?",
     "empty": "No whitelisted IPs"
   },
   "settings": {
     "title": "Settings for {{jail}}",
-    "subtitle": "Configure ban parameters (changes apply immediately)",
-    "bantime": "Ban Time",
-    "maxretry": "Max Retry",
-    "findtime": "Find Time",
-    "bantimeHint": "Seconds (-1 = permanent)",
-    "maxretryHint": "Failed attempts before ban",
-    "findtimeHint": "Time window (seconds)",
-    "save": "Save Settings"
+    "subtitle": "Saved on the server: the values stay after a Fail2Ban reload and after a reboot.",
+    "bantime": "First ban",
+    "maxretry": "Failed attempts",
+    "findtime": "Counted within",
+    "bantimeHint": "Seconds, or 10m, 1h, 1d, 1w (-1 = permanent)",
+    "maxretryHint": "Failed attempts before a ban (1 to 100)",
+    "findtimeHint": "Seconds, or 10m, 1h, 1d",
+    "save": "Save Settings",
+    "increment": "Longer ban each time",
+    "incrementHint": "Every further ban of the same address is twice as long as the one before.",
+    "maxtime": "Longest ban",
+    "maxtimeHint": "Seconds, or 1d, 1w",
+    "notSaved": "These values come from the server's own Fail2Ban files. Save writes them to the file NovusGate keeps.",
+    "summary": "{{maxretry}} failed attempts within {{findtime}} ban the address for {{sequence}}.",
+    "summaryGrowing": "{{maxretry}} failed attempts within {{findtime}} ban the address; each ban is longer: {{sequence}}.",
+    "summaryPermanent": "{{maxretry}} failed attempts within {{findtime}} ban the address for good.",
+    "summaryInvalid": "Fill in the attempts and the two times (seconds, or 10m, 1h, 1d, 1w)."
   },
   "permanent": {
     "title": "Permanent Bans (iptables)",
@@ -110,5 +119,31 @@
     "reloadFailed": "Failed to reload Fail2Ban",
     "reloaded": "Fail2Ban reloaded",
     "settingsPartial": "Some settings were not saved"
+  },
+  "recidive": {
+    "title": "Repeat offenders",
+    "subtitle": "An address that keeps coming back after its bans run out is banned much longer, on every port.",
+    "on": "On",
+    "off": "Off",
+    "enable": "Switch on",
+    "disable": "Switch off",
+    "rule": "{{bans}} bans within {{window}} → banned for {{ban}} on every port.",
+    "editHint": "To change these numbers choose the jail \"recidive\" at the top of the page.",
+    "offHint": "While it is off, an address is banned again and again for the same time."
+  },
+  "checks": {
+    "title": "Protection check",
+    "ok": "Fail2Ban protects the server: nothing is wrong.",
+    "not_installed": "Fail2Ban is not installed on the server: nothing bans failed logins.",
+    "not_running": "Fail2Ban is installed but does not run: nothing bans failed logins. Start it under Server → Services.",
+    "sshd_off": "The SSH jail (sshd) does not run: failed SSH logins are not banned.",
+    "port_mismatch": "SSH listens on port {{ssh_ports}}, but the SSH jail bans on port {{jail_ports}}: a banned address can still reach SSH. Run the firewall setup on the server again (Center → Update).",
+    "whitelist_off": "The whitelist is not in effect for {{addresses}}: another Fail2Ban file on the server replaces it, so these addresses can be banned.",
+    "admin_not_whitelisted": "The admin VPN network ({{network}}) is not on the whitelist: an admin who mistypes the SSH password a few times is banned.",
+    "overridden": "The jail {{jail}} does not run with the values saved here ({{settings}}): another Fail2Ban file on the server sets them.",
+    "recidive_off": "Repeat offenders is switched on here but does not run: another Fail2Ban file switches it off, or it could not start.",
+    "recidive_blind": "Repeat offenders reads another file than the one Fail2Ban logs to ({{log}}), so it never sees a ban and never acts.",
+    "recidive_never": "Repeat offenders can never act: {{bans}} SSH bans of one address take at least {{needed}}, but they are counted within {{window}}. Shorten the first ban or widen its window.",
+    "no_action": "The jail {{jail}} runs but has no ban action: it counts failed logins and bans nobody. This happens when Fail2Ban is only reloaded after its ban method changed. Run the firewall setup on the server again (Center → Update), or on the server: fail2ban-client reload --restart {{jail}}"
   }
 }

@@ -58,7 +58,7 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader help="dashboard.page" title={t('title')} description={t('description')} />
 
       {/* Server Info Card */}
       {systemInfo && (
@@ -235,7 +235,7 @@ export const DashboardPage: React.FC = () => {
               </p>
             </div>
           </div>
-          <p className="text-xs text-gray-500">{t('stats.acrossNetworks')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('stats.acrossNetworks')}</p>
         </Card>
 
         <Card>
@@ -250,7 +250,7 @@ export const DashboardPage: React.FC = () => {
               </p>
             </div>
           </div>
-          <p className="text-xs text-gray-500">{t('stats.acrossNetworks')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('stats.acrossNetworks')}</p>
         </Card>
       </div>
 
@@ -288,7 +288,7 @@ export const DashboardPage: React.FC = () => {
                         <h3 className="font-semibold text-gray-900 dark:text-white">
                           {label.name}
                         </h3>
-                        <p className="text-xs text-gray-500 font-mono">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
                           {network.cidr} • {network.interface}
                         </p>
                         {label.note && (
@@ -305,7 +305,7 @@ export const DashboardPage: React.FC = () => {
                           {t('networks.online', { n: network.online_nodes })}
                         </span>
                         <span className="text-gray-400">•</span>
-                        <span className="text-gray-500">
+                        <span className="text-gray-500 dark:text-gray-400">
                           {t('networks.offline', { n: network.offline_nodes })}
                         </span>
                       </div>
@@ -342,7 +342,7 @@ export const DashboardPage: React.FC = () => {
 
                   {/* Traffic */}
                   <div className="flex items-center gap-4 mt-3 pt-3 border-t border-gray-200 dark:border-gray-600 text-xs">
-                    <div className="flex items-center gap-1 text-blue-600">
+                    <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
                       <ArrowDownToLine className="w-3 h-3" />
                       <span>{formatBytes(network.transfer_rx)}</span>
                     </div>

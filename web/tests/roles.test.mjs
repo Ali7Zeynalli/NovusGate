@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { networkScope, roleAtLeast } from '../src/lib/roles.ts'
 
@@ -54,4 +55,17 @@ test('networkScope reads the role scope and the own-network limit', () => {
   assert.equal(networkScope({ network_ids: [] }).mode, 'all')
   assert.equal(networkScope({ scope_mode: 'listed', network_ids: ['n1'] }).full, false)
   assert.equal(networkScope(undefined).mode, 'all')
+})
+
+// The roles card named the Viewer role differently from the user list (az).
+test('the built-in roles have one name everywhere in a language', () => {
+  for (const lang of ['az', 'en']) {
+    const s = JSON.parse(
+      readFileSync(new URL(`../src/i18n/locales/${lang}/settings.json`, import.meta.url), 'utf8')
+    )
+    const { admin, operator, viewer } = s.users.roles
+    for (const name of [admin, operator, viewer]) assert.ok(s.roles.empty.includes(name), `${lang}: ${name}`)
+    assert.ok(s.roles.likeOperator.includes(operator), `${lang}: likeOperator`)
+    assert.ok(s.roles.likeViewer.includes(viewer), `${lang}: likeViewer`)
+  }
 })

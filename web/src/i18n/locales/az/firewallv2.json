@@ -21,7 +21,8 @@
     "submit": "Servisi aç",
     "empty": "Servis yoxdur",
     "removeAria": "Servisi sil",
-    "confirmRemove": "{{protocol}}/{{ports}} bağlansın?"
+    "confirmRemove": "{{protocol}}/{{ports}} bağlansın?",
+    "sameList": "Firewall → Server qorunması → Açıq portlar ilə eyni siyahıdır; bu formada bütün seçimlər var (port aralığı, mənbələr, interfeys, şərh)."
   },
   "ipRules": {
     "title": "IP qaydaları",
@@ -43,7 +44,8 @@
     "origin": "Mənbə növü",
     "removeAria": "IP qaydasını sil",
     "confirmRemoveBlock": "{{prefix}} üçün bloklama qaydası silinsin?",
-    "confirmRemoveAllow": "{{prefix}} üçün icazə qaydası silinsin?"
+    "confirmRemoveAllow": "{{prefix}} üçün icazə qaydası silinsin?",
+    "sameList": "Server qorunmasındakı bloklanan və icazə verilən ünvanlarla eyni siyahıdır; bu formada bütün seçimlər var (protokol, portlar, müddət, şərh)."
   },
   "forwards": {
     "title": "Port yönləndirmə",
@@ -57,11 +59,6 @@
     "target": "Hədəf",
     "removeAria": "Port yönləndirməni sil",
     "confirmRemove": "{{protocol}}/{{port}} yönləndirməsi silinsin?"
-  },
-  "egress": {
-    "title": "Tam tunel (internet server üzərindən)",
-    "intro": "Yan paneldə seçilmiş şəbəkənin cihazları. Aktivləşdirmək cihazın konfiqurasiyasını dəyişir (bütün IPv4 trafiki, DNS 1.1.1.1): konfiqurasiyanı cihazda yenidən yükləyin.",
-    "noNodes": "Seçilmiş şəbəkədə cihaz yoxdur."
   },
   "preview": {
     "title": "Qaydalar dəstinin önizləməsi",
@@ -129,6 +126,7 @@
       "dockerPostgres": "Docker verilənlər bazasını bütün ünvanlarda dərc edir; digər interfeyslər ona çata bilmir.",
       "vpnPolicy": "VPN müştərilərinin trafiki VPN qaydalarından və şəbəkə siyasətlərindən keçir.",
       "forwardsToNodes": "VPN cihazlarına port yönləndirmələri.",
+      "containerPolicy": "Bu serverdəki konteynerlərin VPN-ə başladığı əlaqələr konteyner qaydalarından keçir.",
       "vpnInboundDrop": "VPN şəbəkələrinə gedən digər trafik atılır.",
       "sameNetwork": "Eyni şəbəkənin üzvləri bir-birinə çata bilir.",
       "egressAccept": "Tam tunel cihazları server üzərindən internetə çıxa bilər.",

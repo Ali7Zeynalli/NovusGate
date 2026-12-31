@@ -4,6 +4,9 @@ set -e
 @@SHELL_HELPERS@@
 
 INSTALL_DIR="/opt/NovusGate"
+# The host setup script, uploaded by the Center for this run only.
+HOST_SETUP_SCRIPT=@@HOST_SETUP_SCRIPT@@
+trap 'if [ -n "$HOST_SETUP_SCRIPT" ]; then rm -f "$HOST_SETUP_SCRIPT"; fi' EXIT
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -170,6 +173,17 @@ else
   log_info "Fail2Ban already installed ✓"
 fi
 
+# Host setup: automatic security updates, time sync and the Docker log
+# limit. Docker restarts here when the limit is new; no NovusGate container
+# exists yet. A component that cannot be set up does not stop the install:
+# Center > Server setup shows it and tries again.
+log_info "Setting up the host (security updates, time sync, Docker log limit)..."
+if [ -n "$HOST_SETUP_SCRIPT" ] && [ -f "$HOST_SETUP_SCRIPT" ]; then
+  bash "$HOST_SETUP_SCRIPT" apply updates,time,docker-logs || log_warn "Some host setup is missing (see the lines above). Center > Server setup can try again."
+else
+  log_warn "The host setup script was not uploaded, so this step is skipped. Center > Server setup does it."
+fi
+
 # Generate Keys
 umask 077
 WG_SERVER_PRIVATE_KEY=$(wg genkey)
@@ -195,12 +209,12 @@ WG0
 systemctl enable wg-quick@wg0
 systemctl restart wg-quick@wg0
 
-# Generate Client Config. It routes the address pool every device config
-# routes (10.0.0.0/8, server-side routing), so new networks need no new
-# admin config while the panel keeps that pool. An admin subnet outside it,
-# or a hub reached at a 10.x address (its handshakes would enter the
-# tunnel), routes the admin subnet only.
-case "$VPN_SUBNET:$SERVER_IP" in 10.*:10.*) ADMIN_ROUTES=$VPN_SUBNET ;; 10.*) ADMIN_ROUTES=10.0.0.0/8 ;; *) ADMIN_ROUTES=$VPN_SUBNET ;; esac
+# Generate Client Config. It routes the admin subnet and the address pool of
+# a new installation (100.64.0.0/10, store.DefaultVPNPool in the server), so
+# networks made in the panel need no new admin config while the panel keeps
+# that pool. A hub reached at an address inside the pool (its handshakes
+# would enter the tunnel) routes the admin subnet only.
+case "$SERVER_IP" in 100.6[4-9].*|100.[7-9][0-9].*|100.1[01][0-9].*|100.12[0-7].*) ADMIN_ROUTES=$VPN_SUBNET ;; *) ADMIN_ROUTES="100.64.0.0/10, $VPN_SUBNET" ;; esac
 cat <<CLIENT > /tmp/admin-vpn.conf
 [Interface]
 PrivateKey = $WG_CLIENT_PRIVATE_KEY
@@ -253,6 +267,7 @@ ADMIN_PASSWORD=$ADMIN_PASSWORD
 WG_SERVER_ENDPOINT=$ENDPOINT_HOST
 ADMIN_CIDR=$VPN_SUBNET
 VPN_IP=$VPN_IP
+FIREWALL_ENGINE=nft
 EOF
 chmod 600 "$INSTALL_DIR/server/deployments/docker/.env"
 # No web/.env: since P4b the panel calls the API through its own nginx,
@@ -267,6 +282,44 @@ compose -f server/deployments/docker/docker-compose.yml up -d --build
 # Wait
 log_info "Waiting 30 seconds..."
 sleep 30
+
+# The nftables firewall engine is the default. The control plane takes the
+# firewall over from the installer's iptables rules when it starts. On a
+# server where it cannot (it says why), iptables keeps enforcing, and .env
+# is set back so that the two agree.
+log_info "Waiting for the nftables firewall engine..."
+FW_HANDED_OVER=""
+for _ in $(seq 1 40); do
+  FW_LOGS="$(docker logs novusgate-control-plane 2>&1 || true)"
+  if echo "$FW_LOGS" | grep -q 'handed over to nftables'; then
+    FW_HANDED_OVER=1
+    break
+  fi
+  if echo "$FW_LOGS" | grep -qE 'host not ready for FIREWALL_ENGINE=nft|\[Firewall\] startup failed'; then
+    break
+  fi
+  sleep 3
+done
+if [ -n "$FW_HANDED_OVER" ]; then
+  # fail2ban must ban through nftables now; in nft mode the script changes nothing else.
+  bash "$INSTALL_DIR/server/deployments/docker/setup-firewall.sh" || log_warn "setup-firewall.sh failed in nftables mode: fail2ban may still ban through iptables."
+  log_info "Firewall engine: nftables ✓"
+else
+  log_warn "The nftables firewall engine did not start on this server, so it uses the iptables engine:"
+  echo "$FW_LOGS" | grep -F '[Firewall]' | tail -n 3 || true
+  sed -i 's/^FIREWALL_ENGINE=.*/FIREWALL_ENGINE=iptables/' "$INSTALL_DIR/server/deployments/docker/.env"
+  compose -f server/deployments/docker/docker-compose.yml up -d control-plane
+  log_warn "Limits, the traffic quota and the Advanced firewall tab need nftables. Center > Firewall engine > Check only says what is missing."
+fi
+
+# Say whether failed SSH logins are really banned: an installer that only
+# installs fail2ban does not know. The control plane wrote its protection
+# settings when it started (jail.d/novusgate-settings.local).
+if fail2ban-client status sshd > /dev/null 2>&1; then
+  log_info "Fail2Ban: the SSH jail runs ✓ (settings and checks: panel > Fail2Ban)"
+else
+  log_warn "Fail2Ban: the SSH jail does not run. Open panel > Fail2Ban: the protection check says why."
+fi
 
 # Initialize
 log_info "Skipping default network creation (Admin Network is auto-created)..."

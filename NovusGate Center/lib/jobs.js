@@ -20,7 +20,10 @@ function createJobLock() {
     return cur ? cur.action : null;
   }
 
-  return { tryStart, running };
+  // anyRunning: does a job run on any server (auto-lock waits for it).
+  const anyRunning = () => active.size > 0;
+
+  return { tryStart, running, anyRunning };
 }
 
 module.exports = { createJobLock };

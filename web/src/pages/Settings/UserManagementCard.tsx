@@ -1,19 +1,34 @@
-import { Shield, Trash2, User, UserPlus } from 'lucide-react'
+import { Shield, ShieldOff, Trash2, User, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useCreateUser, useDeleteUser, useRoles, useSetUserRole, useUsers } from '@/api/client'
+import {
+  useCreateUser,
+  useDeleteUser,
+  useMe,
+  useResetUserTwoFactor,
+  useRoles,
+  useSetUserRole,
+  useUsers,
+} from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
+import { useConfirm } from '@/components/Confirm'
 import { HelpTip } from '@/components/HelpTip'
+import { Badge } from '@/components/ui'
 import { locale } from '@/i18n'
+import { useAppStore } from '@/store'
 import type { UserRole } from '@/types'
 
 const roles: UserRole[] = ['admin', 'operator', 'viewer']
 
 export const UserManagementCard: React.FC = () => {
   const { t } = useTranslation('settings')
+  const ask = useConfirm()
   const { data: users, isLoading } = useUsers()
   const createUser = useCreateUser()
   const deleteUser = useDeleteUser()
+  // An admin can turn off another user's two-step login (lost phone).
+  const resetTwoFactor = useResetUserTwoFactor()
+  const { data: me } = useMe()
   const setRole = useSetUserRole()
   const customRoles = (useRoles().data?.roles ?? []).filter((r) => r !== null)
 
@@ -39,10 +54,12 @@ export const UserManagementCard: React.FC = () => {
 
   const handleDelete = async (id: string, username: string) => {
     if (username === 'admin') {
-      alert(t('users.cannotDeleteAdmin')) // Simple protection
+      useAppStore
+        .getState()
+        .addNotification({ type: 'warning', title: t('users.cannotDeleteAdmin') }) // Simple protection
       return
     }
-    if (confirm(t('users.deleteConfirm', { username }))) {
+    if (await ask(t('users.deleteConfirm', { username }), { danger: true })) {
       await deleteUser.mutateAsync(id)
     }
   }
@@ -98,6 +115,7 @@ export const UserManagementCard: React.FC = () => {
                   type="password"
                   placeholder={t('users.passwordPlaceholder')}
                   value={newPassword}
+                  minLength={8}
                   onChange={(e) => setNewPassword(e.target.value)}
                   className="min-w-0 flex-1 px-3 py-2 text-sm border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                   required
@@ -144,7 +162,9 @@ export const UserManagementCard: React.FC = () => {
         )}
 
         {isLoading ? (
-          <div className="text-center py-4 text-gray-500">{t('users.loading')}</div>
+          <div className="text-center py-4 text-gray-500 dark:text-gray-400">
+            {t('users.loading')}
+          </div>
         ) : (
           <div className="space-y-2">
             {users?.map((user) => (
@@ -157,8 +177,13 @@ export const UserManagementCard: React.FC = () => {
                     <User className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-900 dark:text-white">
                       {user.username}
+                      {user.two_factor_enabled && (
+                        <Badge variant="success" size="sm">
+                          {t('users.twoFactorOn')}
+                        </Badge>
+                      )}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       {t('users.created', {
@@ -198,6 +223,24 @@ export const UserManagementCard: React.FC = () => {
                       </optgroup>
                     )}
                   </select>
+                  {user.two_factor_enabled && user.id !== me?.id && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (
+                          await ask(t('users.resetTwoFactorConfirm', { username: user.username }), {
+                            danger: true,
+                          })
+                        )
+                          resetTwoFactor.mutate(user.id)
+                      }}
+                      className="p-2 text-gray-500 hover:text-amber-600 dark:text-gray-400 dark:hover:text-amber-400"
+                      title={t('users.resetTwoFactor')}
+                      aria-label={t('users.resetTwoFactorFor', { username: user.username })}
+                    >
+                      <ShieldOff className="w-4 h-4" />
+                    </button>
+                  )}
                   {user.username !== 'admin' && ( // Hide delete for admin
                     <button
                       type="button"
@@ -212,7 +255,9 @@ export const UserManagementCard: React.FC = () => {
               </div>
             ))}
             {users?.length === 0 && (
-              <p className="text-center text-gray-500 py-4">{t('users.empty')}</p>
+              <p className="text-center text-gray-500 dark:text-gray-400 py-4">
+                {t('users.empty')}
+              </p>
             )}
           </div>
         )}

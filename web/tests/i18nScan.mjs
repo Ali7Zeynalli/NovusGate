@@ -100,6 +100,21 @@ function getPath(obj, path) {
   return path.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), obj)
 }
 
+// translator gives the texts of one language the way i18next does, with
+// {{name}} and $t(ns:key), for tests of code that shows them.
+export function translator(lang) {
+  const texts = loadLocale(lang)
+  const t = (key, params = {}) => {
+    const [ns, path] = key.split(':')
+    const text = getPath(texts[ns] ?? {}, path)
+    if (typeof text !== 'string') return undefined
+    return text
+      .replace(/\{\{(\w+)\}\}/g, (_, name) => params[name])
+      .replace(/\$t\(([^)]+)\)/g, (_, inner) => t(inner, params))
+  }
+  return t
+}
+
 // scanKeys finds t('key') calls whose key is missing from the English locale.
 export function scanKeys(file, en) {
   const src = stripComments(readFileSync(file, 'utf8'))

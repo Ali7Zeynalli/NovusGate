@@ -1,0 +1,286 @@
+{
+  "button": "{{title}} haqqında",
+  "title": "{{title}} haqqında",
+  "parts": {
+    "purpose": "Nə üçündür",
+    "does": "Nə edir",
+    "rules": "Qaydalar",
+    "how": "Necə işlədilir"
+  },
+  "dashboard": {
+    "page": {
+      "purpose": "Bütün sistemə qısa baxış: server sağlamdırmı, cihazlar qoşulubmu.",
+      "does": "Serverin CPU, yaddaş, disk və işləmə müddətini, neçə şəbəkə və cihaz olduğunu, neçəsinin onlayn, oflayn, gözləmədə və ya müddəti bitmiş olduğunu, ümumi trafiki və hər şəbəkəni öz rəqəmləri ilə göstərir.",
+      "rules": "Burada heç nə dəyişdirilmir. Rəqəmlər özü yenilənir; trafik WireGuard sayğacları başlayandan sayılır.",
+      "how": "Əvvəlcə qırmızı və ya oflayn rəqəmlərə baxın.\nSəhifəsini açmaq üçün şəbəkəni basın.\nQalan hər şey üçün soldakı menyunu işlədin."
+    }
+  },
+  "networks": {
+    "page": {
+      "purpose": "VPN şəbəkələri ayrı otaqlardır: bir şəbəkənin cihazları qayda icazə verənə qədər başqa şəbəkəni görmür.",
+      "does": "Hər şəbəkəni ünvan aralığı, WireGuard interfeysi, portu, server ünvanı və tunel rejimi ilə göstərir, yeni şəbəkə yaratmağa və silməyə imkan verir.",
+      "rules": "Ad bir dəfə işlənir (1–100 simvol). Boş ünvan aralığı ünvan hovuzunun növbəti boş /24-ünü alır. Admin VPN panelin açıldığı şəbəkədir və silinə bilməz. Şəbəkəni silmək bütün cihazlarını ayırır və geri qaytarılmır.",
+      "how": "«Şəbəkə yarat» basın, ad yazın və tunel rejimini seçin.\nCihazlarını, qaydalarını, qruplarını və xəritəsini görmək üçün şəbəkəni açın.\nSilmək üçün səbət düyməsini basıb şəbəkənin adını yazın."
+    }
+  },
+  "network": {
+    "page": {
+      "purpose": "Bir şəbəkə haqqında hər şey bir yerdə.",
+      "does": "Yuxarıdakı rəqəmlər onlayn cihazları, trafiki, tunel rejimini, qaydaları və diqqət tələb edənləri göstərir. Tablar şəbəkənin ayarlarını, cihazlarını, ona kimin çata bildiyini, qruplarını, limitlərini və xəritəsini göstərir.",
+      "rules": "Nəyi dəyişə biləcəyiniz rolunuzdan asılıdır. Tunel rejiminin dəyişməsi aid cihazların konfiqini bir daha yükləməyi tələb edir.",
+      "how": "Əvvəlcə yuxarı sıranı oxuyun.\nTab seçin; ünvan tabı saxlayır, səhifəni yeniləyəndə orada qalırsınız.\nAçıq tab haqqında oxumaq üçün tabların yanındakı ?-i basın."
+    },
+    "tabs": {
+      "overview": {
+        "purpose": "Şəbəkənin öz ayarları və ən çox trafik işlədən cihazları.",
+        "does": "Ünvan aralığını, interfeysi, portu, server ünvanını və açıq açarı, interfeysin işlədiyini, tunel rejimini, cihazların işlətdiyi DNS serverləri, sahibi və ən çox trafik işlədən cihazları göstərir.",
+        "rules": "Ən çoxu üç IPv4 DNS serveri; cihazlar hub-dan soruşur, hub isə yönləndirir, ona görə DNS dəyişikliyi yeni konfiq tələb etmir. Tam tunel cihazların bütün IPv4 trafikini serverdən keçirir və onu yalnız admin seçə bilir.",
+        "how": "VPN (split) ilə tam tunel arasında keçmək üçün «Dəyiş» basın.\nDNS serverləri yazıb «Yadda saxla» basın.\nRol öz şəbəkələri ilə məhdudlaşanda sahib seçin."
+      },
+      "devices": {
+        "purpose": "Bu şəbəkəyə aid cihazlar.",
+        "does": "Hər cihazı vəziyyəti, son görüldüyü vaxt, trafiki, tunel rejimi, qrupları və limitləri ilə göstərir.",
+        "rules": "Bu siyahı oxumaq üçündür. Yaratmaq, redaktə və silmək Cihazlar səhifəsində olur; iki keçid onu bu şəbəkə ilə açır.",
+        "how": "Səhifəsini açmaq üçün cihazın adını basın.\nBu şəbəkəyə cihaz əlavə etmək üçün «Cihaz yarat» basın.\nRedaktə və silmə olan tam siyahı üçün «Cihazları idarə et» basın."
+      },
+      "access": {
+        "purpose": "Bu şəbəkəyə kim çata bilir və o kimə çata bilir.",
+        "does": "Hər başqa şəbəkə üçün trafikin hər istiqamətdə keçib-keçmədiyini (icazə, qadağa və ya qismən) və bu şəbəkəni, onun cihazını və ya burada üzvü olan qrupu adlandıran hər VPN qaydasını göstərir.",
+        "rules": "Şəbəkələr əvvəldən ayrıdır. Yolu yalnız qayda açır. Qaydalar burada yox, Firewall → Şəbəkələr arası bölməsində yaradılır.",
+        "how": "Hər şəbəkə üçün iki istiqaməti oxuyun.\nQayda əlavə etmək və ya dəyişmək üçün «Qaydaları idarə et» basın.\nHəmin şəbəkəni açmaq üçün adını basın."
+      },
+      "groups": {
+        "purpose": "Bu şəbəkənin cihazlarına hansı qruplar və limit profilləri toxunur.",
+        "does": "Burada üzvü olan qrupları (burada və ümumi neçə üzv) və bu cihazlara bağlanmış limit profillərini sürət və kvotaları ilə göstərir.",
+        "rules": "Qrupda bir neçə şəbəkənin cihazı ola bilər. Cihazın öz limit profili qrupunun profilindən üstündür.",
+        "how": "Üzvlərini Qruplar səhifəsində idarə etmək üçün qrupu basın.\nProfili Firewall → Limitlər bölməsində dəyişmək üçün onu basın."
+      },
+      "topology": {
+        "purpose": "Bu şəbəkənin və qonşularının şəkli.",
+        "does": "Hub-u, bu şəbəkəni cihazları ilə və başqa şəbəkələri çəkir. Yaşıl ox trafikə icazə verildiyini, kəhrəba ox qismən icazəni göstərir. Onlayn cihazlar yaşıldır.",
+        "rules": "Xəritə yalnız göstərir; heç nəyi dəyişmir.",
+        "how": "Açmaq üçün cihazı və ya başqa şəbəkəni basın.\nBöyütmək və kiçiltmək üçün + və − düymələrini işlədin."
+      }
+    }
+  },
+  "nodes": {
+    "page": {
+      "purpose": "Cihazlar VPN şəbəkəsinə qoşulan telefon, kompüter və serverlərdir.",
+      "does": "«Şəbəkə» sahəsində seçilmiş şəbəkənin cihazlarını vəziyyəti, ünvanı, trafiki, müddəti, qrupları və kvotası ilə göstərir; onları yaratmağa, redaktə etməyə, silməyə və konfiqini almağa imkan verir.",
+      "rules": "Cihaz adı bir şəbəkədə bir dəfə işlənir (1–100 simvol). Konfiqdə cihazın gizli açarı var: onu yalnız cihazın sahibinə verin. Admin VPN-dəki cihaz paneli aça bilir. Müddəti bitmiş cihaz müddəti uzadılana qədər qoşulmur.",
+      "how": "Yuxarıda şəbəkəni seçin.\n«Cihaz yarat» basın, ad və müddət yazın; «Qoşul» pəncərəsi konfiqi, QR kodu və hər sistem üçün addımları verir.\nKonfiq, redaktə və silmə üçün sətrin sağındakı düymələri işlədin; cihazın səhifəsi üçün sətri basın."
+    }
+  },
+  "node": {
+    "page": {
+      "purpose": "Bir cihaz haqqında hər şey.",
+      "does": "Qoşulub-qoşulmadığını, son görüldüyü vaxtı, müddətini, ünvanlarını, trafikini və trafik tarixçəsini, tunel rejimini, etiketlərini, limit profilini, kvotasını və sistem məlumatını göstərir.",
+      "rules": "«Yeni açar» köhnə konfiqi dərhal dayandırır; onu qoşulduğunuz cihazın özü üçün işlətməyin. Silmək cihazı dərhal ayırır və geri qaytarılmır. Burada seçilən tunel rejimi şəbəkəninkindən üstündür.",
+      "how": "Cihazı yenidən qoşmaq üçün «Konfiqi yüklə», «QR kod» və ya «Linux skripti» işlədin.\nQoşulmayanda əvvəlcə «Bağlantını bərpa et» basın.\nAd və müddət üçün «Cihazı redaktə et», tunel rejimi üçün «Bu cihaz üçün» sahəsini işlədin."
+    }
+  },
+  "topology": {
+    "page": {
+      "purpose": "Bütün VPN-in xəritəsi: server, şəbəkələr və cihazları.",
+      "does": "Hub-u ortada, şəbəkələri ətrafında, hər şəbəkənin cihazlarını isə şəbəkənin ətrafında çəkir. Şəbəkələr arasındakı oxlar qaydaların trafiki harada buraxdığını göstərir: yaşıl icazə, kəhrəba qismən.",
+      "rules": "Xəritə yalnız göstərir. Qutuları tərpətmək ekranınızdakı şəkli dəyişir, serverdə heç nəyi yox.",
+      "how": "Xəritəni düzmək üçün qutunu sürüşdürün.\nAçmaq üçün şəbəkəni və ya cihazı basın.\nBöyütmək və sığışdırmaq üçün sol aşağıdakı düymələri işlədin."
+    }
+  },
+  "groups": {
+    "page": {
+      "purpose": "Qrup adlandırılmış cihaz dəstidir: bir qayda və ya limit hamısını əhatə edir.",
+      "does": "Qrupları üzvləri ilə göstərir; qrup yaratmağa, adını dəyişməyə, silməyə və üzvlərini istənilən şəbəkədən seçməyə imkan verir.",
+      "rules": "Qrup adı bir dəfə işlənir. VPN qaydasının işlətdiyi qrup silinə bilməz; əvvəlcə qaydanı silin və ya dəyişin. Qrupu silmək cihazlarını silmir.",
+      "how": "«Yeni qrup» basıb ad verin.\n«Üzvlər» basıb cihazları işarələyin.\nQrupu VPN qaydasının mənbəyi və ya hədəfi kimi işlədin, yaxud ona limit profili bağlayın."
+    }
+  },
+  "firewall": {
+    "page": {
+      "purpose": "Firewall serverə nəyin çatacağını və VPN şəbəkələri arasında nəyin keçəcəyini müəyyən edir.",
+      "does": "Beş tab: xülasə, serverin özünün qorunması, şəbəkələr arası qaydalar, sürət və trafik limitləri və nftables mühərrikinin təkmil səhifələri.",
+      "rules": "nftables mühərriki ilə hər dəyişiklik tətbiq olunur və «Dəyişikliyi təsdiqlə» gözləyir; təsdiqlənməsə geri sayımdan sonra əvvəlki qaydalar qayıdır. Dəyişiklik öz bağlantınızı kəsərsə, bu sizi xilas edir. Host firewall dəyişiklikləri adminlər üçündür. Quraşdırmadan sonra server iptables işlədir: qaydalar işləyir, limitlər və Təkmil nftables tələb edir.",
+      "how": "Dəyişiklik edin, panel hələ cavab verirsə yuxarıdakı zolaqda «Dəyişikliyi təsdiqlə» basın.\n«İxrac et» qaydaları fayla saxlayır; «Sıfırla» NovusGate-in standart qaydalarına qaytarır.\nHər tab haqqında oxumaq üçün tabların yanındakı ?-i basın."
+    },
+    "tabs": {
+      "overview": {
+        "purpose": "Firewall üç cümlədə.",
+        "does": "Serverin neçə port açdığını və neçə ünvanı blokladığını, şəbəkələr arasında neçə qayda olduğunu və hansı mühərrikin işlədiyini göstərir.",
+        "rules": "Burada heç nə dəyişdirilmir.",
+        "how": "Tabına keçmək üçün kartdakı «Aç» basın."
+      },
+      "server": {
+        "purpose": "İnternetdən serverin özünə kim çata bilər.",
+        "does": "Açıq portları və bloklanmış ünvanları göstərir; port açmağa, ünvanı bloklamağa və ya ünvana icazə verməyə imkan verir. «Texniki detallar» xam qaydaları göstərir.",
+        "rules": "Qorunan portlar (SSH, WireGuard, panel, API və baza) bağlana bilməz ki, özünüzü kənarda qoymayasınız. Öz ünvanınızı bloklamaq olmur. Bunu yalnız adminlər dəyişir. Bu, Təkmil → Servislər və IP qaydaları ilə eyni siyahıdır.",
+        "how": "«Port aç» basın, portu və protokolu yazın.\nHücum edən ünvan üçün «IP-ni blokla», həmişə keçməli olan üçün «IP-yə icazə ver» basın.\nDəyişikliyi yuxarıdakı zolaqda təsdiqləyin."
+      },
+      "networks": {
+        "purpose": "Hansı VPN şəbəkəsi, cihazı və ya qrupu hansına çata bilər.",
+        "does": "Üç hissə: «A B-yə çata bilirmi və hansı qayda həll edir» sualına cavab verən yoxlayıcı, şəbəkələrin şəbəkələrə qarşı cədvəli (icazə, qadağa, qismən) və VPN qaydalarının siyahısı.",
+        "rules": "Şəbəkələr qayda icazə verənə qədər bir-birini görmür; eyni şəbəkənin cihazları həmişə görür. Qaydalar ən kiçik prioritet rəqəmindən başlayaraq oxunur, ilk uyğun gələn həll edir. Qayda dərhal və bağlantının hər iki istiqamətində işləyir; heç bir cihaza yeni konfiq lazım deyil. Mənbə və hədəf şəbəkə, qrup, tək cihaz, ünvan aralığı və ya hər kəs ola bilər.",
+        "how": "«VPN qaydası» basın, mənbə, hədəf, protokol, port və icazə/qadağanı seçin.\nYaxud cədvəldə «Qadağa» xanasını basın: forma həmin cüt üçün dolu açılır.\nNəticəni yoxlamaq üçün «Kim kimi görür?» hissəsini işlədin."
+      },
+      "limits": {
+        "purpose": "Limitlər bir cihazın bütün bağlantını tutmasının qarşısını alır.",
+        "does": "Limit profili yükləmə və göndərmə sürətini, açıq bağlantıların sayını, VPN-in işlədilə biləcəyi saatları və aylıq trafik kvotasını təyin edə bilir; kvotadan sonra cihaz bloklanır və ya yavaşladılır.",
+        "rules": "Bağlanmış hər cihaz limitləri özü üçün alır; onlar bölüşdürülmür. Cihazın öz profili qrupunun profilindən üstündür. Limitlər yalnız nftables mühərriki ilə tətbiq olunur; iptables ilə profil yaratmaq olar, amma heç nə etmir.",
+        "how": "«Yeni profil» basın və lazım olanı doldurun; qalanını boş saxlayın.\n«Bağla» basıb cihazları və ya qrupları seçin.\nCihazın səhifəsi kvotasını göstərir və operatora onu sıfırlamağa imkan verir."
+      },
+      "advanced": {
+        "purpose": "nftables mühərrikinin səhifələri: hər seçimi görmək istəyənlər üçün.",
+        "does": "Dörd bölmə: servislər və port yönləndirmə, canlı sayğaclar, dəyişikliklərin tarixçəsi və NovusGate-in özünün idarə etdiyi qaydalar.",
+        "rules": "nftables mühərriki tələb edir; iptables ilə tab kilidlidir və adminin nftables-i necə açacağını izah edir. Hər dəyişiklik təsdiq gözləyir.",
+        "how": "Tabların altında bölmə seçin.\nAçıq bölmə haqqında oxumaq üçün bölmələrin yanındakı ?-i basın."
+      }
+    },
+    "advanced": {
+      "nft": {
+        "purpose": "Açıq portlar, ünvan qaydaları və port yönləndirmə — bütün seçimlərlə.",
+        "does": "«Servislər» portu və ya port aralığını açır, istəsəniz yalnız müəyyən mənbələr və ya bir interfeys üçün. «IP qaydaları» ünvanı bloklayır və ya ona icazə verir, istəsəniz müəyyən tarixə qədər. «Port yönləndirmə» VPN cihazının portunu serverin açıq ünvanında dərc edir. «Qaydalar dəstinin önizləməsi» mühərrikin nəyi yükləyəcəyini göstərir.",
+        "rules": "Panel, baza və API portları icazə qaydası ilə heç vaxt internetə açılmır. Port yönləndirmə WireGuard-ın dinlədiyi portu tuta bilməz. Servislər və IP qaydaları Server qorunması ilə eyni siyahıdır.",
+        "how": "Sətri doldurub düyməsini basın.\nDəyişikliyi yuxarıdakı zolaqda təsdiqləyin.\nQaydaları oxumaq üçün «Qaydalar dəstinin önizləməsi» altında «Göstər» basın."
+      },
+      "live": {
+        "purpose": "Firewall-un hazırda nə etdiyi.",
+        "does": "Hər sayğaclı qaydanın neçə dəfə işlədiyini, son bir saatda paketləri atılmış ünvanları və bağlantı cədvəlinin nə qədər dolu olduğunu göstərir.",
+        "rules": "Yalnız oxumaq üçündür. Rədd edilmiş ünvanlar siyahısı məhdud sayda saxlayır; dolu siyahı sadəcə yenilərini yazmır.",
+        "how": "Bağlı portları kimin döydüyünü görmək üçün rədd edilmiş ünvanlara baxın.\nDavam edirsə, onu «Server qorunması»nda bloklayın."
+      },
+      "history": {
+        "purpose": "Hər firewall dəyişikliyinin qeydi və geri dönüş yolu.",
+        "does": "Tətbiq olunmuş hər dəyişikliyi vaxtı və kimin etdiyi ilə göstərir; adminə əvvəlki vəziyyəti bərpa etməyə imkan verir.",
+        "rules": "Bərpa bütün firewall-u o vaxtkı halına qaytarır; hər dəyişiklik kimi təsdiq gözləyir. Başqa dəyişiklik gözləyərkən işləmir.",
+        "how": "İstədiyiniz vəziyyəti tapıb «Bərpa et» basın.\nDəyişikliyi yuxarıdakı zolaqda təsdiqləyin."
+      },
+      "system-rules": {
+        "purpose": "NovusGate-in özü üçün lazım olan qaydalar.",
+        "does": "SSH, WireGuard, panel və VPN şəbəkələrinin işləməsini təmin edən qaydaları göstərir.",
+        "rules": "Yalnız oxumaq üçündür: bu qaydalar qorunur və hər tətbiqdə yenidən qoyulur.",
+        "how": "Portun niyə açıq və ya bağlı olduğunu anlamaq üçün oxuyun."
+      }
+    }
+  },
+  "fail2ban": {
+    "page": {
+      "purpose": "Fail2Ban SSH ilə daxil olmağa dəfələrlə uğursuz cəhd edən ünvanları ban edir.",
+      "does": "Fail2Ban-ın işlədiyini, jail-lərini (hər qorunan servis üçün biri), indi kimin ban olunduğunu göstərir; ban etməyə, bandan çıxarmağa və ayarları dəyişməyə imkan verir.",
+      "rules": "«Jail» sahəsi tabların hansı servisi göstərəcəyini seçir. Ban müddəti bitəndə özü götürülür; daimi ban götürülmür. Dəyişikliklər adminlər üçündür.",
+      "how": "Yuxarıda jail-i seçin.\nİndi kənarda qalmasını istədiyiniz ünvan üçün «IP-ni ban et» işlədin.\nHər tab haqqında oxumaq üçün tabların yanındakı ?-i basın."
+    },
+    "tabs": {
+      "overview": {
+        "purpose": "Seçilmiş jail-in rəqəmləri və bütün jail-lərin siyahısı.",
+        "does": "Qoruma yoxlaması ilə başlayır: Fail2Ban-ın serveri qorumasına nəyin mane olduğunu (əgər varsa) göstərir. Sonra indi neçə ünvanın ban olunduğunu, uğursuz cəhdləri, ümumi banları, daimi banları, jail-in ilk ban-ını, cəhd sayını və sayma müddətini, hər jail-i öz sayları ilə göstərir.",
+        "rules": "Yalnız oxumaq üçündür.",
+        "how": "Əvvəlcə qoruma yoxlamasını oxuyun: qırmızı sətir qorumada boşluqdur və nə etmək lazım olduğunu deyir.\nBaxmaq üçün siyahıdan jail seçin."
+      },
+      "banned": {
+        "purpose": "Seçilmiş jail-in indi ban etdiyi ünvanlar.",
+        "does": "Onları göstərir və banı götürməyə imkan verir.",
+        "rules": "Bandan çıxarılmış ünvan uğursuz cəhdlərə davam etsə yenidən ban oluna bilər.",
+        "how": "Ünvanın yanında «Bandan çıxar» basın, məsələn çox yanlış paroldan sonra öz ünvanınız üçün."
+      },
+      "whitelist": {
+        "purpose": "Heç vaxt ban olunmayan ünvanlar.",
+        "does": "Onları göstərir və ünvan əlavə etməyə və ya silməyə imkan verir.",
+        "rules": "Siyahı bütün jail-lərə aiddir və serverdə yadda saxlanılır. Yalnız tam etibar etdiyiniz ünvanları əlavə edin, məsələn ofisinizi: buradakı ünvan parol təxmininə qarşı qorunmur. Admin VPN şəbəkəsi əvvəldən siyahıdadır.",
+        "how": "Ünvan və ya aralıq yazıb «Əlavə et» basın.\nSilmək üçün səbət düyməsini basın."
+      },
+      "settings": {
+        "purpose": "Seçilmiş jail-in nə qədər sərt olduğu.",
+        "does": "Neçə uğursuz cəhdin bana gətirdiyini, onların sayıldığı müddəti, ilk ban-ı və ünvanın hər növbəti ban-ının daha uzun olub-olmadığını təyin edir. Aşağıda «Təkrar hücum edənlər» yenə qayıdan ünvanı bütün portlarda daha uzun müddətə ban edir.",
+        "rules": "Buradakı hər şey serverdə yadda saxlanılır və yenidən başlamadan sonra qalır. Fail2Ban dəyişikliyi əvvəlcə sınayır; rədd etdiyi dəyişiklik geri qaytarılır və köhnə parametrlər qalır. Daha az cəhd və daha qısa sayma müddəti daha tez ban edir, səhv yazan adamları da. Artıq gedən banlar öz müddətini saxlayır.",
+        "how": "Dəyərləri dəyişin, formanın altındakı cümləni oxuyun (nə etdiklərini deyir) və «Parametrləri yadda saxla» basın.\n«Təkrar hücum edənlər» üçün «Aktiv et» / «Söndür» düymələrini işlədin."
+      },
+      "permanent": {
+        "purpose": "Siz buraxana qədər kənarda qalan ünvanlar.",
+        "does": "Daimi banları göstərir və ban əlavə etməyə və ya götürməyə imkan verir.",
+        "rules": "Daimi ban firewall qaydasıdır; özü bitmir və yenidən başlatmadan sonra da qalır.",
+        "how": "Yuxarıdakı «IP-ni ban et» ilə daimi seçin və ya götürmək üçün «Blokdan çıxar» basın."
+      },
+      "history": {
+        "purpose": "Əvvəllər kim ban olunub.",
+        "does": "Keçmiş banları jail, ünvan və vaxtı ilə göstərir.",
+        "rules": "Yalnız oxumaq üçündür.",
+        "how": "Təkrar-təkrar qayıdan ünvanları axtarın; onlara daimi ban uyğun ola bilər."
+      },
+      "logs": {
+        "purpose": "Fail2Ban-ın öz log-u.",
+        "does": "Son sətirləri göstərir: aşkarlanan cəhdlər, banlar və bandan çıxarmalar.",
+        "rules": "Yalnız oxumaq üçündür.",
+        "how": "Ən yeni sətirləri yükləmək üçün yeniləmə düyməsini basın."
+      }
+    }
+  },
+  "audit": {
+    "page": {
+      "purpose": "Paneldə kimin nə etdiyinin qeydi.",
+      "does": "Panel və ya API ilə edilmiş hər dəyişikliyi və hər giriş cəhdini vaxtı, istifadəçisi, nəticəsi və gəldiyi ünvanla göstərir.",
+      "rules": "Yalnız oxumaq üçündür; qeydlər burada dəyişdirilə və silinə bilməz. Onlar 180 gün saxlanılır. Çox cəhdə görə rədd edilən girişlər qeydə alınmır. İki addımlı girişdə düzgün parolun öz qeydi var, «Kod istənildi»: ardınca uğurlu giriş yoxdursa, parolu başqası da bilə bilər, onu dəyişin.",
+      "how": "İstifadəçi və ya əməliyyat növünə görə süzün, yaxud «Axtarış»a yazın.\nDetallarını görmək üçün sətrin oxunu basın."
+    }
+  },
+  "server": {
+    "page": {
+      "purpose": "VPN serverinin işlədiyi kompüter.",
+      "does": "Dörd tab: servisləri, şəbəkəsi, kernel ayarları və sistem (ad, saat qurşağı, yeniləmələr, yenidən başlatma).",
+      "rules": "Yalnız adminlər üçün. Hər dəyişiklik parolunuzu yenidən soruşur və sonra beş dəqiqə açıq qalır.",
+      "how": "Tab seçin.\nHər biri haqqında oxumaq üçün tabların yanındakı ?-i basın."
+    },
+    "tabs": {
+      "services": {
+        "purpose": "VPN-in asılı olduğu proqramlar.",
+        "does": "Docker, Fail2Ban və hər WireGuard interfeysinin işlədiyini göstərir və birini yenidən başlatmağa imkan verir.",
+        "rules": "Burada yalnız bu servislər yenidən başladıla bilər. WireGuard interfeysini yenidən başlatmaq cihazlarını bir anlıq ayırır; Docker-i yenidən başlatmaq panelin özünü yenidən başladır.",
+        "how": "Aktiv olmayan və ya düzgün işləməyən servisin yanında «Yenidən başlat» basın."
+      },
+      "network": {
+        "purpose": "Serverin öz şəbəkəsi.",
+        "does": "İnterfeyslərini ünvanları ilə və marşrut cədvəlini göstərir.",
+        "rules": "Yalnız oxumaq üçündür.",
+        "how": "Hər WireGuard interfeysinin (wg0, wg1 …) işlək olduğunu və ünvanı olduğunu burada yoxlayın."
+      },
+      "kernel": {
+        "purpose": "VPN serveri üçün vacib olan bir neçə kernel ayarı.",
+        "does": "Onları göstərir və dəyişir: paket yönləndirmə, bağlantı cədvəllərinin və buferlərin ölçüləri.",
+        "rules": "Yalnız siyahıdakı ayarlar, təhlükəsiz dəyərlər daxilində. Dəyişiklik təsdiqlənməlidir, əks halda geri qaytarılır. Yönləndirməni söndürmək VPN-in trafik ötürməsini dayandırır.",
+        "how": "Dəyəri dəyişib «Tətbiq et» basın, panel hələ işləyirsə «Dəyişikliyi saxla» basın."
+      },
+      "system": {
+        "purpose": "Serverin adı, saatı, yeniləmələri və yenidən başladılması.",
+        "does": "Host adını və saat qurşağını göstərir və dəyişir, gözləyən paket yeniləmələrini göstərib quraşdırır və serveri yenidən başladır.",
+        "rules": "Yenidən başlatma server qayıdana qədər bütün cihazları ayırır; əvvəlcə söz yazmağı tələb edir. Yeniləmələr dəqiqələrlə çəkə bilər; yarıda dayandırmayın.",
+        "how": "Adı və ya saat qurşağını dəyişib «Yadda saxla» basın.\nGözləyən yeniləmələri quraşdırmaq üçün yeniləmə düyməsini basın.\nYalnız yeniləmə tələb edəndə yenidən başladın."
+      }
+    }
+  },
+  "settings": {
+    "page": {
+      "purpose": "Öz hesabınız və adminlər üçün istifadəçilər və panelin sistem ayarları.",
+      "does": "Üç tab: Hesabım, İstifadəçilər və rollar, Sistem. Son ikisi adminlər üçündür.",
+      "rules": "Hər tab nəyi dəyişdiyini deyir. Bəzi dəyişikliklər digər sessiyaları bağlayır və ya cihazların konfiqini yenidən tələb edir; panel bunu əvvəlcədən deyir.",
+      "how": "Tab seçin.\nHər biri haqqında oxumaq üçün tabların yanındakı ?-i basın."
+    },
+    "tabs": {
+      "account": {
+        "purpose": "Sizə aid olanlar: parolunuz, girişin ikinci addımı və sessiyalarınız.",
+        "does": "«Parolu dəyiş» yeni parol təyin edir. «İki addımlı giriş» paroldan sonra authenticator proqramından kod əlavə edir. «Aktiv sessiyalar» daxil olmuş brauzerləri göstərir və birini bitirir.",
+        "rules": "Parol ən azı 8 simvoldur. Onu dəyişmək və ya iki addımlı girişi açmaq digər sessiyalarınızı bağlayır. İki addımlı girişin ehtiyat kodları bir dəfə göstərilir.",
+        "how": "Cari və yeni parolu yazıb «Parolu yenilə» basın.\n«İki addımlı giriş» altında «Aç» basıb üç addımı izləyin.\nTanımadığınız sessiyanın yanında «Sessiyanı bitir» basın."
+      },
+      "users": {
+        "purpose": "Paneli kim işlədə bilər və hər kəs nə edə bilər.",
+        "does": "«İstifadəçilər» hesabları rolları ilə göstərir, hesab əlavə edir və silir, telefonunu itirən üçün iki addımlı girişi söndürür. «Rollar» öz rollarınızı yaradır: hər bölmə üçün gizli, baxış və ya dəyişmə, və rolun məhdudlaşdığı şəbəkələr.",
+        "rules": "Admin hər şeyi edir, Operator şəbəkələri və cihazları idarə edir, İzləyici yalnız oxuyur. Son admin silinə və ya rolu azaldıla bilməz. İstifadəçilərdə olan rol silinə bilməz. İstifadəçinin parolunu yalnız özü dəyişə bilər.",
+        "how": "«İstifadəçi əlavə et» basın, ad və ilk parolu yazın, rol seçin.\nRolu istifadəçinin yanındakı siyahıdan dəyişin.\nRol qurmaq üçün «Yeni rol» basın, sonra onu istifadəçilərə verin."
+      },
+      "system": {
+        "purpose": "Bütün quraşdırmanın ayarları.",
+        "does": "«Giriş təhlükəsizliyi» hamıdan iki addımlı giriş tələb edə bilir. «VPN ünvan hovuzu» hər cihaz konfiqinin marşrutlaşdırdığı blokdur. «Server ünvanı» cihazların serverə çatdığı ad və ya ünvandır. «Ehtiyat nüsxələr» bazanı və WireGuard açarlarını saxlayır. «Bildirişlər» cihazların və serverin hadisələrini Telegram-a, email-ə və ya webhook-a göndərir, server və ya bütün VPN dayananda isə kənar xidmətin sizə xəbər verməsini təmin edir. «Monitorinq» serverin rəqəmlərini və log-unu öz monitorinq sisteminizə verir: rəqəmləri Prometheus oxuyur və ya server OpenTelemetry ilə özü göndərir, log isə Loki-yə gedir.",
+        "rules": "Ünvan hovuzunu və ya server ünvanını dəyişmək hər cihazın konfiqini yenidən tələb edir. Ehtiyat nüsxələrdə gizli açarlar var: yüklədiklərinizi qoruyun. Yalnız adminlər üçün.",
+        "how": "Özünüzdə açandan sonra «Bütün istifadəçilərdən iki addımlı giriş tələb et» işarələyin.\nRiskli dəyişiklikdən əvvəl «İndi ehtiyat nüsxə al» basın.\nBot tokenini və çat ID-ni yazın, hadisələri seçin və «Test mesajı göndər» basın."
+      }
+    }
+  }
+}

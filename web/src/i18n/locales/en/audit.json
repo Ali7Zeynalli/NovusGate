@@ -32,6 +32,7 @@
     "ok": "Succeeded",
     "denied": "Refused",
     "error": "Error",
+    "codeAsked": "Code required",
     "code": "HTTP {{code}}"
   },
   "raw": {
@@ -50,25 +51,34 @@
   "sentence": {
     "login": {
       "ok": "Login attempt: {{user}} — succeeded",
-      "fail": "Login attempt: {{user}} — failed"
+      "fail": "Login attempt: {{user}} — failed",
+      "codeAsked": "Login attempt: {{user}} — password correct, code required"
     },
     "auth": {
       "logout": "{{user}} logged out",
       "stepUp": "{{user}} confirmed their password for a sensitive action",
       "password": "{{user}} changed their password",
-      "sessionEnd": "{{user}} ended login session {{target}}"
+      "sessionEnd": "{{user}} ended login session {{target}}",
+      "twoFactorSetup": "{{user}} started setting up two-step login",
+      "twoFactorOn": "{{user}} turned two-step login on",
+      "twoFactorOff": "{{user}} turned two-step login off"
     },
     "network": {
       "create": "{{user}} created a network",
       "delete": "{{user}} deleted network {{target}}",
       "dns": "{{user}} changed the DNS settings of network {{target}}",
-      "sync": "{{user}} re-synced the devices of network {{target}} with WireGuard"
+      "sync": "{{user}} re-synced the devices of network {{target}} with WireGuard",
+      "tunnel": "{{user}} changed the tunnel mode of network {{target}}",
+      "owner": "{{user}} changed the owner of network {{target}}",
+      "restart": "{{user}} restarted the WireGuard interface of network {{target}}"
     },
     "node": {
       "create": "{{user}} created a device in network {{target}}",
       "update": "{{user}} changed device {{target}}",
       "delete": "{{user}} deleted device {{target}}",
-      "quotaReset": "{{user}} reset the traffic quota of device {{target}}"
+      "quotaReset": "{{user}} reset the traffic quota of device {{target}}",
+      "tunnel": "{{user}} changed the tunnel mode of device {{target}}",
+      "rotateKey": "{{user}} gave device {{target}} a new key"
     },
     "group": {
       "create": "{{user}} created a device group",
@@ -121,7 +131,8 @@
     "user": {
       "create": "{{user}} created a panel user",
       "delete": "{{user}} deleted user {{target}}",
-      "role": "{{user}} changed the role of user {{target}}"
+      "role": "{{user}} changed the role of user {{target}}",
+      "twoFactorReset": "{{user}} turned two-step login off for user {{target}}"
     },
     "backup": {
       "create": "{{user}} created a backup",
@@ -137,12 +148,27 @@
       "timezone": "{{user}} changed the server time zone"
     },
     "notify": {
-      "settings": "{{user}} changed the notification (Telegram) settings",
+      "settings": "{{user}} changed the notification settings",
       "test": "{{user}} sent a test notification"
+    },
+    "monitoring": {
+      "settings": "{{user}} changed the monitoring settings",
+      "test": "{{user}} sent the numbers to the monitoring service by hand",
+      "testLog": "{{user}} sent a test line to the log service",
+      "token": "{{user}} made a new Prometheus token"
     },
     "fallback": {
       "http": "{{user}} {{method}} {{path}}",
       "action": "{{user}}: {{action}}"
+    },
+    "role": {
+      "create": "{{user}} created a role",
+      "update": "{{user}} changed a role",
+      "delete": "{{user}} deleted a role"
+    },
+    "settings": {
+      "pool": "{{user}} changed the VPN address pool",
+      "security": "{{user}} changed the login security settings"
     }
   }
 }

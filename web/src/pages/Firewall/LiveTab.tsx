@@ -1,6 +1,7 @@
 import { Activity } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useFirewallV2Live } from '@/api/client'
+import { serverText } from '@/api/errors'
 import { Badge, Card, Table } from '@/components/ui'
 import { locale } from '@/i18n'
 import { formatAgo, formatBytes, usagePercent } from '@/lib/firewallV2'
@@ -10,8 +11,10 @@ import { formatAgo, formatBytes, usagePercent } from '@/lib/firewallV2'
 export const LiveTab = () => {
   const { t } = useTranslation('firewallv2')
   const { data: live, isLoading } = useFirewallV2Live()
-  if (isLoading) return <p className="text-sm text-gray-500">{t('common:state.loading')}</p>
-  if (!live) return <p className="text-sm text-gray-500">{t('live.unavailable')}</p>
+  if (isLoading)
+    return <p className="text-sm text-gray-500 dark:text-gray-400">{t('common:state.loading')}</p>
+  if (!live)
+    return <p className="text-sm text-gray-500 dark:text-gray-400">{t('live.unavailable')}</p>
 
   const counters = (live.counters ?? []).map((c, i) => ({ ...c, id: String(i) }))
   const dropped = (live.dropped ?? []).map((d) => ({ ...d, id: d.address }))
@@ -23,20 +26,22 @@ export const LiveTab = () => {
       <Card>
         <div className="flex flex-wrap items-center gap-3">
           <Activity className="h-5 w-5 text-blue-500" />
-          <span className="text-sm text-gray-500">{t('engine')}</span>
+          <span className="text-sm text-gray-500 dark:text-gray-400">{t('engine')}</span>
           <Badge variant={live.table_loaded ? 'success' : 'warning'} size="md">
             {live.mode}
           </Badge>
-          <span className="text-sm text-gray-500">{t('live.refreshInterval')}</span>
+          <span className="text-sm text-gray-500 dark:text-gray-400">
+            {t('live.refreshInterval')}
+          </span>
         </div>
         {!live.table_loaded && (
-          <p className="mt-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-700 dark:bg-blue-900/20">
+          <p className="mt-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-700 dark:text-blue-300 dark:bg-blue-900/20">
             {t('live.tableNotLoaded', { mode: live.mode })}
           </p>
         )}
         {live.error && (
-          <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20">
-            {live.error}
+          <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:text-red-300 dark:bg-red-900/20">
+            {serverText(live.error)}
           </p>
         )}
       </Card>
@@ -44,7 +49,9 @@ export const LiveTab = () => {
       <Card>
         <h3 className="mb-3 text-lg font-semibold">{t('live.conntrackTitle')}</h3>
         {!ct.available ? (
-          <p className="text-sm text-gray-500">{t('live.conntrackUnavailable')}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {t('live.conntrackUnavailable')}
+          </p>
         ) : (
           <div className="space-y-3">
             <div>
@@ -55,7 +62,13 @@ export const LiveTab = () => {
                     max: ct.max.toLocaleString(locale()),
                   })}
                 </span>
-                <span className={pct >= 80 ? 'font-semibold text-red-600' : 'text-gray-500'}>
+                <span
+                  className={
+                    pct >= 80
+                      ? 'font-semibold text-red-600 dark:text-red-400'
+                      : 'text-gray-500 dark:text-gray-400'
+                  }
+                >
                   {pct}%
                 </span>
               </div>
@@ -78,14 +91,16 @@ export const LiveTab = () => {
                 </Badge>
               ))}
             </div>
-            {ct.truncated && <p className="text-xs text-gray-500">{t('live.truncated')}</p>}
+            {ct.truncated && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">{t('live.truncated')}</p>
+            )}
           </div>
         )}
       </Card>
 
       <Card>
         <h3 className="mb-1 text-lg font-semibold">{t('live.droppedTitle')}</h3>
-        <p className="mb-3 text-sm text-gray-500">{t('live.droppedIntro')}</p>
+        <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('live.droppedIntro')}</p>
         <Table<(typeof dropped)[number]>
           data={dropped}
           emptyMessage={live.table_loaded ? t('live.droppedEmpty') : t('live.notAvailable')}
@@ -109,7 +124,7 @@ export const LiveTab = () => {
 
       <Card>
         <h3 className="mb-1 text-lg font-semibold">{t('live.countersTitle')}</h3>
-        <p className="mb-3 text-sm text-gray-500">{t('live.countersIntro')}</p>
+        <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('live.countersIntro')}</p>
         <Table<(typeof counters)[number]>
           data={counters}
           emptyMessage={t('live.countersEmpty')}
@@ -121,7 +136,9 @@ export const LiveTab = () => {
               render: (c) => (
                 <div>
                   {c.comment && <p className="text-sm font-medium">{c.comment}</p>}
-                  {c.rule && <p className="font-mono text-xs text-gray-500">{c.rule}</p>}
+                  {c.rule && (
+                    <p className="font-mono text-xs text-gray-500 dark:text-gray-400">{c.rule}</p>
+                  )}
                 </div>
               ),
             },

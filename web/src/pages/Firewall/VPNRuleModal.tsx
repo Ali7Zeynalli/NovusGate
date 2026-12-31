@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   ArrowRight,
   Ban,
+  Box,
   CheckCircle2,
   Globe,
   Network,
@@ -13,10 +14,14 @@ import { useTranslation } from 'react-i18next'
 import { api, useGroups } from '@/api/client'
 import { HelpTip } from '@/components/HelpTip'
 import { Button, Modal } from '@/components/ui'
+import type { EngineMode } from '@/lib/firewallV2'
+import { hubAddress } from '@/lib/networkDisplay'
 import {
   autoRuleName,
+  isDockerRange,
   missingStep,
   presetOf,
+  reachesContainers,
   ruleSummary,
   SERVICE_PRESETS,
   withPreset,
@@ -30,6 +35,7 @@ import type {
   VPNFirewallProtocol,
   VPNFirewallRuleRequest,
 } from '@/types'
+import { ContainersNote } from './ContainersNote'
 
 interface VPNRuleModalProps {
   isOpen: boolean
@@ -40,6 +46,7 @@ interface VPNRuleModalProps {
   isEditing: boolean
   loading: boolean
   networks: NetworkType[]
+  engine: EngineMode
 }
 
 type Side = 'source' | 'dest'
@@ -94,6 +101,7 @@ export const VPNRuleModal = ({
   isEditing,
   loading,
   networks,
+  engine,
 }: VPNRuleModalProps) => {
   const { t } = useTranslation('firewall')
   const [sourceNodes, setSourceNodes] = useState<Node[]>([])
@@ -127,6 +135,7 @@ export const VPNRuleModal = ({
     { value: 'network', label: t('ruleForm.type.network'), icon: Network },
     { value: 'node', label: t('ruleForm.type.node'), icon: Server },
     { value: 'group', label: t('ruleForm.type.group'), icon: Users },
+    { value: 'containers', label: t('ruleForm.type.containers'), icon: Box },
     { value: 'custom', label: t('ruleForm.type.custom'), icon: Globe },
     { value: 'any', label: t('ruleForm.type.any'), icon: Globe },
   ]
@@ -178,6 +187,8 @@ export const VPNRuleModal = ({
       }
       case 'custom':
         return named('custom', (side === 'source' ? form.source_ip : form.dest_ip)?.trim())
+      case 'containers':
+        return { label: t('ruleForm.side.containers'), plain: t('ruleForm.type.containers') }
       default: {
         // "anyone" starts a connection, it goes "anywhere"
         const any = t(side === 'source' ? 'ruleForm.side.anySource' : 'ruleForm.side.anyDest')
@@ -194,6 +205,9 @@ export const VPNRuleModal = ({
   const summary = ruleSummary(form)
   const what = t(`ruleForm.what.${summary.what.key}`, summary.what.params)
   const missing = missingStep(form)
+  const toContainers = reachesContainers(form)
+  // Ping has no port, and a container is reached on its ports only.
+  const presets = SERVICE_PRESETS.filter((p) => p.id !== 'ping' || !toContainers)
   const serviceMode = form.protocol === 'all' ? 'all' : 'some'
   const preset = presetOf(form)
 
@@ -211,6 +225,11 @@ export const VPNRuleModal = ({
     const groupId = s ? form.source_group_id : form.dest_group_id
     const ip = s ? form.source_ip : form.dest_ip
     const nodes = s ? sourceNodes : destNodes
+    const otherType = s ? form.dest_type : form.source_type
+    // This server's address for the devices on the other side of the rule.
+    const otherNetwork =
+      networks.find((n) => n.id === (s ? form.dest_network_id : form.source_network_id)) ??
+      networks[0]
     const set = (
       patch: Partial<
         Record<'type' | 'network_id' | 'node_id' | 'group_id' | 'ip', string | undefined>
@@ -229,7 +248,14 @@ export const VPNRuleModal = ({
               key={et.value}
               type="button"
               aria-pressed={type === et.value}
-              className={choiceClass(type === et.value)}
+              // Traffic between containers does not go through the VPN
+              disabled={et.value === 'containers' && otherType === 'containers'}
+              title={
+                et.value === 'containers' && otherType === 'containers'
+                  ? t('ruleForm.containers.oneSide')
+                  : undefined
+              }
+              className={`${choiceClass(type === et.value)} disabled:opacity-50 disabled:cursor-not-allowed`}
               onClick={() =>
                 set({
                   type: et.value,
@@ -321,6 +347,14 @@ export const VPNRuleModal = ({
             )}
           </div>
         )}
+        {type === 'containers' && (
+          <ContainersNote
+            side={side}
+            hub={hubAddress(otherNetwork?.cidr ?? '')}
+            port={/^\d+$/.test(form.port ?? '') ? (form.port ?? '') : ''}
+            openByDefault={engine === 'iptables'}
+          />
+        )}
         {type === 'custom' && (
           <div>
             <label htmlFor={`${side}-ip`} className="block text-sm font-medium mb-1">
@@ -336,6 +370,11 @@ export const VPNRuleModal = ({
               className={fieldClass}
               placeholder={t('ruleModal.cidrPlaceholder')}
             />
+            {isDockerRange(ip) && (
+              <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">
+                {t('ruleForm.containers.range')}
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -397,7 +436,7 @@ export const VPNRuleModal = ({
           {serviceMode === 'some' && (
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
-                {SERVICE_PRESETS.map((p) => (
+                {presets.map((p) => (
                   <button
                     key={p.id}
                     type="button"
@@ -425,7 +464,11 @@ export const VPNRuleModal = ({
                     className={fieldClass}
                   >
                     {protocols.map((p) => (
-                      <option key={p.value} value={p.value}>
+                      <option
+                        key={p.value}
+                        value={p.value}
+                        disabled={p.value === 'icmp' && toContainers}
+                      >
                         {p.label}
                       </option>
                     ))}
@@ -446,6 +489,11 @@ export const VPNRuleModal = ({
                     placeholder={t('ruleModal.portPlaceholder')}
                     disabled={form.protocol === 'icmp'}
                   />
+                  {toContainers && (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      {t('ruleForm.containers.portHint')}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

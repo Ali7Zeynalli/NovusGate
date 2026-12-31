@@ -483,6 +483,13 @@
     .form-group input::placeholder {
       color: var(--text-muted);
     }
+    .vault-text { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5; }
+    .vault-text b { color: var(--text); }
+    .vault-error { color: var(--danger); font-size: 0.85rem; min-height: 1.2em; }
+    .vault-tools { display: none; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 12px; }
+    .vault-link { flex-basis: 100%; background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 0.75rem; text-decoration: underline; text-underline-offset: 2px; }
+    .vault-link:hover, .vault-link:focus-visible { color: var(--accent); }
+    .vault-tools .btn { padding: 4px 10px; font-size: 0.75rem; }
     .modal-actions {
       display: flex;
       justify-content: flex-end;
@@ -756,6 +763,82 @@
       line-height: 1.45;
       text-align: left;
     }
+    /* Server setup: one line per part, its state on the right */
+    .host-setup-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .host-setup-row label { display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; }
+    .host-setup-row input[type="checkbox"] { width: auto; margin: 0; flex-shrink: 0; }
+    .host-setup-row .badge { white-space: nowrap; flex-shrink: 0; }
+    /* SSH access: the state of a line and its button, on the right */
+    .ssh-access-value { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .ssh-access-btn { padding: 4px 12px; font-size: 0.8rem; white-space: nowrap; flex-shrink: 0; margin-right: 0; }
+    /* .btn sets display, which would show a hidden button */
+    .ssh-access-btn[hidden] { display: none; }
+    .ssh-access-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ssh-access-key {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .ssh-access-key > span:first-child { min-width: 0; }
+    .ssh-access-key code { display: block; font-size: 0.72rem; color: var(--text-muted); word-break: break-all; }
+    .ssh-access-key .badge { margin-left: 6px; white-space: nowrap; }
+    @media (max-width: 600px) {
+      .host-setup-row:has(.ssh-access-value) { flex-direction: column; align-items: flex-start; }
+    }
+    /* Security overview: one card per server, one line per check */
+    .overview-btn {
+      margin: 12px 12px 0;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+    }
+    .overview-btn:hover { background: var(--bg-hover); }
+    .overview-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .sec-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .sec-toolbar p { color: var(--text-muted); font-size: 0.9rem; }
+    .sec-toolbar .btn, .sec-head .btn { margin-right: 0; }
+    .sec-toolbar .btn:disabled, .sec-head .btn:disabled, .sec-fix:disabled { opacity: 0.45; cursor: not-allowed; }
+    .card[id^="sec-"] { scroll-margin-top: 90px; } /* below the sticky header */
+    .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .sec-name { font-weight: 600; overflow-wrap: anywhere; }
+    .sec-host, .sec-when { font-size: 0.8rem; color: var(--text-muted); overflow-wrap: anywhere; }
+    .sec-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sec-note { margin-top: 10px; font-size: 0.85rem; overflow-wrap: anywhere; }
+    .sec-group { margin-top: 14px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+    .sec-check { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+    .sec-check:last-child { border-bottom: none; }
+    .sec-check .badge { flex-shrink: 0; min-width: 104px; justify-content: center; text-align: center; }
+    .sec-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .sec-text span { color: var(--text-muted); }
+    .sec-fix { flex-shrink: 0; margin-right: 0; padding: 4px 12px; font-size: 0.8rem; white-space: nowrap; }
+    .sec-more { margin-top: 12px; padding: 0; border: none; background: none; color: var(--accent); font-size: 0.85rem; cursor: pointer; }
+    @media (max-width: 600px) {
+      .sec-check { flex-wrap: wrap; }
+      .sec-text { flex-basis: 100%; }
+    }
     .help-tip-panel > span { display: block; }
     .help-tip-panel > span + span { margin-top: 6px; }
     .help-tip-panel b { color: var(--accent); font-weight: 600; }
@@ -772,13 +855,19 @@
     <!-- Sidebar -->
     <aside class="sidebar">
       <div class="logo">🌐 NovusGate Center</div>
-      <div class="server-list-title">Servers</div>
+      <button type="button" class="overview-btn" id="overviewBtn" onclick="showSecurityOverview()">🛡️ Security overview</button>
+      <div class="server-list-title" style="margin-top: 8px;">Servers</div>
       <div class="server-list" id="serverList">
         <!-- Server items rendered here -->
       </div>
       <button class="add-server-btn" onclick="showAddServerModal()">+ New Server</button>
       
       <div class="footer">
+        <div class="vault-tools" id="vaultTools">
+          <button type="button" class="btn" onclick="lockCenter()" title="Lock the Center and sign out every browser: the master password is asked again">🔒 Lock</button>
+          <button type="button" class="btn" onclick="showChangeMasterPassword()" title="Change the master password that protects the saved SSH passwords and keys">🔑 Master password</button>
+          <button type="button" class="vault-link" id="autoLockInfo" onclick="showAutoLock()" title="The Center locks itself after this time without activity. Click to change it.">⏱️ Auto-lock</button>
+        </div>
         <p>NovusGate Center <span id="appVersion"></span></p>
         <p>Developed by <a href="https://github.com/Ali7Zeynalli" target="_blank">Ali Zeynalli</a></p>
         <div style="margin-top: 8px; display: flex; gap: 12px; justify-content: center;">
@@ -882,12 +971,12 @@
         </div>
 
         <div class="form-group" id="authPassGroup">
-          <label for="serverPassword">Password <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The SSH password of the user above.</span><span><b>Who needs it:</b> Servers that allow password login.</span><span><b>If you change it:</b> It is saved, unencrypted, in Center&#x27;s data/servers.json on this computer and never sent back to the browser. A wrong password makes the connection fail.</span></span></label>
+          <label for="serverPassword">Password <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The SSH password of the user above.</span><span><b>Who needs it:</b> Servers that allow password login.</span><span><b>If you change it:</b> It is saved in Center&#x27;s data/servers.json on this computer, encrypted with the master password, and never sent back to the browser. A wrong password makes the connection fail.</span></span></label>
           <input type="password" id="serverPassword" placeholder="••••••••" autocomplete="current-password">
         </div>
 
         <div class="form-group" id="authKeyGroup" style="display: none;">
-            <label for="serverPrivateKey">Private Key (PEM Format) <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The full text of the private key file whose public key is in the user&#x27;s authorized_keys on the server.</span><span><b>Who needs it:</b> Servers that use SSH key login.</span><span><b>If you change it:</b> It is saved, unencrypted, in Center&#x27;s data/servers.json on this computer. When a key is set, Center logs in with it instead of a password.</span></span></label>
+            <label for="serverPrivateKey">Private Key (PEM Format) <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The full text of the private key file whose public key is in the user&#x27;s authorized_keys on the server.</span><span><b>Who needs it:</b> Servers that use SSH key login.</span><span><b>If you change it:</b> It is saved in Center&#x27;s data/servers.json on this computer, encrypted with the master password. When a key is set, Center logs in with it instead of a password.</span></span></label>
             <textarea id="serverPrivateKey" rows="5" placeholder="-----BEGIN RSA PRIVATE KEY-----..." style="font-family: monospace; font-size: 0.8rem;"></textarea>
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Paste your private key content here.</div>
 
@@ -1005,14 +1094,17 @@
     <div class="modal-content" style="max-width: 760px;">
       <h2 class="modal-title" style="margin-bottom: 12px;">🔐 Join VPN</h2>
       <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 10px;">
-        In the NovusGate panel open <strong>Nodes → Connect → Linux → Generate install script</strong>,
+        In the NovusGate panel open <strong>Devices → Connect → Linux → Generate install script</strong>,
         copy it and paste it here. It works once, for 15 minutes; it runs on this server as root.
+        It looks at the server first: if the server already has a VPN connection, or the VPN would take
+        addresses of the server's own network, it stops, says why and changes nothing.
       </p>
-      <label for="joinVpnScript" style="font-size: 0.85rem; font-weight: 600;">Install script <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The node install script from the NovusGate panel (Nodes → Connect → Linux → Generate install script), pasted unchanged.</span><span><b>Who needs it:</b> Servers that should join the VPN as a node; not the server that runs the hub.</span><span><b>If you change it:</b> Center uploads it, runs it as root and deletes it. Its token works once, for 15 minutes. Text that does not start like the panel&#x27;s script is refused, and on the hub server it is refused because it would replace the hub&#x27;s wg0.</span></span></label>
-      <textarea id="joinVpnScript" rows="8" spellcheck="false" placeholder="#!/bin/bash&#10;# NovusGate node installer. ..." style="width: 100%; margin-top: 6px; font-family: monospace; font-size: 0.8rem; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-tertiary, #111); color: inherit; box-sizing: border-box;"></textarea>
+      <label for="joinVpnScript" style="font-size: 0.85rem; font-weight: 600;">Install script <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The node install script from the NovusGate panel (Devices → Connect → Linux → Generate install script), pasted unchanged.</span><span><b>Who needs it:</b> Servers that should join the VPN as a node; not the server that runs the hub.</span><span><b>If you change it:</b> Center uploads it, runs it as root and deletes it. Its token works once, for 15 minutes. Text that does not start like the panel&#x27;s script is refused, and on the hub server it is refused because it would replace the hub&#x27;s wg0. When the script stops before it changes anything, a button lets you go on: replace the old VPN connection (its configuration is kept as a copy), or join although a part of the server&#x27;s own network goes into the VPN.</span></span></label>
+      <textarea id="joinVpnScript" rows="8" spellcheck="false" placeholder="#!/bin/bash&#10;# NovusGate node installer. ..." style="width: 100%; margin-top: 6px; font-family: monospace; font-size: 0.8rem; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text); box-sizing: border-box;"></textarea>
       <div class="output-log" id="joinVpnLog" style="display: none; margin-top: 12px; max-height: 260px; overflow-y: auto;"></div>
       <div class="modal-actions" style="margin-top: 16px; padding-top: 12px;">
         <button class="btn btn-info" onclick="closeModal('joinVpnModal')">Close</button>
+        <button class="btn btn-warning" id="joinVpnNext" onclick="continueJoinVpn()" style="display: none;"></button>
         <button class="btn btn-primary" id="joinVpnRun" onclick="runJoinVpn()">Run on server</button>
       </div>
     </div>
@@ -1120,6 +1212,201 @@
 
   </div>
 
+  <!-- Firewall engine: iptables to nftables -->
+  <div class="modal" id="firewallEngineModal">
+    <div class="modal-content" style="max-width: 760px;">
+      <h2 class="modal-title" style="margin-bottom: 12px;">🧱 Switch to the nftables firewall engine</h2>
+      <p class="vault-text">This server still uses the older iptables engine. With nftables the panel gets limits, the traffic quota and the Advanced firewall tab, and every firewall change waits for your confirmation and undoes itself otherwise.</p>
+      <p class="vault-text"><b>How the switch stays safe:</b> the server is checked first and nothing changes when a check fails. Then the server arms a timer, switches, and the Center logs in again over SSH. Only that new login keeps the switch; without it the server returns to iptables by itself within 5 minutes. VPN connections stay up; the control plane restarts once.</p>
+      <p class="vault-text">A switch back is not offered here: it is done on the server (see the guide) and restarts Docker.</p>
+      <pre id="firewallEngineLog" class="output-log" style="display: none; max-height: 320px; overflow-y: auto; white-space: pre-wrap;"></pre>
+      <div class="modal-actions" style="margin-top: 16px; padding-top: 12px;">
+        <button type="button" class="btn" onclick="closeModal('firewallEngineModal')">Close</button>
+        <button type="button" class="btn btn-info" id="firewallEngineCheck" onclick="runFirewallEngine('check')">Check only</button>
+        <button type="button" class="btn btn-primary" id="firewallEngineSwitch" onclick="runFirewallEngine('switch')">Switch to nftables</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Server setup: automatic security updates, time sync, Docker log limit -->
+  <div class="modal" id="hostSetupModal">
+    <div class="modal-content" style="max-width: 760px;">
+      <h2 class="modal-title" style="margin-bottom: 12px;">🧩 Server setup <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What this is for:</b> Three things a server needs to run for months without anyone looking at it. New installations get them from the installer; this window is for servers installed earlier, and it shows where every server stands.</span><span><b>What it does:</b> The check asks the server about each one and changes nothing. Set up switches on only what you ticked and what is really missing, then checks on the server that it works. What is set up already is left alone.</span><span><b>Rules:</b> Nothing here reboots the server. Only the Docker log limit interrupts something: Docker restarts once. One job runs on a server at a time.</span><span><b>How to use it:</b> Read the three lines, tick what you want and press Set up. The log shows every step and every reason.</span></span></h2>
+      <p class="vault-text">Three things a server needs to run for months without anyone looking at it. The check changes nothing; Set up switches on only what you tick, and only where it is missing.</p>
+      <div id="hostSetupList" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
+        <div class="host-setup-row">
+          <span><label for="hostSetup-updates"><input type="checkbox" id="hostSetup-updates" onchange="updateHostSetupButton()"> Automatic security updates</label> <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The server installs the security updates of its operating system by itself, every day (unattended-upgrades).</span><span><b>Who needs it:</b> Every server that is reachable from the internet: a security hole that is fixed upstream stays open here until the update is installed.</span><span><b>If you change it:</b> Ticked: the package is installed and switched on. The system&#x27;s own list decides what is installed, by default its security updates; Docker comes from another source and is not updated this way. NovusGate does not switch on automatic reboots: an update that needs one (a new kernel) waits for you, and the check says when one waits.</span></span></span>
+          <span class="badge badge-info" id="hostSetupState-updates">not checked</span>
+        </div>
+        <div class="host-setup-row">
+          <span><label for="hostSetup-time"><input type="checkbox" id="hostSetup-time" onchange="updateHostSetupButton()"> Time sync</label> <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> A time service that keeps the server&#x27;s clock right: the one that is installed already, or systemd-timesyncd.</span><span><b>Who needs it:</b> Everyone. The panel&#x27;s two-step login codes and sign-in sessions depend on the right time, and so do fail2ban&#x27;s time windows and the time in every log line.</span><span><b>If you change it:</b> Ticked: the time service is switched on (installed first when there is none) and the server waits up to a minute until the clock is really synchronized. It needs outgoing UDP port 123. In a container (LXC, OpenVZ) the clock belongs to the host and nothing can be set up.</span></span></span>
+          <span class="badge badge-info" id="hostSetupState-time">not checked</span>
+        </div>
+        <div class="host-setup-row">
+          <span><label for="hostSetup-docker-logs"><input type="checkbox" id="hostSetup-docker-logs" onchange="updateHostSetupButton()"> Docker log limit</label> <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> A size limit for the log file Docker keeps for every container: at most 10 MB per file and 3 files per container. Without it a log grows until the disk is full.</span><span><b>Who needs it:</b> Every server: a full disk stops the database, and with it the panel.</span><span><b>If you change it:</b> Ticked: the limit is written to /etc/docker/daemon.json (other settings there stay, the old file is kept beside it) and Docker restarts once, so every container on this server restarts and the panel is away for a short time. The NovusGate containers are then created again, because a container keeps the log settings it was created with; their old logs go with them. If Docker does not start with the new settings, the old ones are put back.</span></span></span>
+          <span class="badge badge-info" id="hostSetupState-docker-logs">not checked</span>
+        </div>
+      </div>
+      <p class="vault-text" id="hostSetupChecked" style="font-size: 0.8rem; margin-bottom: 8px;"></p>
+      <pre id="hostSetupLog" class="output-log" style="display: none; max-height: 240px; overflow-y: auto; white-space: pre-wrap;"></pre>
+      <div class="modal-actions" style="margin-top: 16px; padding-top: 12px;">
+        <button type="button" class="btn" onclick="closeModal('hostSetupModal')">Close</button>
+        <button type="button" class="btn btn-info" id="hostSetupCheck" onclick="runHostSetup('check')">Check again</button>
+        <button type="button" class="btn btn-primary" id="hostSetupApply" onclick="runHostSetup('apply')" disabled>Set up</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SSH access: password login, the Center's own key, the keys of its account -->
+  <div class="modal" id="sshAccessModal">
+    <div class="modal-content" style="max-width: 760px;">
+      <h2 class="modal-title" style="margin-bottom: 12px;">🔐 SSH access <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What this is for:</b> Deciding how people get into this server over SSH: with passwords, which can be guessed, or only with keys.</span><span><b>What it does:</b> The check reads the SSH settings of the server and the keys of the account the Center logs in with, and asks the server from outside which login methods it offers. Nothing changes until you press a button.</span><span><b>Rules:</b> The Center never cuts its own way in. Password login can be turned off only after the Center logs in with a key; the change is kept only after a new login worked; otherwise the old settings come back by themselves. One job runs on a server at a time.</span><span><b>How to use it:</b> First switch the Center to a key. Then add the key of everyone else who has to get in. Then turn password login off.</span></span></h2>
+      <p class="vault-text">How people get into this server over SSH. The check changes nothing; a change is kept only after the Center logged in again.</p>
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
+        <div class="host-setup-row">
+          <span>How the Center logs in <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> What the Center shows this server to get in: the saved password, or a key. A password is sent to the server at every login; the secret half of a key never leaves the Center.</span><span><b>Who needs it:</b> Everyone who wants to turn password login off: the Center needs a key first, or it would lock itself out.</span><span><b>If you change it:</b> Switch to a key: the Center makes a key of its own, adds its public half to the keys below, logs in once more with nothing but that key and uses it from then on. The secret half is kept in the Center&#x27;s vault, encrypted like the passwords. The saved password stays in the vault and is not used anymore. If the server does not let the key in, the key is taken out again and nothing changes.</span></span></span>
+          <span class="ssh-access-value">
+            <span class="badge badge-info" id="sshAccessCenter">not checked</span>
+            <button type="button" class="btn btn-info ssh-access-btn" id="sshAccessCenterKey" onclick="runSshAccess('center-key')" hidden>Switch to a key</button>
+          </span>
+        </div>
+        <div class="host-setup-row">
+          <span>Password login <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> Whether this server lets someone in who types the password of an account. Passwords can be guessed, and bots try them on every server on the internet all day.</span><span><b>Who needs it:</b> Every server that is reachable from the internet is safer with it off. Leave it on only while someone has to log in from a computer that has no key.</span><span><b>If you change it:</b> Turn off writes one settings file (/etc/ssh/sshd_config.d/00-novusgate.conf) and makes the SSH service read it; open sessions stay. The Center then logs in again with its key and asks the server which login methods it still offers. Only when both work is the change kept; otherwise the old settings come back, within 5 minutes by themselves even when the Center is gone. From then on every account of this server needs a key: whoever logs in with a password today cannot get in anymore. The console at your provider still takes the password. Allow again removes that file.</span></span></span>
+          <span class="ssh-access-value">
+            <span class="badge badge-info" id="sshAccessPassword">not checked</span>
+            <button type="button" class="btn btn-primary ssh-access-btn" id="sshAccessPasswordOff" onclick="runSshAccess('password-off')" hidden>Turn off</button>
+            <button type="button" class="btn ssh-access-btn" id="sshAccessPasswordOn" onclick="runSshAccess('password-on')" hidden>Allow again</button>
+          </span>
+        </div>
+        <div class="host-setup-row">
+          <span>root login <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> Whether the root account itself may log in over SSH: with a password, with a key only, or not at all.</span><span><b>Who needs it:</b> This line only shows it, so you know what turning password login off means for root.</span><span><b>If you change it:</b> Nothing is changed here. With password login off, root gets in with a key only, like every other account.</span></span></span>
+          <span class="badge badge-info" id="sshAccessRoot">not checked</span>
+        </div>
+      </div>
+      <p class="vault-text" id="sshAccessNotes" style="font-size: 0.8rem; margin-bottom: 8px;"></p>
+      <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 6px;">Keys of <span id="sshAccessUser"></span> <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The public keys that may log in as this account (its authorized_keys file). Each line is one key: its name (the comment at the end of the key), its type and its fingerprint.</span><span><b>Who needs it:</b> Everyone who logs in to this server with a key. Give each person and each computer a key of their own: then one can be taken away without touching the others.</span><span><b>If you change it:</b> Remove takes a key out: whoever holds it cannot log in anymore, open sessions stay. The file as it was is kept beside it (authorized_keys.novusgate.bak). The Center&#x27;s own key cannot be removed here, and the last key cannot be removed while password login is off. A key marked limited has options in front of it that restrict what it may do.</span></span></div>
+      <div id="sshAccessKeys" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;"></div>
+      <div class="form-group" style="margin-bottom: 8px;">
+        <label for="sshAccessNewKey">Add a public key <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The public half of someone&#x27;s SSH key: one line that starts with the key type, like ssh-ed25519. On their computer it is the file that ends in .pub, for example ~/.ssh/id_ed25519.pub.</span><span><b>Who needs it:</b> When one more person or computer has to log in to this server as this account.</span><span><b>If you change it:</b> Add writes the line to the account&#x27;s key file; its holder can log in at once. Never paste a private key (the file without .pub): the Center refuses it.</span></span></label>
+        <div style="display: flex; gap: 8px; align-items: flex-start;">
+          <textarea id="sshAccessNewKey" rows="2" spellcheck="false" placeholder="ssh-ed25519 AAAA... name@computer" style="font-family: monospace; font-size: 0.8rem;" oninput="renderSshAccess()"></textarea>
+          <button type="button" class="btn btn-info ssh-access-btn" id="sshAccessAddKey" onclick="runSshAccess('add-key')" disabled>Add</button>
+        </div>
+      </div>
+      <p class="vault-text" id="sshAccessChecked" style="font-size: 0.8rem; margin-bottom: 8px;"></p>
+      <pre id="sshAccessLog" class="output-log" style="display: none; max-height: 140px; overflow-y: auto; white-space: pre-wrap;"></pre>
+      <div class="modal-actions" style="margin-top: 16px; padding-top: 12px;">
+        <button type="button" class="btn" onclick="closeModal('sshAccessModal')">Close</button>
+        <button type="button" class="btn btn-info" id="sshAccessCheck" onclick="runSshAccess('check')">Check again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change the master password -->
+  <div class="modal" id="masterPasswordModal">
+    <div class="modal-content">
+      <h2 class="modal-title">🔑 Change the master password</h2>
+      <form id="masterPasswordForm">
+        <div class="form-group">
+          <label for="masterCurrent">Current master password <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The master password you use now.</span><span><b>Who needs it:</b> You, to prove the change is yours.</span><span><b>If you change it:</b> A wrong one changes nothing.</span></span></label>
+          <input type="password" id="masterCurrent" required autocomplete="current-password">
+        </div>
+        <div class="form-group">
+          <label for="masterNext">New master password <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The new master password, at least 10 characters.</span><span><b>Who needs it:</b> Change it when someone else may know the current one.</span><span><b>If you change it:</b> All saved SSH passwords and keys are encrypted again with it. From then on only the new password opens the Center, and other browsers that were signed in must enter it.</span></span></label>
+          <input type="password" id="masterNext" required autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label for="masterNextRepeat">Repeat the new password <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The new master password once more.</span><span><b>Who needs it:</b> You, now: it protects you from a typing mistake.</span><span><b>If you change it:</b> Both fields must be the same before the password changes.</span></span></label>
+          <input type="password" id="masterNextRepeat" required autocomplete="new-password">
+        </div>
+        <div class="vault-error" id="masterPasswordError" role="alert"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="closeModal('masterPasswordModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="masterPasswordSubmit">Change password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Auto-lock: minutes without activity -->
+  <div class="modal" id="autoLockModal">
+    <div class="modal-content">
+      <h2 class="modal-title">⏱️ Auto-lock</h2>
+      <form id="autoLockForm">
+        <div class="form-group">
+          <label for="autoLockMinutes">Lock after no activity for <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> How long the Center stays unlocked while nobody uses it. After that it locks itself and asks for the master password again.</span><span><b>Who needs it:</b> Everyone: an unlocked Center left open on a computer gives whoever sits down at it your servers.</span><span><b>If you change it:</b> A shorter time is safer, a longer one asks less often. Moving in the page, a change you make and typing in the terminal count as use; the page&#x27;s own refresh does not. A running job (install, update ...) keeps the Center open until it ends. Open terminals are closed by the lock. Never switches it off.</span></span></label>
+          <select id="autoLockMinutes">
+            <option value="5">5 minutes</option>
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="60">1 hour</option>
+            <option value="0">Never</option>
+          </select>
+        </div>
+        <div class="vault-error" id="autoLockError" role="alert"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="closeModal('autoLockModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="autoLockSubmit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- The vault: master password. The last modal, so it lies above the
+       others; it cannot be closed without the password. -->
+  <div class="modal" id="vaultModal">
+    <div class="modal-content">
+      <!-- No master password yet -->
+      <form id="vaultSetupForm" hidden>
+        <h2 class="modal-title">🔐 Set a master password</h2>
+        <p class="vault-text">NovusGate Center keeps the SSH passwords and keys of your servers. They are stored encrypted, and the master password is their key. It is also the login: it is asked every time the Center starts, and in every browser that opens it.</p>
+        <p class="vault-text"><b>It cannot be recovered.</b> If you forget it, the saved servers must be added again. Servers saved before are encrypted with it now.</p>
+        <div class="form-group">
+          <label for="vaultNew">Master password <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The one password that protects the SSH passwords and keys of all servers saved here. They are stored encrypted, and this password is their key.</span><span><b>Who needs it:</b> Everyone who uses this Center: it is asked every time the Center starts, and in every browser that opens it.</span><span><b>If you change it:</b> It is not saved anywhere and cannot be recovered. If you forget it, the saved servers must be removed and added again.</span></span></label>
+          <input type="password" id="vaultNew" required autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label for="vaultNewRepeat">Repeat it <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The same master password once more.</span><span><b>Who needs it:</b> You, now: a typing mistake here would lock you out of the saved servers.</span><span><b>If you change it:</b> Both fields must be the same before the password is set.</span></span></label>
+          <input type="password" id="vaultNewRepeat" required autocomplete="new-password">
+        </div>
+        <div class="vault-error" id="vaultSetupError" role="alert"></div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary" id="vaultSetupSubmit">Set master password</button>
+        </div>
+      </form>
+
+      <!-- Locked -->
+      <div id="vaultLocked" hidden>
+        <form id="vaultUnlockForm">
+          <h2 class="modal-title">🔒 NovusGate Center is locked</h2>
+          <p class="vault-text" id="vaultIdleNote" hidden></p>
+          <p class="vault-text">Enter the master password to sign in and open the saved servers.</p>
+          <div class="form-group">
+            <label for="vaultPassword">Master password <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The master password you set for this Center.</span><span><b>Who needs it:</b> Everyone: after every start of the Center, after a lock, and in every browser that opens the Center, also while it is open in another one.</span><span><b>If you change it:</b> A right password signs this browser in until the Center stops or is locked, or the browser is closed. After 5 wrong passwords you wait 30 seconds before the next try.</span></span></label>
+            <input type="password" id="vaultPassword" required autocomplete="current-password">
+          </div>
+          <div class="vault-error" id="vaultUnlockError" role="alert"></div>
+          <div class="modal-actions" style="justify-content: space-between;">
+            <button type="button" class="btn" id="vaultForgotToggle" onclick="toggleVaultForgot()">Forgot it?</button>
+            <button type="submit" class="btn btn-primary" id="vaultUnlockSubmit">Unlock</button>
+          </div>
+        </form>
+        <form id="vaultResetForm" hidden style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+          <p class="vault-text"><b>The master password cannot be recovered</b>, and without it the saved SSH passwords and keys cannot be read.</p>
+          <p class="vault-text">You can start over: every saved server and its job logs are removed from this Center, then you set a new master password and add the servers again. The servers themselves are not touched.</p>
+          <div class="form-group">
+            <label for="vaultResetConfirm">Type DELETE to start over <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> A safety check: the word DELETE in capital letters.</span><span><b>Who needs it:</b> Only someone who forgot the master password.</span><span><b>If you change it:</b> Every saved server and its job logs are removed from this Center and you set a new master password. The servers themselves are not touched: NovusGate keeps running on them.</span></span></label>
+            <input type="text" id="vaultResetConfirm" autocomplete="off" placeholder="DELETE">
+          </div>
+          <div class="vault-error" id="vaultResetError" role="alert"></div>
+          <div class="modal-actions">
+            <button type="submit" class="btn btn-danger" id="vaultResetSubmit">Remove all servers and start over</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ... existing variables ...
     
@@ -1156,13 +1443,16 @@
         'prune_all': '🧹',
         'prune_images': '📀',
         'prune_volumes': '💾',
-        'join-vpn': '🔐'
+        'join-vpn': '🔐',
+        'firewall-engine': '🧱',
+        'host-setup': '🧩',
+        'ssh-access': '🔐'
       };
       return icons[action] || '📌';
     }
     
     // Helper function to get action name
-    function getActionName(action) {
+    function getActionName(action, entry) {
       const names = {
         'install': 'Installation',
         'reinstall': 'Reinstallation',
@@ -1176,8 +1466,20 @@
         'prune_all': 'Full cleanup',
         'prune_images': 'Image cleanup',
         'prune_volumes': 'Volume cleanup',
-        'join-vpn': 'VPN joined'
+        'join-vpn': 'VPN joined',
+        'firewall-engine': 'Firewall engine: nftables',
+        'host-setup': 'Server setup',
+        'ssh-access': 'SSH access'
       };
+      // An SSH access line says what was changed.
+      const sshChanges = {
+        'center-key': 'SSH access: Center uses a key',
+        'add-key': 'SSH access: key added',
+        'remove-key': 'SSH access: key removed',
+        'password-off': 'SSH access: passwords off',
+        'password-on': 'SSH access: passwords allowed'
+      };
+      if (action === 'ssh-access' && entry && sshChanges[entry.change]) return sshChanges[entry.change];
       return names[action] || action;
     }
     
@@ -1268,6 +1570,11 @@
             socket.on('output', (data) => {
                 term.write(data);
             });
+
+            // The Center ended the session (it was locked): ask for the password.
+            socket.on('disconnect', (reason) => {
+                if (reason === 'io server disconnect') checkVault();
+            });
         }
 
         fitAddon.fit();
@@ -1298,8 +1605,11 @@
     async function loadServers() {
       try {
         const res = await fetch('/api/servers');
+        // Locked (423): the vault form is shown instead of the list.
+        if (!res.ok) return;
         servers = await res.json();
         renderServerList();
+        renderSecurityOverview();
       } catch (err) {
         console.error('Error loading servers:', err);
       }
@@ -1313,7 +1623,7 @@
       }
       
       list.innerHTML = servers.map(s => `
-        <div class="server-item ${selectedServer?.id === s.id ? 'active' : ''}" onclick="selectServer('${s.id}')">
+        <div class="server-item ${!securityOpen && selectedServer?.id === s.id ? 'active' : ''}" onclick="selectServer('${s.id}')">
           <div class="server-status ${s.status || 'unknown'}"></div>
           <div class="server-info">
             <div class="server-name">${s.name}</div>
@@ -1327,19 +1637,24 @@
     async function selectServer(id) {
       if (pollingInterval) clearInterval(pollingInterval);
       
+      leaveSecurityOverview();
       selectedServer = servers.find(s => s.id === id);
       renderServerList();
       document.getElementById('serverTitle').textContent = selectedServer.name;
       document.getElementById('refreshBtn').style.display = 'inline-block';
       
-      await refreshStatus();
+      const keepRefreshing = await refreshStatus();
       
-      // Start polling
-      pollingInterval = setInterval(() => refreshStatus(true), 10000);
+      // Start polling, unless the server refused the login (renderLoginRefused).
+      if (keepRefreshing !== false) pollingInterval = setInterval(() => refreshStatus(true), 10000);
     }
     
     async function refreshStatus(silent = false) {
       if (!selectedServer) return;
+      // Another page may be opened before the answer comes: it must not be
+      // drawn over then.
+      const asked = selectedServer.id;
+      const left = () => !selectedServer || selectedServer.id !== asked;
       
       const content = document.getElementById('mainContent');
       // Save scroll position
@@ -1356,10 +1671,18 @@
       try {
         const res = await fetch(`/api/servers/${selectedServer.id}/status`);
         const status = await res.json();
+        if (left()) return false;
         
-        if (!res.ok) throw new Error(status.error);
+        if (!res.ok) {
+          const failure = new Error(status.error);
+          failure.detail = status;
+          throw failure;
+        }
         
-        renderServerDashboard(status);
+        // The Server setup window starts from what the last check found.
+        hostSetupState = status.hostSetup || null;
+        if (!sshAccessBusy) sshAccessState = status.sshAccess || null;
+        renderServerDashboard(status, left);
         
         // Restore scroll and reset button
         content.scrollTop = scrollPos;
@@ -1367,7 +1690,25 @@
         if(btn) btn.textContent = '↻ Refresh';
         
       } catch (err) {
-        if (!silent) {
+        if (left()) return false;
+        // The server shows another SSH host key than the remembered one:
+        // this is shown also during the silent refresh, it must not be missed.
+        // The refresh goes on (a refused server gets no password), so the
+        // page returns by itself when the remembered key answers again; the
+        // card is drawn once, not again every 10 seconds.
+        if (err.detail && err.detail.code === 'host_key_changed') {
+          const btn = document.getElementById('refreshBtn');
+          if (btn) btn.textContent = '↻ Refresh';
+          const shown = document.getElementById('hkPresented');
+          if (!shown || shown.textContent !== err.detail.presented) renderHostKeyChanged(err.detail);
+        } else if (err.detail && err.detail.code === 'ssh_auth_failed') {
+          // A wrong password must not be repeated every 10 seconds: the
+          // server's fail2ban bans this computer after 3 failed logins.
+          if (pollingInterval) clearInterval(pollingInterval);
+          pollingInterval = null;
+          renderLoginRefused();
+          return false;
+        } else if (!silent) {
           content.innerHTML = `
             <div class="card">
               <div style="color: var(--danger)">Error: ${err.message}</div>
@@ -1381,7 +1722,7 @@
       }
     }
     
-    async function renderServerDashboard(status) {
+    async function renderServerDashboard(status, left) {
       // Get docker containers
       let containers = [];
       try {
@@ -1390,6 +1731,7 @@
         // Filter out invalid containers (no name or empty)
         containers = Array.isArray(data) ? data.filter(c => c && c.name) : [];
       } catch {}
+      if (left()) return;
       
       const content = document.getElementById('mainContent');
       content.innerHTML = `
@@ -1456,6 +1798,48 @@
                   <div style="background: var(--bg-hover); border-radius: 4px; height: 6px; overflow: hidden;">
                     <div style="background: var(--success); height: 100%; width: ${calculateMemPercent(status.usedMemory, status.totalMemory)}%;"></div>
                   </div>
+                </div>
+                <!-- Firewall engine of an installed NovusGate -->
+                ${status.firewallEngine ? `
+                <div style="border-top: 1px solid var(--border); padding-top: 10px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                  <span style="color: var(--text-muted);">🧱 Firewall engine <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The part of NovusGate that enforces the firewall on this server: iptables (the older one) or nftables. New installations use nftables.</span><span><b>Who needs it:</b> Servers installed before nftables became the default. Limits, the traffic quota and the Advanced firewall tab of the panel work only with nftables, and only there every firewall change waits for your confirmation and undoes itself otherwise.</span><span><b>If you change it:</b> Switch moves this server to nftables. It checks the server first and changes nothing when a check fails. After the switch the Center logs in again; if it cannot, the server returns to iptables by itself within 5 minutes.</span></span></span>
+                  <span id="firewallEngineValue" style="display: flex; align-items: center; gap: 8px;">
+                    <b>${status.firewallEngine === 'nft' ? 'nftables' : 'iptables (older)'}</b>
+                    ${status.firewallEngine === 'nft' ? '' : '<button class="btn btn-info" style="padding: 2px 10px; font-size: 0.75rem;" onclick="openFirewallEngine()">Switch…</button>'}
+                  </span>
+                </div>` : ''}
+                <!-- Host setup of an installed NovusGate: what the last check found -->
+                ${status.isInstalled ? `
+                <div style="border-top: 1px solid var(--border); padding-top: 10px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                  <span style="color: var(--text-muted);">🧩 Server setup <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> Three things a server needs besides NovusGate: automatic security updates, time sync and a size limit for Docker&#x27;s logs. The value is what the last check found.</span><span><b>Who needs it:</b> Servers installed before the installer set these up. On a new installation they are set up already, and this line only shows it.</span><span><b>If you change it:</b> Open shows each of the three with its state and asks the server again. Nothing changes until you tick something there and press Set up.</span></span></span>
+                  <span id="hostSetupValue" style="display: flex; align-items: center; gap: 8px;">
+                    <b>${hostSetupSummary(status.hostSetup)}</b>
+                    <button class="btn btn-info" style="padding: 2px 10px; font-size: 0.75rem;" onclick="openHostSetup()">Open…</button>
+                  </span>
+                </div>` : ''}
+                <!-- SSH access: what the last check found -->
+                <div style="border-top: 1px solid var(--border); padding-top: 10px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                  <span style="color: var(--text-muted);">🔐 SSH access <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> How people get into this server over SSH: whether passwords are accepted, and whether the Center itself logs in with a password or a key. The value is what the last check found.</span><span><b>Who needs it:</b> Every server that is reachable from the internet: password login is what bots attack all day.</span><span><b>If you change it:</b> Open shows the settings and the keys and asks the server again. Nothing changes until you press a button there.</span></span></span>
+                  <span id="sshAccessValue" style="display: flex; align-items: center; gap: 8px;">
+                    <b>${sshAccessSummary(status.sshAccess)}</b>
+                    <button class="btn btn-info" style="padding: 2px 10px; font-size: 0.75rem;" onclick="openSshAccess()">Open…</button>
+                  </span>
+                </div>
+                <!-- Security overview: what the last check found -->
+                <div style="border-top: 1px solid var(--border); padding-top: 10px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                  <span style="color: var(--text-muted);">🛡️ Security <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> How this server is protected, in one line: firewall, Fail2ban, SSH and updates together. The value is what the last check found.</span><span><b>Who needs it:</b> Every server that is reachable from the internet.</span><span><b>If you change it:</b> Open goes to the Security overview, which lists every point and where to fix it. Opening it changes nothing on the server.</span></span></span>
+                  <span id="securityValue" style="display: flex; align-items: center; gap: 8px;">
+                    <b>${securitySummary(status.security)}</b>
+                    <button class="btn btn-info" style="padding: 2px 10px; font-size: 0.75rem;" onclick="showSecurityOverview('${selectedServer.id}')">Open…</button>
+                  </span>
+                </div>
+                <!-- SSH host key: remembered at the first connection -->
+                <div style="border-top: 1px solid var(--border); padding-top: 10px; font-size: 0.8rem;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <span style="color: var(--text-muted);">🔑 SSH host key <button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What it is:</b> The fingerprint of the key this server proves its identity with. The Center remembered it at the first connection. On the server, <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code> prints the same value.</span><span><b>Who needs it:</b> Everyone: it protects the password or key the Center sends to the server.</span><span><b>If you change it:</b> Forget makes the next connection remember whatever key the server shows then. Do that only after you reinstalled the server or changed its SSH keys yourself. While a key is remembered, a server that shows another key is refused.</span></span></span>
+                    ${status.hostKey ? '<button class="btn btn-info" style="padding: 2px 10px; font-size: 0.75rem;" onclick="forgetHostKey()">Forget</button>' : ''}
+                  </div>
+                  <code id="hostKeyValue" style="word-break: break-all; font-size: 0.75rem;"></code>
                 </div>
               </div>
             </div>
@@ -1571,7 +1955,7 @@
                   <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px; border-bottom: 1px solid var(--border); font-size: 0.8rem;">
                     <div style="display: flex; align-items: center; gap: 6px;">
                       <span>${getActionIcon(h.action)}</span>
-                      <span>${getActionName(h.action)}</span>
+                      <span>${getActionName(h.action, h)}</span>
                     </div>
                     <span class="badge ${h.success ? 'badge-success' : 'badge-danger'}" style="font-size: 0.65rem; padding: 2px 6px;">${h.success ? '✓' : '✗'}</span>
                   </div>
@@ -1590,6 +1974,9 @@
           </div>
         </div>
       `;
+      // The fingerprint comes from the network: set as text, not as HTML.
+      const hostKeyValue = document.getElementById('hostKeyValue');
+      if (hostKeyValue) hostKeyValue.textContent = status.hostKey || 'Not remembered yet';
 
       // Load images, volumes, fail2ban and job logs
       loadImages();
@@ -1658,7 +2045,30 @@
       }
     }
     
-    // Join VPN (B10): run the panel's node install script on this server.
+    // Join VPN (B10): run the panel's node install script on this server. The
+    // script stops before it changes anything when the server has another VPN
+    // connection or the VPN takes its own network's addresses; the last event
+    // names what the person can decide then (next, lib/join.js).
+    const JOIN_NEXT = {
+      replace: {
+        label: 'Replace the old connection',
+        ask: 'Replace the VPN connection this server has now?\n\nWhoever reaches the server through the old connection loses it. The old configuration is kept on the server as a copy in /etc/wireguard.',
+      },
+      ignoreRoutes: {
+        label: 'Join anyway',
+        ask: "Join although the VPN takes addresses of this server's own network?\n\nWhat the reason above names is no longer reachable from this server after that. Another address pool in the panel (Settings → System) avoids it.",
+      },
+    };
+    let joinVpnOptions = {};
+    let joinVpnNext = '';
+
+    function showJoinVpnNext(next) {
+      joinVpnNext = JOIN_NEXT[next] ? next : '';
+      const button = document.getElementById('joinVpnNext');
+      button.style.display = joinVpnNext ? '' : 'none';
+      button.textContent = joinVpnNext ? JOIN_NEXT[joinVpnNext].label : '';
+    }
+
     function openJoinVpn() {
       if (!selectedServer) return;
       document.getElementById('joinVpnScript').value = '';
@@ -1666,21 +2076,34 @@
       log.textContent = '';
       log.style.display = 'none';
       document.getElementById('joinVpnRun').disabled = false;
+      showJoinVpnNext('');
       document.getElementById('joinVpnModal').classList.add('active');
     }
 
-    async function runJoinVpn() {
+    function runJoinVpn() {
+      joinVpnOptions = {};
+      return sendJoinVpn();
+    }
+
+    function continueJoinVpn() {
+      if (!joinVpnNext || !confirm(JOIN_NEXT[joinVpnNext].ask)) return;
+      joinVpnOptions[joinVpnNext] = true;
+      return sendJoinVpn();
+    }
+
+    async function sendJoinVpn() {
       const script = document.getElementById('joinVpnScript').value;
       const log = document.getElementById('joinVpnLog');
       const button = document.getElementById('joinVpnRun');
       log.style.display = 'block';
       log.textContent = '';
       button.disabled = true;
+      showJoinVpnNext('');
       try {
         const res = await fetch(`/api/servers/${selectedServer.id}/join-vpn`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ script })
+          body: JSON.stringify({ script, ...joinVpnOptions })
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
@@ -1704,6 +2127,7 @@
             if (data.error) log.textContent += '\n[ERROR] ' + data.error + '\n';
             if (data.done) {
               log.textContent += data.success ? '\n✅ Joined the VPN.\n' : '\n❌ ' + (data.message || 'Failed') + '\n';
+              showJoinVpnNext(data.next);
             }
             log.scrollTop = log.scrollHeight;
           }
@@ -1713,6 +2137,590 @@
       }
       button.disabled = false;
       loadServers();
+    }
+
+
+    // ---- Firewall engine: iptables to nftables (scripts/firewall-engine.sh).
+    function openFirewallEngine() {
+      if (!selectedServer) return;
+      const log = document.getElementById('firewallEngineLog');
+      log.style.display = 'none';
+      log.textContent = '';
+      document.getElementById('firewallEngineModal').classList.add('active');
+    }
+
+    // runFirewallEngine('check') looks whether the server can switch;
+    // 'switch' does it. The log shows every step as the server reports it.
+    async function runFirewallEngine(action) {
+      if (action === 'switch' && !confirm('Switch this server to the nftables firewall engine?\n\nThe control plane restarts once. If the Center cannot log in afterwards, the server returns to iptables by itself within 5 minutes.')) return;
+      const log = document.getElementById('firewallEngineLog');
+      const buttons = [document.getElementById('firewallEngineCheck'), document.getElementById('firewallEngineSwitch')];
+      log.style.display = 'block';
+      log.textContent = '';
+      for (const b of buttons) b.disabled = true;
+      let switched = false;
+      try {
+        const res = await fetch(`/api/servers/${selectedServer.id}/firewall-engine`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          log.textContent = '[ERROR] ' + (err.error || `Request failed (${res.status})`);
+          return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split('\n\n');
+          buffer = events.pop();
+          for (const ev of events) {
+            if (!ev.startsWith('data: ')) continue;
+            const data = JSON.parse(ev.slice(6));
+            if (data.text) log.textContent += data.text;
+            if (data.error) log.textContent += '\n[ERROR] ' + data.error + '\n';
+            if (data.done) {
+              const good = action === 'switch' ? '✅ This server now uses the nftables engine.' : '✅ The check is done.';
+              log.textContent += data.success ? '\n' + good + '\n' : '\n❌ ' + (data.message || 'Failed') + '\n';
+              switched = action === 'switch' && data.success;
+            }
+            log.scrollTop = log.scrollHeight;
+          }
+        }
+      } catch (err) {
+        log.textContent += '\n[ERROR] ' + err.message + '\n';
+      } finally {
+        for (const b of buttons) b.disabled = false;
+      }
+      // The dashboard behind the window shows the new engine.
+      if (switched) refreshStatus(true);
+    }
+
+    // ---- Security overview: every server on one page, from the results of
+    // the last checks (lib/security.js judges them, the page only shows).
+    let securityOpen = false;
+    // What this page knows besides the saved results: servers whose check
+    // runs, the error of the last one, and the lists that are unfolded.
+    const securityBusy = new Set();
+    const securityErrors = new Map();
+    const securityUnfolded = new Set();
+    let securityAll = false;
+    const SECURITY_LEVELS = {
+      bad: ['not protected', 'badge-danger'],
+      warn: ['attention', 'badge-warning'],
+      info: ['note', 'badge-info'],
+      ok: ['✓ fine', 'badge-success']
+    };
+    const SECURITY_FIXES = {
+      'firewall-engine': ['Switch…', () => openFirewallEngine()],
+      'host-setup': ['Fix…', () => openHostSetup()],
+      'ssh-access': ['Fix…', () => openSshAccess()],
+      'update': ['Update…', () => updateServer()],
+      'terminal': ['Terminal…', () => openTerminal()]
+    };
+
+    // securitySummary is the short value in the Resources card.
+    function securitySummary(security) {
+      if (!security) return 'not checked yet';
+      const { bad, warn } = security.counts;
+      const parts = [];
+      if (bad) parts.push(`${bad} not protected`);
+      if (warn) parts.push(`${warn} to look at`);
+      return (parts.join(', ') || '✓ nothing to fix') + (security.stale ? ' (changed since)' : '');
+    }
+
+    // showSecurityOverview opens the page; with a server id it scrolls to it.
+    function showSecurityOverview(id) {
+      if (pollingInterval) clearInterval(pollingInterval);
+      pollingInterval = null;
+      securityOpen = true;
+      selectedServer = null;
+      document.getElementById('overviewBtn').classList.add('active');
+      document.getElementById('serverTitle').innerHTML = '🛡️ Security overview <span><button type="button" class="help-tip" aria-label="Help" aria-expanded="false">?</button><span class="help-tip-text" hidden><span><b>What this is for:</b> One look at how well every server is protected, without opening each window on its own.</span><span><b>What it does:</b> Check asks a server about its firewall, Fail2ban, SSH access and updates, over one login. It judges every answer and names the place that fixes it. Nothing is changed on the server.</span><span><b>Rules:</b> The page shows what the last check found, with its time; servers are asked only when you press Check. Red means no protection, yellow needs attention, blue is good to know. It covers the server itself, not the panel&#x27;s users or VPN rules.</span><span><b>How to use it:</b> Press Check all servers, then start with the red lines. Fix… opens the window or terminal of that server; afterwards check again.</span></span></span>';
+      document.getElementById('refreshBtn').style.display = 'none';
+      renderServerList();
+      renderSecurityOverview();
+      loadServers().then(() => {
+        const card = id && document.getElementById('sec-' + id);
+        if (card) card.scrollIntoView({ block: 'start' });
+      });
+    }
+
+    function leaveSecurityOverview() {
+      securityOpen = false;
+      document.getElementById('overviewBtn').classList.remove('active');
+    }
+
+    // el makes one element; text is set as text: names and messages come
+    // from the user and from servers.
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function renderSecurityOverview() {
+      if (!securityOpen) return;
+      const content = document.getElementById('mainContent');
+      const scroll = content.scrollTop;
+      const page = document.createDocumentFragment();
+      const toolbar = el('div', 'sec-toolbar');
+      toolbar.append(el('p', '', 'What the last check of each server found. A check changes nothing.'));
+      const all = el('button', 'btn btn-primary', securityAll ? 'Checking…' : 'Check all servers');
+      all.id = 'securityCheckAll';
+      all.disabled = securityAll || servers.length === 0;
+      all.onclick = checkAllSecurity;
+      toolbar.append(all);
+      page.append(toolbar);
+      if (servers.length === 0) page.append(el('div', 'card', 'No servers yet. Add one with “+ New Server”.'));
+      for (const server of servers) page.append(securityCard(server));
+      content.replaceChildren(page);
+      content.scrollTop = scroll;
+    }
+
+    function securityCard(server) {
+      const { security } = server;
+      const busy = securityBusy.has(server.id);
+      const card = el('div', 'card');
+      card.id = 'sec-' + server.id;
+      const head = el('div', 'sec-head');
+      const who = el('div');
+      who.append(el('div', 'sec-name', server.name), el('div', 'sec-host', server.host));
+      const side = el('div', 'sec-side');
+      if (security) {
+        const { bad, warn } = security.counts;
+        if (bad) side.append(el('span', 'badge badge-danger', `${bad} not protected`));
+        if (warn) side.append(el('span', 'badge badge-warning', `${warn} to look at`));
+        if (!bad && !warn) side.append(el('span', 'badge badge-success', '✓ nothing to fix'));
+      } else {
+        side.append(el('span', 'badge badge-info', 'not checked yet'));
+      }
+      const check = el('button', 'btn btn-info', busy ? 'Checking…' : 'Check');
+      check.style.padding = '6px 14px';
+      check.disabled = busy || securityAll;
+      check.onclick = () => checkSecurity(server.id);
+      side.append(check);
+      head.append(who, side);
+      card.append(head);
+
+      if (security) card.append(el('div', 'sec-when', 'Last checked: ' + new Date(security.checkedAt).toLocaleString() + (security.installed ? '' : ' · NovusGate is not installed here')));
+      const error = securityErrors.get(server.id);
+      if (error) {
+        const note = el('div', 'sec-note', 'The check failed: ' + error);
+        note.style.color = 'var(--danger)';
+        card.append(note);
+      }
+      if (!security) return card;
+      if (security.stale) {
+        const note = el('div', 'sec-note', 'This server was changed after the last check: check it again.');
+        note.style.color = 'var(--warning)';
+        card.append(note);
+      }
+      // What needs attention is always shown; what is fine unfolds.
+      const unfolded = securityUnfolded.has(server.id);
+      let group = '';
+      let list = null;
+      for (const item of security.checks) {
+        if (item.level === 'ok' && !unfolded) continue;
+        if (item.group !== group) {
+          group = item.group;
+          list = el('div');
+          card.append(el('div', 'sec-group', group), list);
+        }
+        list.append(securityLine(server, item));
+      }
+      if (security.counts.ok) {
+        const more = el('button', 'sec-more', unfolded ? 'Hide what is fine' : `Show what is fine (${security.counts.ok})`);
+        more.type = 'button';
+        more.setAttribute('aria-expanded', String(unfolded));
+        more.onclick = () => {
+          if (unfolded) securityUnfolded.delete(server.id);
+          else securityUnfolded.add(server.id);
+          renderSecurityOverview();
+        };
+        card.append(more);
+      }
+      return card;
+    }
+
+    function securityLine(server, item) {
+      const [label, style] = SECURITY_LEVELS[item.level] || SECURITY_LEVELS.info;
+      const line = el('div', 'sec-check');
+      const text = el('div', 'sec-text');
+      text.append(el('b', '', item.title + ': '), el('span', '', item.text));
+      line.append(el('span', 'badge ' + style, label), text);
+      const fix = item.level === 'ok' ? null : SECURITY_FIXES[item.fix];
+      if (fix) {
+        const button = el('button', 'btn btn-info sec-fix', fix[0]);
+        button.disabled = securityBusy.has(server.id);
+        button.onclick = () => fixSecurity(server.id, fix[1]);
+        line.append(button);
+      }
+      return line;
+    }
+
+    // fixSecurity goes to the page of the server and opens the place there
+    // that repairs the point: that place shows its own warnings and asks.
+    async function fixSecurity(id, open) {
+      await selectServer(id);
+      if (selectedServer && selectedServer.id === id) open();
+    }
+
+    // checkSecurity asks one server; its result is saved by the Center, so
+    // the list of servers is read again afterwards.
+    async function checkSecurity(id) {
+      if (securityBusy.has(id)) return;
+      securityBusy.add(id);
+      securityErrors.delete(id);
+      renderSecurityOverview();
+      try {
+        const res = await fetch(`/api/servers/${id}/security-check`, { method: 'POST' });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `Request failed (${res.status})`);
+        }
+        const events = (await res.text()).split('\n\n').filter((ev) => ev.startsWith('data: ')).map((ev) => JSON.parse(ev.slice(6)));
+        const done = events.find((ev) => ev.done);
+        if (!done || !done.success) throw new Error((done && done.message) || 'The connection ended before the check did.');
+      } catch (err) {
+        securityErrors.set(id, err.message);
+      }
+      securityBusy.delete(id);
+      await loadServers();
+    }
+
+    // checkAllSecurity asks every server, a few at a time.
+    async function checkAllSecurity() {
+      if (securityAll) return;
+      securityAll = true;
+      const waiting = servers.map((s) => s.id);
+      const worker = async () => {
+        while (waiting.length && vaultState === 'unlocked') await checkSecurity(waiting.shift());
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      securityAll = false;
+      renderSecurityOverview();
+    }
+
+    // ---- Server setup: automatic security updates, time sync and the
+    // Docker log limit (scripts/host-setup.sh).
+    const HOST_SETUP_PARTS = ['updates', 'time', 'docker-logs'];
+    const HOST_SETUP_STATES = {
+      ok: ['✓ set up', 'badge-success'],
+      missing: ['missing', 'badge-warning'],
+      waiting: ['clock not synchronized yet', 'badge-warning'],
+      na: ['not possible here', 'badge-info']
+    };
+    // What the selected server reported last: { updates, time, 'docker-logs', checkedAt }.
+    let hostSetupState = null;
+    let hostSetupBusy = false;
+    const hostSetupDone = (value) => value === 'ok' || value === 'na';
+
+    // hostSetupSummary is the short value in the Resources card.
+    function hostSetupSummary(state) {
+      if (!state) return 'not checked yet';
+      const done = HOST_SETUP_PARTS.filter((part) => hostSetupDone(state[part])).length;
+      return `${done} of ${HOST_SETUP_PARTS.length} set up`;
+    }
+
+    // renderHostSetup shows the state of each part and ticks what is missing.
+    function renderHostSetup() {
+      for (const part of HOST_SETUP_PARTS) {
+        const value = hostSetupState ? hostSetupState[part] : null;
+        const [text, style] = HOST_SETUP_STATES[value] || ['not checked', 'badge-info'];
+        const badge = document.getElementById('hostSetupState-' + part);
+        badge.textContent = text;
+        badge.className = 'badge ' + style;
+        const box = document.getElementById('hostSetup-' + part);
+        box.checked = !!value && !hostSetupDone(value);
+        box.disabled = hostSetupBusy || !value || hostSetupDone(value);
+      }
+      const checked = document.getElementById('hostSetupChecked');
+      checked.textContent = hostSetupState && hostSetupState.checkedAt ? 'Last checked: ' + new Date(hostSetupState.checkedAt).toLocaleString() : '';
+      updateHostSetupButton();
+    }
+
+    function updateHostSetupButton() {
+      const any = HOST_SETUP_PARTS.some((part) => document.getElementById('hostSetup-' + part).checked);
+      document.getElementById('hostSetupApply').disabled = hostSetupBusy || !any;
+      document.getElementById('hostSetupCheck').disabled = hostSetupBusy;
+    }
+
+    // openHostSetup shows the last known state and asks the server again.
+    function openHostSetup() {
+      if (!selectedServer) return;
+      const log = document.getElementById('hostSetupLog');
+      log.style.display = 'none';
+      log.textContent = '';
+      renderHostSetup();
+      document.getElementById('hostSetupModal').classList.add('active');
+      runHostSetup('check');
+    }
+
+    // runHostSetup('check') asks the server where it stands; 'apply' sets up
+    // the ticked parts. The log shows every step as the server reports it.
+    async function runHostSetup(action) {
+      if (hostSetupBusy || !selectedServer) return;
+      const components = action === 'apply' ? HOST_SETUP_PARTS.filter((part) => document.getElementById('hostSetup-' + part).checked) : [];
+      if (action === 'apply' && components.length === 0) return;
+      if (components.includes('docker-logs') && !confirm('Set the Docker log limit?\n\nDocker restarts once: every container on this server restarts and the panel is away for a short time. The NovusGate containers are created again and their old logs are removed.')) return;
+      const log = document.getElementById('hostSetupLog');
+      log.style.display = 'block';
+      log.textContent = '';
+      hostSetupBusy = true;
+      renderHostSetupBusy();
+      try {
+        const res = await fetch(`/api/servers/${selectedServer.id}/host-setup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, components })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          log.textContent = '[ERROR] ' + (err.error || `Request failed (${res.status})`);
+          return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split('\n\n');
+          buffer = events.pop();
+          for (const ev of events) {
+            if (!ev.startsWith('data: ')) continue;
+            const data = JSON.parse(ev.slice(6));
+            if (data.text) log.textContent += data.text;
+            if (data.error) log.textContent += '\n[ERROR] ' + data.error + '\n';
+            if (data.done) {
+              if (data.hostSetup) hostSetupState = data.hostSetup;
+              const good = action === 'apply' ? '✅ Set up and verified.' : '✅ The check is done.';
+              log.textContent += data.success ? '\n' + good + '\n' : '\n❌ ' + (data.message || 'Failed') + '\n';
+            }
+            log.scrollTop = log.scrollHeight;
+          }
+        }
+      } catch (err) {
+        log.textContent += '\n[ERROR] ' + err.message + '\n';
+      } finally {
+        hostSetupBusy = false;
+        renderHostSetup();
+      }
+      // The card behind the window shows the new state, and the history
+      // its new line.
+      if (action === 'apply' && selectedServer) {
+        await loadServers();
+        selectedServer = servers.find((s) => s.id === selectedServer.id) || selectedServer;
+      }
+      refreshStatus(true);
+    }
+
+    // While a job runs nothing in the window can be changed.
+    function renderHostSetupBusy() {
+      for (const part of HOST_SETUP_PARTS) document.getElementById('hostSetup-' + part).disabled = true;
+      updateHostSetupButton();
+    }
+
+    // ---- SSH access: password login, the Center's own key and the keys of
+    // the account it logs in with (scripts/ssh-access.sh).
+    // What the selected server reported last (the route's sshAccess).
+    let sshAccessState = null;
+    let sshAccessBusy = false;
+    const SSH_ACCESS_DONE = {
+      check: 'The check is done.',
+      'center-key': 'The Center logs in with its own key now.',
+      'add-key': 'The key is added.',
+      'remove-key': 'The key is removed.',
+      'password-off': 'Password login is off, and the Center got in again with its key.',
+      'password-on': 'Password login is allowed again.'
+    };
+
+    // sshAccessSummary is the short value in the Resources card.
+    function sshAccessSummary(state) {
+      if (!state) return 'not checked yet';
+      return `${state.password ? 'passwords allowed' : 'keys only'} · Center: ${state.centerAuth}`;
+    }
+
+    function sshAccessBadge(id, text, style) {
+      const badge = document.getElementById(id);
+      badge.textContent = text;
+      badge.className = 'badge ' + style;
+    }
+
+    // renderSshAccess shows the last known state; buttons appear only where
+    // a change is possible.
+    function renderSshAccess() {
+      const state = sshAccessState;
+      const show = (id, visible, enabled = true) => {
+        const button = document.getElementById(id);
+        button.hidden = !visible;
+        button.disabled = sshAccessBusy || !enabled;
+      };
+      if (!state) {
+        for (const id of ['sshAccessCenter', 'sshAccessPassword', 'sshAccessRoot']) sshAccessBadge(id, 'not checked', 'badge-info');
+      } else {
+        if (state.centerAuth === 'key') sshAccessBadge('sshAccessCenter', '✓ with a key', 'badge-success');
+        else sshAccessBadge('sshAccessCenter', 'with the password', 'badge-warning');
+        if (state.password) sshAccessBadge('sshAccessPassword', 'allowed', 'badge-warning');
+        else sshAccessBadge('sshAccessPassword', '✓ off', 'badge-success');
+        const rootOpen = state.root === 'yes' && state.password;
+        const rootText = state.root === 'no' ? '✓ not allowed' : rootOpen ? 'password or key' : state.root === 'unknown' ? 'unknown' : '✓ key only';
+        sshAccessBadge('sshAccessRoot', rootText, rootOpen ? 'badge-warning' : state.root === 'unknown' ? 'badge-info' : 'badge-success');
+      }
+      show('sshAccessCenterKey', !!state && state.centerAuth === 'password');
+      // Without a key of its own the Center would lock itself out.
+      show('sshAccessPasswordOff', !!state && state.password, !!state && state.centerAuth === 'key');
+      document.getElementById('sshAccessPasswordOff').title = state && state.centerAuth !== 'key' ? 'Switch the Center to a key first' : '';
+      show('sshAccessPasswordOn', !!state && !state.password && state.managed);
+
+      const notes = [];
+      if (state) {
+        if (state.pending) notes.push('A change waits for its confirmation; without one the old settings return by themselves.');
+        if (!state.password && !state.managed) notes.push('Password login was turned off by this server\'s own configuration, not by the Center; it stays as it is.');
+        if (state.kbd) notes.push('Keyboard-interactive login is on in this server\'s own settings: where it asks for the account password, a password still gets someone in.');
+        if (!state.pubkey) notes.push('Key login is off on this server (PubkeyAuthentication no).');
+        notes.push(state.methods ? 'From outside, the server offers these login methods: ' + (state.methods.join(', ') || 'none') + '.' : 'The server was not asked from outside which login methods it offers.');
+      }
+      document.getElementById('sshAccessNotes').textContent = notes.join(' ');
+
+      document.getElementById('sshAccessUser').textContent = selectedServer ? selectedServer.username : '';
+      const list = document.getElementById('sshAccessKeys');
+      list.textContent = '';
+      const keys = state ? state.keys : [];
+      if (keys.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'vault-text';
+        empty.style.cssText = 'font-size: 0.8rem; margin: 0;';
+        empty.textContent = state ? 'This account has no key on the server.' : 'Not checked yet.';
+        list.appendChild(empty);
+      }
+      // A key's comment is whatever someone wrote into the file: it is put
+      // on the page as text only.
+      for (const key of keys) {
+        const row = document.createElement('div');
+        row.className = 'ssh-access-key';
+        const text = document.createElement('span');
+        const name = document.createElement('b');
+        name.textContent = key.comment || '(no name)';
+        text.appendChild(name);
+        text.appendChild(document.createTextNode(` ${key.type} ${key.bits}`));
+        const mark = (label, style) => {
+          const badge = document.createElement('span');
+          badge.className = 'badge ' + style;
+          badge.textContent = label;
+          text.appendChild(badge);
+        };
+        if (key.center) mark('the Center', 'badge-success');
+        if (key.options) mark('limited', 'badge-info');
+        const fingerprint = document.createElement('code');
+        fingerprint.textContent = key.fingerprint;
+        text.appendChild(fingerprint);
+        row.appendChild(text);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn btn-danger ssh-access-btn';
+        remove.textContent = 'Remove';
+        remove.disabled = sshAccessBusy || key.center;
+        if (key.center) remove.title = 'The Center logs in with this key';
+        remove.onclick = () => runSshAccess('remove-key', key);
+        row.appendChild(remove);
+        list.appendChild(row);
+      }
+
+      const newKey = document.getElementById('sshAccessNewKey');
+      newKey.disabled = sshAccessBusy;
+      document.getElementById('sshAccessAddKey').disabled = sshAccessBusy || !newKey.value.trim();
+      document.getElementById('sshAccessCheck').disabled = sshAccessBusy;
+      document.getElementById('sshAccessChecked').textContent = state && state.checkedAt ? 'Last checked: ' + new Date(state.checkedAt).toLocaleString() : '';
+    }
+
+    // openSshAccess shows the last known state and asks the server again.
+    function openSshAccess() {
+      if (!selectedServer) return;
+      const log = document.getElementById('sshAccessLog');
+      log.style.display = 'none';
+      log.textContent = '';
+      document.getElementById('sshAccessNewKey').value = '';
+      renderSshAccess();
+      document.getElementById('sshAccessModal').classList.add('active');
+      runSshAccess('check');
+    }
+
+    // runSshAccess runs one action; the log shows every step as the server
+    // reports it, and the window then shows what the check after it found.
+    async function runSshAccess(action, key) {
+      if (sshAccessBusy || !selectedServer) return;
+      const body = { action };
+      if (action === 'add-key') body.publicKey = document.getElementById('sshAccessNewKey').value;
+      if (action === 'remove-key') {
+        if (!confirm(`Remove this key?\n\n${key.comment || '(no name)'}\n${key.fingerprint}\n\nWhoever holds it cannot log in to this server as ${selectedServer.username} anymore.`)) return;
+        body.fingerprint = key.fingerprint;
+      }
+      if (action === 'password-off' && !confirm('Turn password login off?\n\nEvery account of this server then needs a key: whoever logs in with a password today cannot get in anymore.\n\nThe Center logs in again to make sure its own key works. If it cannot, the old settings come back by themselves.')) return;
+      if (action === 'password-on' && !confirm('Allow password login again?\n\nWhoever knows or guesses the password of an account can log in to this server again.')) return;
+      const log = document.getElementById('sshAccessLog');
+      log.style.display = 'block';
+      log.textContent = '';
+      sshAccessBusy = true;
+      renderSshAccess();
+      let succeeded = false;
+      try {
+        const res = await fetch(`/api/servers/${selectedServer.id}/ssh-access`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          log.textContent = '[ERROR] ' + (err.error || `Request failed (${res.status})`);
+          return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split('\n\n');
+          buffer = events.pop();
+          for (const ev of events) {
+            if (!ev.startsWith('data: ')) continue;
+            const data = JSON.parse(ev.slice(6));
+            if (data.text) log.textContent += data.text;
+            if (data.error) log.textContent += '\n[ERROR] ' + data.error + '\n';
+            if (data.done) {
+              if (data.sshAccess) sshAccessState = data.sshAccess;
+              succeeded = !!data.success;
+              log.textContent += data.success ? '\n✅ ' + SSH_ACCESS_DONE[action] + '\n' : '\n❌ ' + (data.message || 'Failed') + '\n';
+            }
+            log.scrollTop = log.scrollHeight;
+          }
+        }
+      } catch (err) {
+        log.textContent += '\n[ERROR] ' + err.message + '\n';
+      } finally {
+        sshAccessBusy = false;
+        if (succeeded && action === 'add-key') document.getElementById('sshAccessNewKey').value = '';
+        renderSshAccess();
+        // With many keys the window scrolls: the result stays in sight.
+        log.scrollIntoView({ block: 'nearest' });
+      }
+      // The card behind the window shows the new state, and the history
+      // its new line.
+      if (action !== 'check' && selectedServer) {
+        await loadServers();
+        selectedServer = servers.find((s) => s.id === selectedServer.id) || selectedServer;
+      }
+      refreshStatus(true);
     }
 
     async function streamResponse(response, outputElement) {
@@ -2018,6 +3026,61 @@
     }
 
     
+    // renderLoginRefused: the server did not accept the saved user, password
+    // or key. The automatic refresh is stopped; Try again makes one attempt.
+    function renderLoginRefused() {
+      const btn = document.getElementById('refreshBtn');
+      if (btn) btn.textContent = '↻ Refresh';
+      document.getElementById('mainContent').innerHTML = `
+        <div class="card" id="loginRefused" style="border: 1px solid var(--danger);">
+          <div style="color: var(--danger); font-weight: 600; margin-bottom: 8px;">⚠️ The server refused the SSH login</div>
+          <p style="margin-bottom: 10px;">The user name, the password or the key saved for this server is not accepted.</p>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+            The automatic refresh is stopped for this server. Each attempt is a failed login on the server, and after 3 of them
+            its Fail2Ban bans this computer (for an hour, longer each time). If the password is wrong, remove the server and add
+            it again with the right one. If you are banned already, wait, or unban your address in the panel (Fail2Ban → Banned).
+          </p>
+          <button class="btn btn-primary" onclick="selectServer(selectedServer.id)">Try again once</button>
+        </div>
+      `;
+    }
+
+    // renderHostKeyChanged explains a refused connection: the server shows
+    // another SSH host key than the one remembered. Built with textContent:
+    // the values come from the network.
+    function renderHostKeyChanged(detail) {
+      const content = document.getElementById('mainContent');
+      content.innerHTML = `
+        <div class="card" style="border: 1px solid var(--danger);">
+          <div style="color: var(--danger); font-weight: 600; margin-bottom: 8px;">⚠️ The server's SSH host key changed</div>
+          <p style="margin-bottom: 10px;">The Center did not connect, so no password or key was sent.</p>
+          <div style="font-size: 0.85rem; margin-bottom: 4px;">Remembered: <code id="hkRemembered" style="word-break: break-all;"></code></div>
+          <div style="font-size: 0.85rem; margin-bottom: 12px;">Shown now: <code id="hkPresented" style="word-break: break-all;"></code></div>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+            If you reinstalled this server or changed its SSH keys, forget the remembered key and connect again.
+            If you did not, do not continue: someone may be between you and the server. You can compare the value with
+            <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code> on the server's own console.
+          </p>
+          <button class="btn btn-danger" onclick="forgetHostKey()">Forget host key</button>
+          <button class="btn btn-primary" style="margin-left: 8px;" onclick="refreshStatus()">Retry</button>
+        </div>
+      `;
+      document.getElementById('hkRemembered').textContent = detail.remembered || '';
+      document.getElementById('hkPresented').textContent = detail.presented || '';
+    }
+
+    // forgetHostKey: the next connection remembers the key the server shows then.
+    async function forgetHostKey() {
+      if (!selectedServer) return;
+      if (!confirm('Forget the remembered SSH host key of this server?\n\nThe next connection will trust whatever key the server shows. Do this only after you reinstalled the server or changed its SSH keys.')) return;
+      const res = await fetch(`/api/servers/${selectedServer.id}/hostkey`, { method: 'DELETE' });
+      if (!res.ok) {
+        alert('The host key was not forgotten.');
+        return;
+      }
+      await selectServer(selectedServer.id);
+    }
+
     async function deleteServer() {
       if (!confirm('This server will be DELETED. Continue?')) return;
       
@@ -2125,7 +3188,8 @@
         let imagesHtml = '<div style="margin-bottom: 8px;"><button class="btn-mini warning" onclick="pruneImages()" style="padding: 4px 8px; font-size: 0.7rem;">🧹 Prune</button></div>';
         
         images.slice(0, 5).forEach(i => {
-          const deleteId = i.repository === '<none>' ? i.id : `${i.repository}:${i.tag}`;
+          // "<none>" is no name docker accepts: such an image is deleted by its id.
+          const deleteId = i.repository === '<none>' || i.tag === '<none>' ? i.id : `${i.repository}:${i.tag}`;
           const displayName = i.repository === '<none>' ? i.id.slice(0,12) : i.repository;
           imagesHtml += `
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px; background: var(--bg); border-radius: 4px; margin-bottom: 4px; font-size: 0.8rem;">
@@ -2153,7 +3217,9 @@
       if (!confirm(`Delete image "${name}"?`)) return;
       
       try {
-        await fetch(`/api/servers/${selectedServer.id}/images/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        const res = await fetch(`/api/servers/${selectedServer.id}/images/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!data.success) alert('Error: ' + (data.error || data.output || 'The image was not deleted'));
         loadImages();
       } catch (err) {
         alert('Error: ' + err.message);
@@ -2231,7 +3297,9 @@
       if (!confirm(`Delete volume "${name}"?`)) return;
       
       try {
-        await fetch(`/api/servers/${selectedServer.id}/volumes/${name}`, { method: 'DELETE' });
+        const res = await fetch(`/api/servers/${selectedServer.id}/volumes/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!data.success) alert('Error: ' + (data.error || data.output || 'The volume was not deleted'));
         loadVolumes();
       } catch (err) {
         alert('Error: ' + err.message);
@@ -2318,7 +3386,7 @@
           alert('IP unbanned!');
           loadFail2ban();
         } else {
-          alert('Error: ' + (data.message || 'Unknown error'));
+          alert('Error: ' + (data.message || data.error || 'Unknown error'));
         }
       } catch (err) {
         alert('Error: ' + err.message);
@@ -2536,9 +3604,9 @@
       loadVolumes();
     }
     
-    // Prune dangling images
+    // Prune images: the server runs "docker image prune -a"
     async function pruneImages() {
-      if (!confirm('Delete all dangling images?')) return;
+      if (!confirm('Delete every image that no container uses?\n\nThis covers the whole server, including images of your other projects. A deleted image must be pulled or built again before it can be used.')) return;
       
       document.getElementById('outputTitle').textContent = 'Image Prune';
       document.getElementById('outputLog').textContent = 'Starting...';
@@ -2788,8 +3856,221 @@
         .catch(() => { el.textContent = ''; });
     }
 
-    // Initialize
-    loadServers();
+
+    // ---- The vault: the master password that protects the saved SSH
+    // passwords and keys (lib/vault.js on the server). The page asks the
+    // Center what it needs ("setup", "locked" or "unlocked") and shows the
+    // matching form above everything else until the Center is unlocked.
+    let vaultState = null;
+    let vaultInfo = {}; // the last answer of /api/vault
+    let masterPasswordMin = 10;
+
+    // A request refused with 423 while the page thinks the Center is open:
+    // it was locked or restarted meanwhile. Ask again.
+    const plainFetch = window.fetch.bind(window);
+    window.fetch = async (...args) => {
+      const res = await plainFetch(...args);
+      if (res.status === 423 && vaultState === 'unlocked') checkVault();
+      return res;
+    };
+
+    const postJSON = (url, body) =>
+      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+    async function checkVault() {
+      let info;
+      try {
+        info = await (await fetch('/api/vault')).json();
+      } catch (err) {
+        console.error('Vault state not read:', err);
+        return;
+      }
+      vaultState = info.state;
+      vaultInfo = info;
+      if (info.minLength) masterPasswordMin = info.minLength;
+      renderAutoLockInfo();
+      document.getElementById('vaultTools').style.display = vaultState === 'unlocked' ? 'flex' : 'none';
+      if (vaultState === 'unlocked') {
+        document.getElementById('vaultModal').classList.remove('active');
+        await loadServers();
+        return;
+      }
+      // Locked: nothing about the servers stays on the screen.
+      if (pollingInterval) clearInterval(pollingInterval);
+      if (document.getElementById('terminalModal').classList.contains('active')) closeTerminal();
+      closeModal('masterPasswordModal');
+      closeModal('autoLockModal');
+      closeModal('firewallEngineModal');
+      closeModal('hostSetupModal');
+      closeModal('sshAccessModal');
+      closeModal('addServerModal');
+      leaveSecurityOverview();
+      selectedServer = null;
+      servers = [];
+      renderServerList();
+      document.getElementById('mainContent').innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔒</div><h2>Locked</h2><p>Enter the master password to see your servers</p></div>';
+      document.getElementById('serverTitle').textContent = 'Select Server';
+      document.getElementById('refreshBtn').style.display = 'none';
+      showVaultForm();
+    }
+
+    function showVaultForm() {
+      const setup = vaultState === 'setup';
+      document.getElementById('vaultSetupForm').hidden = !setup;
+      document.getElementById('vaultLocked').hidden = setup;
+      document.getElementById('vaultResetForm').hidden = true;
+      // The Center locked itself: say why the password is asked again.
+      const idleNote = document.getElementById('vaultIdleNote');
+      idleNote.hidden = vaultInfo.lockedBy !== 'idle';
+      idleNote.textContent = `Locked after ${autoLockLabel(vaultInfo.autoLockMinutes)} without activity.`;
+      for (const id of ['vaultNew', 'vaultNewRepeat', 'vaultPassword', 'vaultResetConfirm']) document.getElementById(id).value = '';
+      for (const id of ['vaultSetupError', 'vaultUnlockError', 'vaultResetError']) document.getElementById(id).textContent = '';
+      document.getElementById('vaultModal').classList.add('active');
+      document.getElementById(setup ? 'vaultNew' : 'vaultPassword').focus();
+    }
+
+    // newPasswordProblem checks a new master password before it is sent.
+    function newPasswordProblem(password, repeat) {
+      if (password.length < masterPasswordMin) return `The master password needs at least ${masterPasswordMin} characters.`;
+      if (password !== repeat) return 'The two passwords are not the same.';
+      return '';
+    }
+
+    // sendVault posts to a vault route; the answer's error goes under the form.
+    async function sendVault(url, body, errorId, buttonId) {
+      const error = document.getElementById(errorId);
+      const button = document.getElementById(buttonId);
+      error.textContent = '';
+      button.disabled = true;
+      try {
+        const res = await postJSON(url, body);
+        if (res.ok) return true;
+        const answer = await res.json().catch(() => ({}));
+        error.textContent = answer.error || 'It did not work.';
+        return false;
+      } catch (err) {
+        error.textContent = 'NovusGate Center does not answer.';
+        return false;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    document.getElementById('vaultSetupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const password = document.getElementById('vaultNew').value;
+      const problem = newPasswordProblem(password, document.getElementById('vaultNewRepeat').value);
+      if (problem) {
+        document.getElementById('vaultSetupError').textContent = problem;
+        return;
+      }
+      if (await sendVault('/api/vault/setup', { password }, 'vaultSetupError', 'vaultSetupSubmit')) await checkVault();
+    });
+
+    document.getElementById('vaultUnlockForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const password = document.getElementById('vaultPassword').value;
+      if (await sendVault('/api/vault/unlock', { password }, 'vaultUnlockError', 'vaultUnlockSubmit')) await checkVault();
+      else document.getElementById('vaultPassword').select();
+    });
+
+    function toggleVaultForgot() {
+      const form = document.getElementById('vaultResetForm');
+      form.hidden = !form.hidden;
+      if (!form.hidden) document.getElementById('vaultResetConfirm').focus();
+    }
+
+    document.getElementById('vaultResetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const confirmText = document.getElementById('vaultResetConfirm').value.trim();
+      if (confirmText !== 'DELETE') {
+        document.getElementById('vaultResetError').textContent = 'Type DELETE in capital letters to confirm.';
+        return;
+      }
+      if (await sendVault('/api/vault/reset', { confirm: confirmText }, 'vaultResetError', 'vaultResetSubmit')) await checkVault();
+    });
+
+    // lockCenter: the Center forgets the key; the password is asked again.
+    async function lockCenter() {
+      await postJSON('/api/vault/lock', {});
+      await checkVault();
+    }
+
+    function showChangeMasterPassword() {
+      for (const id of ['masterCurrent', 'masterNext', 'masterNextRepeat']) document.getElementById(id).value = '';
+      document.getElementById('masterPasswordError').textContent = '';
+      document.getElementById('masterPasswordModal').classList.add('active');
+      document.getElementById('masterCurrent').focus();
+    }
+
+    document.getElementById('masterPasswordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const next = document.getElementById('masterNext').value;
+      const problem = newPasswordProblem(next, document.getElementById('masterNextRepeat').value);
+      if (problem) {
+        document.getElementById('masterPasswordError').textContent = problem;
+        return;
+      }
+      const current = document.getElementById('masterCurrent').value;
+      if (await sendVault('/api/vault/password', { current, next }, 'masterPasswordError', 'masterPasswordSubmit')) {
+        closeModal('masterPasswordModal');
+        alert('The master password was changed.');
+      }
+    });
+
+    // ---- Auto-lock (lib/autolock.js on the server): the Center locks itself
+    // after a time without activity. The page tells the Center when a person
+    // uses it, and asks now and then whether it is still unlocked.
+    const autoLockLabel = (minutes) => {
+      if (!(minutes > 0)) return 'never';
+      if (minutes % 60 === 0) return minutes === 60 ? '1 hour' : `${minutes / 60} hours`;
+      return `${minutes} min`;
+    };
+
+    function renderAutoLockInfo() {
+      document.getElementById('autoLockInfo').textContent = `⏱️ Auto-lock: ${autoLockLabel(vaultInfo.autoLockMinutes)}`;
+    }
+
+    // Only what a person does: "scroll" is left out, because the refresh of
+    // a scrolled dashboard produces it by itself every 10 seconds.
+    let userActive = false;
+    for (const type of ['mousemove', 'keydown', 'click', 'wheel', 'touchstart']) {
+      document.addEventListener(type, () => { userActive = true; }, { passive: true, capture: true });
+    }
+    setInterval(async () => {
+      if (vaultState !== 'unlocked') return;
+      try {
+        const res = userActive ? await postJSON('/api/vault/activity', {}) : await fetch('/api/vault');
+        userActive = false;
+        const info = await res.json();
+        if (info.state !== 'unlocked') await checkVault();
+        else vaultInfo = info;
+      } catch (err) {
+        console.error('Lock state not read:', err);
+      }
+    }, 20000);
+
+    function showAutoLock() {
+      const select = document.getElementById('autoLockMinutes');
+      const value = String(vaultInfo.autoLockMinutes);
+      // A value set outside the page (the API takes any whole minutes) is shown too.
+      if (![...select.options].some((o) => o.value === value)) select.add(new Option(autoLockLabel(vaultInfo.autoLockMinutes), value));
+      select.value = value;
+      document.getElementById('autoLockError').textContent = '';
+      document.getElementById('autoLockModal').classList.add('active');
+    }
+
+    document.getElementById('autoLockForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const minutes = Number(document.getElementById('autoLockMinutes').value);
+      if (await sendVault('/api/vault/autolock', { minutes }, 'autoLockError', 'autoLockSubmit')) {
+        closeModal('autoLockModal');
+        await checkVault();
+      }
+    });
+
+    // Initialize: the vault decides whether the servers may be loaded.
+    checkVault();
     checkCenterStatus();
     showVersion();
   </script>

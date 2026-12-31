@@ -71,9 +71,14 @@ type VPNRule struct {
 	Dst    netip.Prefix
 	SrcSet string // a Group name instead of Src (P9a)
 	DstSet string // a Group name instead of Dst
-	Proto  Protocol
-	Ports  []PortRange // only for tcp and udp
-	Action string      // accept, drop or reject
+	// The containers on this server instead of Src or Dst; one side only.
+	// As destination they are reached on the ports Docker publishes (tcp and
+	// udp), and Ports are those published ports.
+	SrcContainers bool
+	DstContainers bool
+	Proto         Protocol
+	Ports         []PortRange // only for tcp and udp
+	Action        string      // accept, drop or reject
 }
 
 // IPRule is a per-source input rule: a port-scoped block (drop) or an allow

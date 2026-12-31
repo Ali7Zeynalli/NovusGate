@@ -15,7 +15,8 @@ const RUNBOOK = 'docs/runbooks/p3b2-firewall-cutover.md'
 export const EngineOff = ({ error, fallback }: { error: unknown; fallback: string }) => {
   const { t } = useTranslation('firewallv2')
   const state: EngineState = engineState(error)
-  if (state === 'error') return <p className="text-sm text-gray-500">{fallback}</p>
+  if (state === 'error')
+    return <p className="text-sm text-gray-500 dark:text-gray-400">{fallback}</p>
   if (state === 'not_ready') {
     return (
       <Card>

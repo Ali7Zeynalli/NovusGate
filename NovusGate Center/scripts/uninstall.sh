@@ -66,19 +66,29 @@ iptables -F INPUT
 iptables -t mangle -D PREROUTING -p tcp -m multiport --dports 3007,5432,8080,8443 -j NOVUSGATE-ADMIN 2>/dev/null || true
 iptables -t mangle -F NOVUSGATE-ADMIN 2>/dev/null || true
 iptables -t mangle -X NOVUSGATE-ADMIN 2>/dev/null || true
-# VPN rules (iptables mode): the jump from FORWARD and their chain
+# VPN rules (iptables mode): the jumps from FORWARD and their chains
 while iptables -D FORWARD -i wg+ -j NOVUSGATE-VPN 2>/dev/null; do :; done
+while iptables -D FORWARD -i docker0 -o wg+ -j NOVUSGATE-DOCKER 2>/dev/null; do :; done
+while iptables -D FORWARD -i br-+ -o wg+ -j NOVUSGATE-DOCKER 2>/dev/null; do :; done
 iptables -F NOVUSGATE-VPN 2>/dev/null || true
 iptables -X NOVUSGATE-VPN 2>/dev/null || true
+iptables -F NOVUSGATE-DOCKER 2>/dev/null || true
+iptables -X NOVUSGATE-DOCKER 2>/dev/null || true
 if command -v ip6tables &> /dev/null; then
     ip6tables -t mangle -D PREROUTING -p tcp -m multiport --dports 3007,5432,8080,8443 -j NOVUSGATE-ADMIN 2>/dev/null || true
     ip6tables -t mangle -F NOVUSGATE-ADMIN 2>/dev/null || true
     ip6tables -t mangle -X NOVUSGATE-ADMIN 2>/dev/null || true
 fi
+# The panel's fail2ban settings name the log under /var/log/novusgate for
+# recidive. That log is removed below, and fail2ban does not start with a
+# jail whose log file is missing: the file must go first.
+rm -f /etc/fail2ban/jail.d/novusgate-settings.local
 if [ -f /etc/fail2ban/jail.d/novusgate.local ]; then
   rm -f /etc/fail2ban/jail.d/novusgate.local
-  systemctl reload fail2ban 2>/dev/null || true
 fi
+# The jails are restarted, not only reloaded: after a changed ban action
+# (nftables back to iptables) a plain reload leaves a jail with no action.
+fail2ban-client reload --restart --all > /dev/null 2>&1 || systemctl reload fail2ban 2>/dev/null || true
 # setup-firewall.sh moved fail2ban's log to /var/log/novusgate; put it back
 rm -f /etc/fail2ban/fail2ban.d/novusgate.local
 rm -f /etc/logrotate.d/novusgate-fail2ban
@@ -105,3 +115,5 @@ rm -rf /etc/novusgate /var/lib/novusgate
 
 echo "[6/6] Done."
 echo "[DONE] NovusGate removed. The server is ready for a fresh install."
+echo "[INFO] Left as they are: automatic security updates, the time service and Docker's log limit (/etc/docker/daemon.json)."
+echo "[INFO] SSH access is left as it is too: the keys, and password login if the Center turned it off (/etc/ssh/sshd_config.d/00-novusgate.conf)."

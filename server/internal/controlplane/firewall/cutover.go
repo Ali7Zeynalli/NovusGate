@@ -135,6 +135,13 @@ func ourDockerUserRules(r nft.Runner) (rules [][]string, ok bool, err error) {
 		if msg := err.Error() + out; strings.Contains(msg, "No chain") || strings.Contains(msg, "does not exist") {
 			return nil, false, nil
 		}
+		// iptables 1.8.9 on nf_tables (Debian 12) says a chain that does not
+		// exist "is incompatible, use 'nft' tool" (measured). The list of
+		// all chains tells a missing chain from one that cannot be read; a
+		// listing without the built-in INPUT chain is no evidence.
+		if all, listErr := r.Run("", "iptables", "-S"); listErr == nil && hasChain(all, "INPUT") && !hasChain(all, "DOCKER-USER") {
+			return nil, false, nil
+		}
 		return nil, false, fmt.Errorf("read DOCKER-USER: %w", err)
 	}
 	for _, line := range strings.Split(out, "\n") {
@@ -144,6 +151,17 @@ func ourDockerUserRules(r nft.Runner) (rules [][]string, ok bool, err error) {
 		}
 	}
 	return rules, true, nil
+}
+
+// hasChain reports whether an "iptables -S" listing names the chain.
+func hasChain(listing, chain string) bool {
+	for _, line := range strings.Split(listing, "\n") {
+		f := strings.Fields(line)
+		if len(f) >= 2 && (f[0] == "-N" || f[0] == "-P") && f[1] == chain {
+			return true
+		}
+	}
+	return false
 }
 
 // allowVPNThroughDocker lets VPN traffic pass Docker's filter FORWARD chain,

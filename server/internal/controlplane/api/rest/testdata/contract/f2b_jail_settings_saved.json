@@ -1,0 +1,22 @@
+{
+  "body": {
+    "ban_sequence": [
+      7200,
+      14400,
+      28800,
+      57600,
+      115200
+    ],
+    "bantime": "7200",
+    "enabled": true,
+    "findtime": "600",
+    "ignoreip": "127.0.0.0/8 ::1",
+    "increment": true,
+    "jail": "sshd",
+    "maxretry": "3",
+    "maxtime": "604800",
+    "saved": true
+  },
+  "content_type": "application/json",
+  "status": 200
+}

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/novusgate/novusgate/internal/controlplane/f2b/f2btest"
 	"github.com/novusgate/novusgate/internal/controlplane/firewall"
 	"github.com/novusgate/novusgate/internal/shared/models"
 )
@@ -20,22 +21,19 @@ const iptablesInput = "Chain INPUT (policy DROP)\nnum  target     prot opt sourc
 func TestContractHost(t *testing.T) {
 	s, st, stub := newContractServer(t)
 	seed := seedContract(t, st)
+	// Jail settings, the whitelist and the checks go through the host runner.
+	s.host = f2btest.NewHost()
 	for cmd, out := range map[string]string{
-		"fail2ban-client --version":                         "Fail2Ban v1.0.2",
-		"fail2ban-client status":                            f2bStatus,
-		"fail2ban-client status sshd":                       f2bJail,
-		"fail2ban-client get sshd bantime":                  "3600",
-		"fail2ban-client get sshd maxretry":                 "3",
-		"fail2ban-client get sshd findtime":                 "",
-		"fail2ban-client set sshd banip 198.51.100.7":       "1",
-		"fail2ban-client set sshd unbanip 198.51.100.7":     "1",
-		"fail2ban-client set sshd bantime 7200":             "7200",
-		"fail2ban-client set sshd addignoreip 192.0.2.0/24": "",
-		"fail2ban-client stop sshd":                         "Jail stopped",
-		"fail2ban-client reload":                            "OK",
-		"fail2ban-client ping":                              "Server replied: pong",
-		"iptables -L INPUT -n --line-numbers":               iptablesInput,
-		"tail -n 100 /var/log/novusgate/fail2ban.log":       "2026-10-13 10:00:05,200 fail2ban.actions [812]: NOTICE  [sshd] Ban 203.0.113.9\n2026-10-13 11:00:05,300 fail2ban.actions [812]: NOTICE  [sshd] Unban 203.0.113.9\n",
+		"fail2ban-client --version":                     "Fail2Ban v1.0.2",
+		"fail2ban-client status":                        f2bStatus,
+		"fail2ban-client status sshd":                   f2bJail,
+		"fail2ban-client set sshd banip 198.51.100.7":   "1",
+		"fail2ban-client set sshd unbanip 198.51.100.7": "1",
+		"fail2ban-client stop sshd":                     "Jail stopped",
+		"fail2ban-client reload":                        "OK",
+		"fail2ban-client ping":                          "Server replied: pong",
+		"iptables -L INPUT -n --line-numbers":           iptablesInput,
+		"tail -n 100 /var/log/novusgate/fail2ban.log":   "2026-10-13 10:00:05,200 fail2ban.actions [812]: NOTICE  [sshd] Ban 203.0.113.9\n2026-10-13 11:00:05,300 fail2ban.actions [812]: NOTICE  [sshd] Unban 203.0.113.9\n",
 	} {
 		stub.out[cmd] = out
 	}
@@ -53,7 +51,9 @@ func TestContractHost(t *testing.T) {
 		{"f2b_unban", "POST", "/api/v1/system/fail2ban/unban", `{"jail":"sshd","ip":"198.51.100.7"}`, true},
 		{"f2b_jail_settings", "GET", "/api/v1/system/fail2ban/jail/settings", "", true},
 		{"f2b_jail_settings_update", "PUT", "/api/v1/system/fail2ban/jail/settings", `{"jail":"sshd","bantime":"7200"}`, true},
-		{"f2b_jail_settings_partial", "PUT", "/api/v1/system/fail2ban/jail/settings", `{"jail":"sshd","bantime":"7200","maxretry":"9"}`, true},
+		{"f2b_jail_settings_refused", "PUT", "/api/v1/system/fail2ban/jail/settings", `{"jail":"sshd","bantime":"5"}`, true},
+		{"f2b_jail_settings_saved", "GET", "/api/v1/system/fail2ban/jail/settings", "", true},
+		{"f2b_checks", "GET", "/api/v1/system/fail2ban/checks", "", true},
 		{"f2b_whitelist_update", "PUT", "/api/v1/system/fail2ban/whitelist", `{"jail":"sshd","action":"add","ip":"192.0.2.0/24"}`, true},
 		{"f2b_permanent_bans", "GET", "/api/v1/system/fail2ban/permanent-bans", "", true},
 		{"f2b_jail_control", "POST", "/api/v1/system/fail2ban/jail/control", `{"jail":"sshd","action":"stop"}`, true},

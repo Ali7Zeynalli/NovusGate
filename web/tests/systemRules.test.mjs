@@ -105,3 +105,18 @@ test('systemRules leaves out limit rules and explains the limit plumbing', () =>
   )
   for (const r of got) assert.equal(typeof english(r.explanation), 'string', r.explanation)
 })
+
+// Rules about containers on this server are panel-made, like every VPN rule;
+// the jump to their chain is explained. The ruleset is the compiler's own.
+test('systemRules explains the jump to the container rules and leaves the rules out', () => {
+  const golden = readFileSync(
+    new URL('../../server/internal/netctl/nft/testdata/containers.nft', import.meta.url),
+    'utf8'
+  )
+  const got = systemRules(golden)
+  const jump = got.find((r) => r.rule.endsWith('jump container_policy'))
+  assert.equal(jump?.chain, 'forward')
+  assert.equal(jump.explanation, 'systemRules.explain.containerPolicy')
+  assert.match(english(jump.explanation), /containers on this server/)
+  assert.equal(got.some((r) => r.chain === 'container_policy' || r.rule.includes('oifkind')), false)
+})

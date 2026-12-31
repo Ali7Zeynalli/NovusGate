@@ -148,7 +148,7 @@ run_main() {
   local engine="$1" ruleset="$2" has_table="$3" stub
   stub="$(mktemp -d)"
   mkdir -p "$stub/units" "$stub/jail.d"
-  for cmd in iptables ip6tables systemctl apt-get netfilter-persistent docker-compose sleep debconf-set-selections; do
+  for cmd in iptables ip6tables systemctl apt-get netfilter-persistent docker-compose sleep debconf-set-selections fail2ban-client; do
     printf '#!/bin/bash\necho "%s $*" >> "%s/calls.log"\n' "$cmd" "$stub" > "$stub/$cmd"
     chmod +x "$stub/$cmd"
   done
@@ -360,6 +360,36 @@ assert_has "$d2/jail.d/novusgate.local" "[recidive]" "f2b log: recidive section"
 assert_has "$d2/jail.d/novusgate.local" "logpath = /var/log/novusgate/fail2ban.log" "f2b log: recidive logpath"
 # Ubuntu 24.04 defaults every jail to backend = systemd, which ignores logpath.
 assert_has "$d2/jail.d/novusgate.local" "backend = auto" "f2b log: recidive reads the file"
+
+# --- fail2ban: a changed ban action needs the jails restarted ---
+# A plain reload after a changed banaction leaves the sshd jail with no
+# action (measured on fail2ban 1.0.2): fail2ban runs and bans nobody.
+d="$(mktemp -d)"
+mkdir -p "$d/jail.d"
+printf '#!/bin/bash\necho "fail2ban-client $*" >> "%s/calls.log"\n' "$d" > "$d/fail2ban-client"
+printf '#!/bin/bash\n[ "$1 $2" = "is-active --quiet" ] && exit 0\necho "systemctl $*" >> "%s/calls.log"\n' "$d" > "$d/systemctl"
+chmod +x "$d/fail2ban-client" "$d/systemctl"
+run_f2b() {
+  : > "$d/calls.log"
+  (
+    export PATH="$d:/usr/bin:/bin" F2B_JAIL_DIR="$d/jail.d" F2B_LOG_DIR="/var/log/novusgate" SSHD_SBIN=/nonexistent/sshd
+    unset SSH_PORT SSH_CONNECTION
+    # shellcheck source=../setup-firewall.sh
+    source "$SCRIPT"
+    configure_fail2ban "$1"
+  )
+}
+run_f2b iptables
+assert_has "$d/calls.log" "fail2ban-client reload --restart --all" "f2b action: a new drop-in restarts the jails"
+run_f2b iptables
+assert_has "$d/calls.log" "systemctl reload fail2ban" "f2b action: nothing changed, plain reload"
+assert_not "$d/calls.log" "--restart" "f2b action: nothing changed, jails not restarted"
+run_f2b nft
+assert_has "$d/jail.d/novusgate.local" "banaction = nftables-multiport" "f2b action: nft drop-in"
+assert_has "$d/calls.log" "fail2ban-client reload --restart --all" "f2b action: to nftables restarts the jails"
+assert_not "$d/calls.log" "systemctl reload fail2ban" "f2b action: to nftables, no plain reload"
+run_f2b iptables
+assert_has "$d/calls.log" "fail2ban-client reload --restart --all" "f2b action: back to iptables restarts the jails"
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "$FAILURES failure(s)"

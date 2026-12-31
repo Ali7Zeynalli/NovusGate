@@ -10,7 +10,8 @@ import { EngineOff } from './EngineOff'
 export const SystemRulesTab = () => {
   const { t } = useTranslation('firewallv2')
   const { data, isLoading, error } = useFirewallV2Preview(true)
-  if (isLoading) return <p className="text-sm text-gray-500">{t('common:state.loading')}</p>
+  if (isLoading)
+    return <p className="text-sm text-gray-500 dark:text-gray-400">{t('common:state.loading')}</p>
   if (error || !data) return <EngineOff error={error} fallback={t('systemRules.unavailable')} />
   const rules = systemRules(data.script)
   const chains = [...new Set(rules.map((r) => r.chain))]
@@ -21,7 +22,7 @@ export const SystemRulesTab = () => {
           <Lock className="h-5 w-5 text-blue-500" />
           <div>
             <h3 className="text-lg font-semibold">{t('systemRules.title')}</h3>
-            <p className="text-sm text-gray-500">{t('systemRules.intro')}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('systemRules.intro')}</p>
           </div>
         </div>
       </Card>
@@ -43,7 +44,7 @@ export const SystemRulesTab = () => {
                   <p className="text-sm">
                     {r.explanation ? t(r.explanation) : t('systemRules.builtIn')}
                   </p>
-                  <p className="font-mono text-xs text-gray-500">{r.rule}</p>
+                  <p className="font-mono text-xs text-gray-500 dark:text-gray-400">{r.rule}</p>
                 </div>
               ))}
             </div>

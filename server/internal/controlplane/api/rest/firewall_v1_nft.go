@@ -16,8 +16,18 @@ import (
 
 // Legacy (v1) firewall endpoints in nft mode. They keep the request and
 // response shapes the existing panel uses, but read and write the engine's
-// tables. They apply immediately (no confirmation UI exists for them); the
-// lockout guard still protects every change.
+// tables. They apply immediately unless the caller asks for the confirm step
+// (legacyConfirm); the lockout guard protects every change either way.
+
+// legacyConfirm reports whether a legacy call wants the change to wait for
+// confirmation (?confirm=true), as the v2 endpoints do by default: it is
+// applied at once, and rolled back unless POST /firewall/v2/confirm/{id}
+// follows in time. The panel asks for it, so every firewall change in the
+// panel behaves the same; other API clients keep the immediate apply. The
+// Fail2Ban permanent bans stay immediate.
+func legacyConfirm(r *http.Request) bool {
+	return r.URL.Query().Get("confirm") == "true"
+}
 
 // displayPrefix shows single addresses without their /32 or /128.
 func displayPrefix(p string) string {
@@ -143,7 +153,7 @@ func (s *Server) handleFirewallOpenPortNft(w http.ResponseWriter, r *http.Reques
 		svcs = append(svcs, &models.FirewallService{ID: uuid.New().String(), Protocol: proto,
 			PortFrom: req.Port, PortTo: req.Port, Sources: append([]string{}, sources...)})
 	}
-	if _, err := s.firewall.Propose(r.Context(), addServices(s, svcs...), false, s.protectAddrs(r)); err != nil {
+	if _, err := s.firewall.Propose(r.Context(), addServices(s, svcs...), legacyConfirm(r), s.protectAddrs(r)); err != nil {
 		engineError(w, err)
 		return
 	}
@@ -182,7 +192,7 @@ func (s *Server) handleFirewallClosePortNft(w http.ResponseWriter, r *http.Reque
 		}
 	}
 	if len(ids) > 0 {
-		if _, err := s.firewall.Propose(r.Context(), removeServices(s, ids...), false, s.protectAddrs(r)); err != nil {
+		if _, err := s.firewall.Propose(r.Context(), removeServices(s, ids...), legacyConfirm(r), s.protectAddrs(r)); err != nil {
 			engineError(w, err)
 			return
 		}
@@ -203,7 +213,7 @@ func (s *Server) handleFirewallIPRuleNft(w http.ResponseWriter, r *http.Request,
 		errorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if _, err := s.firewall.Propose(r.Context(), addIPRule(s, rule), false, s.protectAddrs(r)); err != nil {
+	if _, err := s.firewall.Propose(r.Context(), addIPRule(s, rule), legacyConfirm(r), s.protectAddrs(r)); err != nil {
 		engineError(w, err)
 		return
 	}
@@ -243,7 +253,7 @@ func (s *Server) handleFirewallDeleteRuleNft(w http.ResponseWriter, r *http.Requ
 	if e.ipRuleID != "" {
 		ch = removeIPRules(s, e.ipRuleID)
 	}
-	if _, err := s.firewall.Propose(r.Context(), ch, false, s.protectAddrs(r)); err != nil {
+	if _, err := s.firewall.Propose(r.Context(), ch, legacyConfirm(r), s.protectAddrs(r)); err != nil {
 		engineError(w, err)
 		return
 	}
@@ -275,7 +285,7 @@ func (s *Server) handleFirewallResetNft(w http.ResponseWriter, r *http.Request) 
 		},
 		Commit: s.store.ResetFirewallHostRules,
 	}
-	if _, err := s.firewall.Propose(r.Context(), ch, false, s.protectAddrs(r)); err != nil {
+	if _, err := s.firewall.Propose(r.Context(), ch, legacyConfirm(r), s.protectAddrs(r)); err != nil {
 		engineError(w, err)
 		return
 	}

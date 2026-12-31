@@ -37,7 +37,11 @@
       "admin": "Everything, including users, backups and the host firewall.",
       "operator": "Networks, devices, groups and VPN rules; no users or host firewall.",
       "viewer": "Read-only; can change only their own password."
-    }
+    },
+    "twoFactorOn": "2-step",
+    "resetTwoFactor": "Turn off two-step login",
+    "resetTwoFactorFor": "Turn off two-step login for {{username}}",
+    "resetTwoFactorConfirm": "Turn two-step login off for \"{{username}}\"?\n\nFor someone who lost the phone and the recovery codes. Their sessions end, and the next login needs the password only."
   },
   "backups": {
     "title": "Backups",
@@ -50,26 +54,119 @@
     "deleteConfirm": "Delete backup {{name}}?"
   },
   "notifications": {
-    "title": "Telegram notifications",
-    "description": "Create a bot with @BotFather, add it to your chat, then enter the bot token and the chat ID.",
-    "enabled": "Send notifications",
+    "title": "Notifications",
+    "description": "Messages about devices and the server itself. Switch on one or more ways to receive them, then choose what is reported.",
+    "channels": {
+      "telegram": {
+        "title": "Telegram",
+        "description": "A message from your own bot to a chat or a group.",
+        "enabled": "Send to Telegram"
+      },
+      "email": {
+        "title": "Email",
+        "description": "A mail through your own mail server (SMTP).",
+        "enabled": "Send by email"
+      },
+      "webhook": {
+        "title": "Webhook",
+        "description": "A request to a web address: Slack, Discord, Mattermost or your own program.",
+        "enabled": "Send to the webhook"
+      },
+      "heartbeat": {
+        "title": "If the server or the VPN goes down",
+        "description": "A server that is down cannot send anything. An outside service watches it and tells you.",
+        "enabled": "Send a sign of life every minute"
+      }
+    },
+    "state": {
+      "on": "On",
+      "off": "Off",
+      "failed": "Not delivered",
+      "failed_heartbeat": "No signal"
+    },
+    "lastError": "Last message not delivered ({{time}}): {{error}}",
+    "lastError_heartbeat": "No sign of life ({{time}}): {{error}}",
+    "lastSent": "Last message delivered: {{time}}",
+    "lastSent_heartbeat": "Last sign of life: {{time}}",
+    "saveFirst": "Save your changes first: the test uses the saved settings.",
+    "saveFirst_heartbeat": "Save your changes first: the check uses the saved address.",
+    "fillFirst": "Fill in and save this channel to test it.",
+    "fillFirst_heartbeat": "Fill in and save the address to check it.",
     "chatId": "Chat ID",
     "chatIdPlaceholder": "-1001234567890 or @channel",
     "botToken": "Bot token",
     "tokenStored": "Stored — leave empty to keep it",
-    "notifyWhen": "Notify when",
+    "urlStored": "Stored ({{host}}) — leave empty to keep it",
+    "optional": "Optional",
+    "smtpHost": "Mail server",
+    "smtpSecurity": "Encryption",
+    "smtpPort": "Port",
+    "smtpUsername": "User name",
+    "smtpPassword": "Password",
+    "emailFrom": "Sender address",
+    "emailTo": "Recipients",
+    "security": {
+      "starttls": "STARTTLS (usual, port 587)",
+      "tls": "TLS (port 465)",
+      "none": "None (no login)"
+    },
+    "webhookUrl": "Webhook URL",
+    "webhookFormat": "Format",
+    "format": {
+      "json": "JSON (your own program)",
+      "slack": "Slack, Mattermost",
+      "discord": "Discord"
+    },
+    "webhookSecret": "Signing secret",
+    "webhookSecretRemove": "Remove the stored signing secret",
+    "heartbeatUrl": "Address from the outside service",
+    "heartbeatSteps": {
+      "service": "Make a check at an outside service: Healthchecks.io (period 1 minute, grace time 5 minutes), or a monitor of the type \"Push\" in your own Uptime Kuma on another server (heartbeat interval 300 seconds).",
+      "address": "Copy the address it gives you into the field below, switch this on and save.",
+      "alert": "Choose at that service how it tells you: email, Telegram, phone. NovusGate has no part in that message."
+    },
+    "notifyWhen": "Devices and security",
+    "serverEvents": "The server itself",
     "events": {
       "node_offline": "A device goes offline or comes back",
       "node_expired": "A device's access expires",
       "fail2ban_ban": "Fail2Ban bans an address",
       "firewall_change": "The firewall is changed",
-      "quota_exceeded": "A device uses 80% or all of its traffic quota"
+      "quota_exceeded": "A device uses 80% or all of its traffic quota",
+      "wireguard_down": "WireGuard of a network stops",
+      "web_down": "This web panel stops working",
+      "disk_full": "A disk is filled to",
+      "memory_high": "Memory use stays at",
+      "cpu_high": "CPU use stays at",
+      "reboot_required": "An update waits for a reboot",
+      "security_updates": "Security updates are not installed for 2 days"
+    },
+    "thresholds": {
+      "disk_threshold": "Disk limit in percent",
+      "memory_threshold": "Memory limit in percent",
+      "cpu_threshold": "CPU limit in percent"
     },
     "errors": {
       "chatIdRequired": "Enter the chat ID to enable notifications.",
-      "botTokenRequired": "Enter the bot token to enable notifications."
+      "botTokenRequired": "Enter the bot token to enable notifications.",
+      "smtpHostRequired": "Enter the mail server to send by email.",
+      "port": "The port is a number from 1 to 65535.",
+      "fromRequired": "Enter the sender address.",
+      "toRequired": "Enter at least one recipient.",
+      "usernameRequired": "A password needs a user name.",
+      "loginUnencrypted": "A password is not sent over an unencrypted connection. Choose STARTTLS or TLS, or leave the user name empty.",
+      "passwordRequired": "Enter the password for this mail server.",
+      "webhookUrlRequired": "Enter the webhook URL.",
+      "heartbeatUrlRequired": "Enter the address from the outside service.",
+      "threshold": "The limits are whole numbers from 50 to 99."
     },
-    "sendTest": "Send test message"
+    "sendTest": "Send test message",
+    "sendTest_heartbeat": "Send a sign of life now",
+    "examples": {
+      "smtpHost": "smtp.example.com",
+      "emailFrom": "vpn@example.com",
+      "emailTo": "admin@example.com, ops@example.com"
+    }
   },
   "sessions": {
     "title": "Active sessions",
@@ -87,8 +184,10 @@
     "label": "Address pool",
     "save": "Save pool",
     "next": "The next network gets {{next}}.",
-    "warning": "Choose it once. Changing it later means every device downloads its config again.",
-    "confirm": "Change the address pool to {{pool}}? Every device will need to download its config once more."
+    "warning": "Choose it before you add devices. After a change the configs on your devices keep working for the networks you have now; a network made in the new pool is reached only with the config downloaded again.",
+    "confirm": "Change the address pool to {{pool}}? Configs on your devices keep working for the networks you have now. To reach networks made from now on, a device needs its config once more.",
+    "cloud": "Do you connect servers in a cloud (Azure, AWS, Google Cloud)? Their own private network is mostly 10.x too. With this pool such a server loses the other parts of its own network when it joins the VPN. {{pool}} avoids that. After the change, run the install script on those servers once more.",
+    "useCloud": "Enter {{pool}}"
   },
   "endpointHost": {
     "title": "Server address (domain)",
@@ -165,5 +264,139 @@
     },
     "maxNetworks": "Networks each user may create",
     "ownNetworks": "own networks, up to {{max}} each"
+  },
+  "tabs": {
+    "label": "Settings sections",
+    "account": "My account",
+    "users": "Users and roles",
+    "system": "System"
+  },
+  "twoFactor": {
+    "title": "Two-step login",
+    "description": "After the password the panel asks for a code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy and others). A stolen password alone then opens nothing.",
+    "on": "On",
+    "off": "Off",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "continue": "Continue",
+    "confirm": "Turn on",
+    "done": "Done",
+    "password": "Your password",
+    "code": "Code from the app",
+    "codeOrRecovery": "Code from the app, or a recovery code",
+    "step1": "Install an authenticator app on your phone if you have none.",
+    "step2": "In the app choose \"add account\" and scan this QR code.",
+    "step3": "Type the six digits the app shows for NovusGate.",
+    "manual": "Cannot scan? Type this key into the app:",
+    "qrAlt": "QR code for the authenticator app",
+    "nowOn": "Two-step login is on. Your other sessions were signed out.",
+    "codesTitle": "Recovery codes",
+    "codesHint": "Each code works once in place of the code from the app, for when the phone is lost or broken. They are shown only now: save them somewhere safe, not on the same phone.",
+    "codesFile": "NovusGate recovery codes",
+    "savedCheck": "I have saved these codes",
+    "codesLeft_one": "{{count}} recovery code left.",
+    "codesLeft_other": "{{count}} recovery codes left.",
+    "codesLow": "Turn two-step login off and on again to get ten new ones.",
+    "turnOffHint": "After this the password alone signs you in again.",
+    "requiredNote": "An admin requires two-step login of every user. Turn it on to use the panel.",
+    "requiredOn": "Two-step login is required of every user, so it cannot be turned off here.",
+    "failed": "This did not work. Try again.",
+    "gateTitle": "Set up two-step login",
+    "gateText": "An admin requires it of every user. The panel opens as soon as it is on; it takes about a minute."
+  },
+  "security": {
+    "title": "Login security",
+    "description": "Rules for everyone who signs in to the panel.",
+    "require": "Require two-step login of every user",
+    "requireConfirm": "Require two-step login of every user?\n\nUsers who have not set it up will see only its setup the next time they use the panel, and can do nothing else until it is on.",
+    "ownFirst": "Turn two-step login on for your own account first (Settings → My account)."
+  },
+  "monitoring": {
+    "title": "Monitoring",
+    "description": "This server's numbers (networks, devices, traffic, Fail2Ban) and its log in your own monitoring system, from one or many servers. Switch on what your system can take: the modules do not depend on each other.",
+    "prometheus": {
+      "title": "Prometheus reads the numbers",
+      "description": "Your own Prometheus comes every minute through the VPN; Grafana draws the history."
+    },
+    "otlp": {
+      "title": "Send the numbers (OpenTelemetry)",
+      "description": "This server sends them every minute to a service that takes OpenTelemetry: Grafana Cloud, New Relic, or your own collector.",
+      "enabled": "Send the numbers of this server every minute",
+      "url": "Address of the service (OTLP over HTTP)",
+      "urlPlaceholder": "https://otlp.example.com/v1/metrics",
+      "hint": "This server appears there as \"{{name}}\". Datadog drops counters in this form without an error: put an OpenTelemetry Collector in between.",
+      "status": {
+        "waiting": "Nothing has been sent yet since the server software started or these settings changed. It is sent every minute.",
+        "sending": "Last sent {{time}}.",
+        "failed": "Not sent ({{time}}): {{error}}"
+      },
+      "test": "Send now"
+    },
+    "logs": {
+      "title": "Send the log (Loki)",
+      "description": "This server sends the lines of its log within seconds to Grafana Loki or another service that takes OpenTelemetry: logins, changes, bans, devices that come and go, problems.",
+      "enabled": "Send the log of this server",
+      "url": "Address of Loki or another log service",
+      "urlPlaceholder": "http://10.10.0.5:3100",
+      "hint": "In Loki the lines are found with {service_name=\"novusgate\"}; this server is \"{{name}}\" there (service_instance_id). Loki takes them from version 3.0 on.",
+      "status": {
+        "waiting": "Nothing has been sent yet since the server software started or these settings changed. New lines are sent within seconds.",
+        "sending": "Last sent {{time}}.",
+        "failed": "Not sent ({{time}}): {{error}}"
+      },
+      "waiting_one": "{{count}} line waits and is sent when the service takes it again.",
+      "waiting_other": "{{count}} lines wait and are sent when the service takes them again.",
+      "lost_one": "{{count}} line did not get through.",
+      "lost_other": "Up to {{count}} lines did not get through.",
+      "test": "Send a test line",
+      "dashboardHint": "In Grafana: Connections → Data sources → add Loki with its address. Then Dashboards → New → Import, choose the file, and your Loki at the top of the dashboard."
+    },
+    "service": {
+      "state": {
+        "off": "Off",
+        "waiting": "Not sent yet",
+        "sending": "Is sent",
+        "failed": "Not accepted"
+      },
+      "headers": "Headers with the key of the service",
+      "headersPlaceholder": "Authorization: Basic …\napi-key: …",
+      "headersStored": "Stored ({{names}}). Leave empty to keep them.",
+      "headersRemove": "Remove the stored headers",
+      "saveFirst": "Save the address first: the saved settings are used."
+    },
+    "state": {
+      "off": "Off",
+      "waiting": "Nobody reads yet",
+      "reading": "Is read",
+      "silent": "Reads stopped",
+      "refused": "Read refused",
+      "failed": "Reading failed"
+    },
+    "enabled": "Let Prometheus read the numbers of this server",
+    "devices": "Also give the numbers of every device, with its name",
+    "save": "Save",
+    "status": {
+      "waiting": "No read has arrived since the server software started. Follow the steps below.",
+      "reading": "Last read {{time}} by {{from}}.",
+      "silent": "The last read was {{time}} by {{from}}. Prometheus reads every minute, so it has stopped: check that it runs and that its VPN connection is up.",
+      "failed": "The numbers could not be collected ({{time}}): {{error}}"
+    },
+    "refused": {
+      "not_vpn": "A read by {{from}} was refused ({{time}}): this address is not in the VPN. Prometheus must reach the server through one of its networks.",
+      "token": "A read by {{from}} was refused ({{time}}): the token is missing or not the current one. Paste the configuration again with a new token."
+    },
+    "steps": {
+      "connect": "Connect Prometheus to the VPN",
+      "connectHint": "Add the machine Prometheus runs on as a device to one of the networks. It should be another machine than this server: a server that is down cannot report it.",
+      "config": "Paste this into prometheus.yml and restart Prometheus",
+      "dashboard": "Import the dashboard into Grafana",
+      "dashboardHint": "In Grafana: Dashboards → New → Import, choose the file, then your Prometheus at the top of the dashboard."
+    },
+    "network": "Network Prometheus is connected to",
+    "tokenOnce": "The token is shown only now. Copy the text before you leave this page.",
+    "tokenHidden": "The token was made {{time}} and cannot be shown again; it stands as <token> below. Make a new one if you no longer have it.",
+    "newToken": "New token",
+    "replaceConfirm": "Make a new token?\n\nPrometheus can no longer read with the old one until you paste the new configuration.",
+    "dashboard": "Download the dashboard"
   }
 }

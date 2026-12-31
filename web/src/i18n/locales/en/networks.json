@@ -66,6 +66,8 @@
     "any": "any",
     "network": "network",
     "node": "device",
+    "group": "group",
+    "containers": "containers on this server",
     "custom": "custom"
   },
   "admin": {
@@ -169,7 +171,11 @@
     "limitUp": "↑ {{v}} kbit/s",
     "limitQuota": "quota {{v}} MB",
     "limitOther": "connections or schedule",
-    "topologyHint": "This network with its devices; arrows show where traffic may go to or come from other networks (green: allowed, amber: partly). Click a device or network to open it."
+    "topologyHint": "This network with its devices; arrows show where traffic may go to or come from other networks (green: allowed, amber: partly). Click a device or network to open it.",
+    "devices": {
+      "manage": "Manage devices",
+      "create": "Create device"
+    }
   },
   "ownLimit": "Your networks: {{count}} of {{max}}.",
   "ownLimitNote": "Your role shows only the networks you create.",

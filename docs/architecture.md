@@ -7,7 +7,7 @@
   - `CheckProtection` SSH lockout-a qarşı qoruyur (fail closed);
   - `Executor` nft CLI üzərindən `Check`, `Apply` və `Snapshot` edir;
   - `SafeApplier` snapshot + `systemd-run` host timer + prosesdaxili timer ilə "60 saniyəyə təsdiqlə, yoxsa geri qayıt" mexanizmini qurur.
-- `server/internal/controlplane/firewall` — DB-dəki şəbəkələri və VPN qaydalarını mühərrik modelinə çevirir və host faktlarını (`sshd -T`, `ip route get`) aşkarlayır.
+- `server/internal/controlplane/firewall` — DB-dəki şəbəkələri və VPN qaydalarını mühərrik modelinə çevirir və host faktlarını (`sshd -T`, `ss`, `ssh.socket`, `ip route get`) aşkarlayır.
 - `novusgate-server firewall preview [--check]` — DB-dən ruleset-i göstərir. Hostu **dəyişmir**: `--check` yalnız `nft -c` edir.
 - Hazırda heç bir HTTP endpoint və ya startup kodu nft tətbiq etmir. Tətbiq P3b-də `FIREWALL_ENGINE` bayrağı ilə gələcək.
 - Semantika: nftables-də `accept` yekun deyil, `drop` yekundur. Siyasət drop ilə tətbiq olunur, Docker-in və fail2ban-ın cədvəllərinə toxunulmur.
@@ -95,6 +95,8 @@
 - **Request log-u (`LoggingMiddleware`):** hər sorğu üçün bir `http request` sətri yazılır: `method`, `path`, `status`, `bytes`, `duration_ms`, `remote`.
   - Query, header və body heç vaxt log-a düşmür.
   - `/health` `debug` səviyyəsində, 5xx cavablar `error` səviyyəsində yazılır.
+- **Hadisə sətirləri (2026-12-29):** `login`, `login failed`, `change` (hər dəyişiklik, audit ilə bir yerdə: `Server.audit`), `device online` / `device offline`, `fail2ban ban`, `traffic quota`, `notification sent`.
+- **Log-un surəti (2026-12-29):** `main.go` logger-i `logs.Queue.Handler` ilə bükür: `info`-dan yuxarı hər sətir yaddaşdakı növbəyə də düşür (`LOG_LEVEL`-dən asılı olmayaraq), monitorinqin log modulu onu Loki-yə göndərir. Modul sönülüdürsə, növbə boşdur. Bax: `docs/runbooks/monitoring.md`.
 - **`RecoverMiddleware`:** panic 500 (`{"error":"internal server error"}`) cavabına çevrilir və stack ilə log-a yazılır. `http.ErrAbortHandler` yenidən panic edilir.
 - **Middleware sırası:** Logging → Recover → API key → Auth. Hər biri bir dəfə işləyir; `main.go`-dakı ikiqat bükmə silindi.
 - **`http.Server.ErrorLog`** (accept xətaları, net/http panic-ləri) `slog`-a Error səviyyəsində yönləndirilir.
@@ -143,7 +145,8 @@
 
 ## Network Policies matrisi və System Rules (P3c, 2026-10-15)
 - **Matris** backend-də hesablanır (`firewall.PolicyMatrix`, `GET /api/v1/firewall/policy-matrix`). Qaydaların ünvanları kompilyatordakı kimi həll olunur (node `/32`, custom prefiks) və hər şəbəkənin CIDR-i ilə müqayisə edilir. Mənbə VPN qaydalarıdır, API-nin verdiyi sıra ilə (`priority`, sonra `created_at`), ilk uyğun gələn qayda qalib gəlir — kompilyatordakı `vpn_policy` ilə eyni.
-  - Default: nft-də eyni şəbəkə daxilində allow, şəbəkələr arasında deny; iptables və shadow rejimində allow (`NOVUSGATE-VPN` zəncirindən sonra wg ACCEPT-ləri gəlir).
+  - Default bütün rejimlərdə eynidir: şəbəkə daxilində allow, şəbəkələr arasında deny (iptables-də `NOVUSGATE-VPN` zəncirinin sonundakı təcrid sətirləri, `docs/api.md` → "VLAN tipli icazə, M1").
+  - Konteynerlər haqqındakı qaydalar (`containers`) matrisə və "Kim kimi görür?"ə daxil deyil.
   - Port, protokol, node və ya custom ünvanla məhdudlaşan qayda nəticədən fərqlənirsə, xana `partial` olur.
 - **System Rules** (`web/src/lib/systemRules.ts`) `/firewall/v2/preview` skriptini parse edir. `svc:`/`ip:`/`rule:`/`fwd:` comment-li sətirlər istifadəçinin qaydalarıdır və göstərilmir. İzahlar regex cədvəlindədir. Tanınmayan qayda izahsız göstərilir, siyahıdan çıxarılmır. Bu view iptables rejimində (engine yoxdur) mövcud deyil.
 
@@ -157,7 +160,7 @@
 - **Niyə:** Ubuntu 26.04 `/usr/bin/wg-quick` və `/usr/bin/wg` üçün yol üzrə yapışan AppArmor profilləri gətirir. Privileged konteynerdə də tətbiq olunur: konteynerin wg-quick-i öz busybox `readlink`-ini işlədə bilmirdi (`apparmor="DENIED" operation="exec" profile="wg-quick" name="/bin/busybox"`), paneldən yaradılan heç bir şəbəkə qalxmırdı.
 - **PostUp (2026-10-17):** internet interfeysi Go-da tapılıb adı yazılır (`-o eth0`), `$(ip route get … | awk …)` yoxdur — hostun wg-quick profili `awk`-ı rədd edir. Köhnə konfiqlər unit başlamazdan əvvəl yenidən yazılır.
 - **Necə:** `internal/wireguard` bütün `wg`, `wg-quick`, `ip`, `systemctl`, `journalctl` əmrlərini `nsenter -t 1 -m -u -i -n` ilə hostda işlədir (hostun öz alətləri, öz profilləri ilə). Hər şəbəkənin interfeysi hostda `wg-quick@wgN` systemd unit-idir (wg0 kimi): `Up` = `enable` + `start` (əl ilə qaldırılmış interfeys unit-ə verilir), `Restart` = yeni konfiq, `Down` = `disable --now` + qalan interfeys silinir. Açarlar Go-da (Curve25519) yaradılır, `wg genkey/pubkey` işləmir.
-- **Görünən vəziyyət:** şəbəkə JSON-unda `interface_up` və `interface_error` (son uğursuzluğun səbəbi, unit-in jurnalı ilə). Start-da, şəbəkə yaradılanda və `POST /networks/{id}/restart`-da qaldırılır; `KeepInterfaces` hər 30 s itmiş interfeysi qaldırır. Hər qaldırılmadan sonra DB-dəki peer-lər qaytarılır (`SaveConfig = false`).
+- **Görünən vəziyyət:** şəbəkə JSON-unda `interface_up` və `interface_error` (son uğursuzluğun səbəbi: unit-in jurnalından alınmayan əmr və xətası, `wireguard.cause`). Start-da, şəbəkə yaradılanda və `POST /networks/{id}/restart`-da qaldırılır; `KeepInterfaces` hər 30 s itmiş interfeysi qaldırır. Hər qaldırılmadan sonra DB-dəki peer-lər qaytarılır (`SaveConfig = false`).
 - Konteynerdən kənar development: `wireguard.SetHostTools(false)`.
 
 ## Hubda DNS (server tərəfli marşrut P3, 2026-10-20)

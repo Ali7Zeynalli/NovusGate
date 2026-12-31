@@ -2,5 +2,7 @@
 - [NovusGate rebuild roadmap](novusgate-rebuild-roadmap.md) — all phases done 2026-10-15; open items and user hand-offs
 - [Scripted edit pitfalls](scripted-edit-pitfalls.md) — JS replace with $ corrupts files; dry-run scripted edits on a copy
 - [Min host Ubuntu 22.04](min-host-ubuntu-2204.md) — no old servers; preflight requires Ubuntu 22.04+ / Debian 12+
-- [Help "?" on every input](help-tip-every-input.md) — what it is / who needs it / what happens; en+az; panel and Center
+- [Help "?" on every input, page and tab](help-tip-every-input.md) — fields: what / who / effect; pages and tabs: purpose / does / rules / how; en+az
 - [Network tunnel mode + UX bar](network-tunnel-mode-and-ux-standard.md) — split/full chosen per network, nodes inherit; nft toggle in panel; professional, self-explaining UI
+- [Bash safety check and heredocs](bash-safety-check-heredoc-removals.md) — a heredoc with removal lines gets the whole command denied; use fresh --rm containers per scenario
+- [Real systemd test stand](real-systemd-test-stand.md) — privileged container with systemd as PID 1 + real sshd; also Prometheus, Loki and Grafana stands; how to start them and what trips them

@@ -56,22 +56,6 @@ export interface TopologyEdge {
   }
 }
 
-// WebSocket event types
-export type EventType = 'node_status' | 'peer_added' | 'peer_removed'
-
-export interface WebSocketEvent {
-  type: EventType
-  payload: Record<string, unknown>
-  timestamp: string
-}
-
-export interface NodeStatusEvent {
-  type: 'node_status'
-  node_id: string
-  status: NodeStatus
-  timestamp: string
-}
-
 // Form types
 export interface CreateNetworkForm {
   name: string
@@ -118,6 +102,10 @@ export type Fail2BanJailSettings = S['Fail2BanJailSettingsResponse']
 
 export type Fail2BanUpdateSettings = S['Fail2BanUpdateSettingsResponse']
 
+export type Fail2BanChecks = S['Fail2BanChecksResponse']
+
+export type Fail2BanProblem = S['Fail2BanProblem']
+
 export type Fail2BanWhitelist = S['Fail2BanWhitelistResponse']
 
 export type PermanentBans = S['PermanentBansResponse']
@@ -163,7 +151,7 @@ export type CreateServerRequest = S['CreateServerRequest']
 export type CreateServerResponse = S['CreateServerResponse']
 
 // VPN Firewall types
-export type VPNEndpointType = 'any' | 'network' | 'node' | 'group' | 'custom'
+export type VPNEndpointType = 'any' | 'network' | 'node' | 'group' | 'custom' | 'containers'
 export type VPNFirewallAction = 'accept' | 'drop' | 'reject'
 export type VPNFirewallProtocol = 'tcp' | 'udp' | 'icmp' | 'all'
 
@@ -178,6 +166,10 @@ export type NodeGroupsResponse = S['NodeGroupsResponse']
 export type MeResponse = S['MeResponse']
 export type PanelUser = S['User']
 export type UserRole = 'admin' | 'operator' | 'viewer'
+// Two-step login (2026-12-23)
+export type TwoFactorSetup = S['TwoFactorSetupResponse']
+export type TwoFactorEnabled = S['TwoFactorEnableResponse']
+export type SecuritySettings = S['SecuritySettings']
 // Custom roles (2026-10-20): section levels and optional networks.
 export type Role = S['Role']
 export type RoleRequest = S['RoleRequest']
@@ -194,9 +186,17 @@ export type NodeQuotaState = S['NodeQuotaState']
 // Manual backup (P8): /api/v1/backups
 export type BackupInfo = S['Info']
 
-// Telegram notifications (P8). The bot token is never returned; token_set
-// says whether one is stored.
+// Notifications (P8): Telegram, email, webhook. Secrets are never returned;
+// token_set, smtp_password_set, webhook_host and webhook_secret_set say
+// whether one is stored.
 export type NotificationSettings = S['NotificationSettings']
+
+export type NotificationChannelStatus = S['ChannelStatus']
+
+// Monitoring modules: Prometheus reads /api/v1/metrics, and the server sends
+// the numbers to an OpenTelemetry service and its log to Loki (2026-12-29).
+export type MonitoringSettings = S['MonitoringResponse']
+export type MonitoringUpdate = S['MonitoringRequest']
 
 // Firewall v2 (nftables engine, /api/v1/firewall/v2/*)
 export type FirewallEngineMode = S['V2StateResponse']['mode']

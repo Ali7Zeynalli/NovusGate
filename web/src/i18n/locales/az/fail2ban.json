@@ -1,5 +1,5 @@
 {
-  "title": "Fail2Ban idarəetmə paneli",
+  "title": "Fail2Ban",
   "description": "Müdaxilənin qarşısının alınması və IP ban idarəetməsi",
   "responsive": "Cavab verir",
   "jailLabel": "Jail:",
@@ -56,22 +56,31 @@
     "emptyHint": "{{jail}} jail-də hər şey qaydasındadır"
   },
   "whitelist": {
-    "title": "{{jail}} üçün ağ siyahı",
-    "subtitle": "Heç vaxt ban edilməyəcək IP-lər",
+    "title": "Ağ siyahı",
+    "subtitle": "Heç vaxt ban edilməyən ünvanlar, bütün jail-lərdə. Serverdə yadda saxlanılır.",
     "placeholder": "IP və ya CIDR daxil edin (məs., 192.168.1.0/24)",
     "confirmRemove": "{{ip}} ağ siyahıdan çıxarılsın?",
     "empty": "Ağ siyahıda IP yoxdur"
   },
   "settings": {
     "title": "{{jail}} üçün parametrlər",
-    "subtitle": "Ban parametrlərini tənzimləyin (dəyişikliklər dərhal tətbiq olunur)",
-    "bantime": "Ban müddəti",
-    "maxretry": "Maksimum cəhd",
-    "findtime": "Axtarış müddəti",
-    "bantimeHint": "Saniyə (-1 = daimi)",
-    "maxretryHint": "Ban-dan əvvəl uğursuz cəhdlərin sayı",
-    "findtimeHint": "Zaman pəncərəsi (saniyə)",
-    "save": "Parametrləri yadda saxla"
+    "subtitle": "Serverdə yadda saxlanılır: dəyərlər Fail2Ban yenidən yüklənəndən və server yenidən başlayandan sonra da qalır.",
+    "bantime": "İlk ban",
+    "maxretry": "Uğursuz cəhdlər",
+    "findtime": "Bu müddətdə sayılır",
+    "bantimeHint": "Saniyə və ya 10m, 1h, 1d, 1w (-1 = daimi)",
+    "maxretryHint": "Ban-dan əvvəl uğursuz cəhdlərin sayı (1–100)",
+    "findtimeHint": "Saniyə və ya 10m, 1h, 1d",
+    "save": "Parametrləri yadda saxla",
+    "increment": "Hər dəfə daha uzun ban",
+    "incrementHint": "Eyni ünvanın hər növbəti ban-ı əvvəlkindən iki dəfə uzun olur.",
+    "maxtime": "Ən uzun ban",
+    "maxtimeHint": "Saniyə və ya 1d, 1w",
+    "notSaved": "Bu dəyərlər serverin öz Fail2Ban fayllarından gəlir. Yadda saxlayanda NovusGate-in saxladığı fayla yazılır.",
+    "summary": "{{findtime}} ərzində {{maxretry}} uğursuz cəhd ünvanı {{sequence}} müddətinə ban edir.",
+    "summaryGrowing": "{{findtime}} ərzində {{maxretry}} uğursuz cəhd ünvanı ban edir; hər ban daha uzundur: {{sequence}}.",
+    "summaryPermanent": "{{findtime}} ərzində {{maxretry}} uğursuz cəhd ünvanı daimi ban edir.",
+    "summaryInvalid": "Cəhdlərin sayını və iki müddəti doldurun (saniyə və ya 10m, 1h, 1d, 1w)."
   },
   "permanent": {
     "title": "Daimi banlar (iptables)",
@@ -110,5 +119,31 @@
     "reloadFailed": "Fail2Ban-ı yenidən yükləmək alınmadı",
     "reloaded": "Fail2Ban yenidən yükləndi",
     "settingsPartial": "Bəzi parametrlər saxlanılmadı"
+  },
+  "recidive": {
+    "title": "Təkrar hücum edənlər",
+    "subtitle": "Ban-ı bitəndən sonra yenə qayıdan ünvan bütün portlarda daha uzun müddətə ban edilir.",
+    "on": "Aktiv",
+    "off": "Sönülü",
+    "enable": "Aktiv et",
+    "disable": "Söndür",
+    "rule": "{{window}} ərzində {{bans}} ban → bütün portlarda {{ban}} müddətinə ban.",
+    "editHint": "Bu rəqəmləri dəyişmək üçün səhifənin yuxarısında \"recidive\" jail-ini seçin.",
+    "offHint": "Sönülü olanda ünvan hər dəfə eyni müddətə ban edilir."
+  },
+  "checks": {
+    "title": "Qoruma yoxlaması",
+    "ok": "Fail2Ban serveri qoruyur: heç bir problem yoxdur.",
+    "not_installed": "Fail2Ban serverdə quraşdırılmayıb: uğursuz girişləri heç nə ban etmir.",
+    "not_running": "Fail2Ban quraşdırılıb, amma işləmir: uğursuz girişləri heç nə ban etmir. Onu Server → Xidmətlər bölməsində başladın.",
+    "sshd_off": "SSH jail-i (sshd) işləmir: uğursuz SSH girişləri ban edilmir.",
+    "port_mismatch": "SSH {{ssh_ports}} portunda dinləyir, SSH jail-i isə {{jail_ports}} portunda ban edir: ban edilmiş ünvan yenə də SSH-ə çata bilir. Serverdə firewall quraşdırmasını yenidən işə salın (Center → Update).",
+    "whitelist_off": "Ağ siyahı {{addresses}} üçün qüvvədə deyil: serverdəki başqa Fail2Ban faylı onu əvəz edir, yəni bu ünvanlar ban edilə bilər.",
+    "admin_not_whitelisted": "Admin VPN şəbəkəsi ({{network}}) ağ siyahıda deyil: SSH parolunu bir neçə dəfə səhv yazan admin ban ediləcək.",
+    "overridden": "{{jail}} jail-i burada saxlanılan dəyərlərlə işləmir ({{settings}}): onları serverdəki başqa Fail2Ban faylı təyin edir.",
+    "recidive_off": "Təkrar hücum edənlər burada aktiv edilib, amma işləmir: başqa Fail2Ban faylı onu söndürür və ya o başlaya bilməyib.",
+    "recidive_blind": "Təkrar hücum edənlər Fail2Ban-ın yazdığı fayldan ({{log}}) başqa fayl oxuyur, ona görə heç bir ban-ı görmür və heç vaxt işə düşmür.",
+    "recidive_never": "Təkrar hücum edənlər heç vaxt işə düşə bilməz: bir ünvanın {{bans}} SSH ban-ı ən azı {{needed}} çəkir, amma onlar {{window}} ərzində sayılır. İlk ban-ı qısaldın və ya pəncərəni genişləndirin.",
+    "no_action": "{{jail}} jail-i işləyir, amma ban hərəkəti yoxdur: uğursuz girişləri sayır və heç kimi ban etmir. Bu, ban üsulu dəyişəndən sonra Fail2Ban yalnız yenidən yüklənəndə baş verir. Serverdə firewall quraşdırmasını yenidən işə salın (Center → Update) və ya serverdə: fail2ban-client reload --restart {{jail}}"
   }
 }

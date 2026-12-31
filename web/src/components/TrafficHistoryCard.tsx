@@ -53,7 +53,9 @@ export const TrafficHistoryCard = ({ nodeId }: { nodeId: string }) => {
               aria-selected={range === r}
               onClick={() => setRange(r)}
               className={`rounded-md px-3 py-1 text-sm font-medium ${
-                range === r ? 'bg-white shadow-sm dark:bg-gray-700' : 'text-gray-500'
+                range === r
+                  ? 'bg-white shadow-sm dark:bg-gray-700'
+                  : 'text-gray-500 dark:text-gray-400'
               }`}
             >
               {t(`traffic.ranges.${r}`)}
@@ -63,18 +65,25 @@ export const TrafficHistoryCard = ({ nodeId }: { nodeId: string }) => {
       </div>
       <div className="mb-3 flex gap-6 text-sm text-gray-600 dark:text-gray-400">
         <span>
-          {t('fields.downloadRx')}: <strong className="text-blue-600">{formatBytes(sum.rx)}</strong>
+          {t('fields.downloadRx')}:{' '}
+          <strong className="text-blue-600 dark:text-blue-400">{formatBytes(sum.rx)}</strong>
         </span>
         <span>
           {t('fields.uploadTx')}: <strong className="text-green-600">{formatBytes(sum.tx)}</strong>
         </span>
       </div>
       {isLoading ? (
-        <p className="py-16 text-center text-sm text-gray-500">{t('common:state.loading')}</p>
+        <p className="py-16 text-center text-sm text-gray-500 dark:text-gray-400">
+          {t('common:state.loading')}
+        </p>
       ) : isError ? (
-        <p className="py-16 text-center text-sm text-red-600">{t('traffic.loadError')}</p>
+        <p className="py-16 text-center text-sm text-red-600 dark:text-red-400">
+          {t('traffic.loadError')}
+        </p>
       ) : sum.rx + sum.tx === 0 ? (
-        <p className="py-16 text-center text-sm text-gray-500">{t('traffic.empty')}</p>
+        <p className="py-16 text-center text-sm text-gray-500 dark:text-gray-400">
+          {t('traffic.empty')}
+        </p>
       ) : (
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">

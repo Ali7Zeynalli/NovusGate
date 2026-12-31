@@ -13,7 +13,7 @@
     "new": {
       "what": "Bundan sonra daxil olacağınız parol.",
       "who": "Yeni parol istəyən hər istifadəçi, məsələn köhnəni paylaşdıqdan və ya unutduqdan sonra.",
-      "effect": "Server minimum uzunluq və ya simvol qaydası qoymur, ona görə güclü parol seçin; 72 baytdan uzun parol saxlanıla bilməz. Dəyişiklikdən sonra bütün digər sessiyalarınız bağlanır; bu sessiya qalır."
+      "effect": "Ən azı 8 simvol, ən çoxu 72 bayt; simvol qaydası yoxdur, ona görə güclü parol seçin. Dəyişiklikdən sonra bütün digər sessiyalarınız bağlanır; bu sessiya qalır."
     },
     "confirm": {
       "what": "Yeni parol ikinci dəfə yazılır.",
@@ -30,7 +30,7 @@
     "password": {
       "what": "Yeni istifadəçinin ilk parolu.",
       "who": "Hesabı yaradan adminlər; parolu həmin şəxsə təhlükəsiz yolla verin.",
-      "effect": "Server minimum uzunluq və ya simvol qaydası qoymur. Sonradan onu yalnız istifadəçinin özü \"Parolu dəyiş\" bölməsində dəyişə bilər; burada başqa istifadəçinin parolunu sıfırlamaq imkanı yoxdur."
+      "effect": "Ən azı 8 simvol, ən çoxu 72 bayt. Sonradan onu yalnız istifadəçinin özü \"Parolu dəyiş\" bölməsində dəyişə bilər; burada başqa istifadəçinin parolunu sıfırlamaq imkanı yoxdur."
     },
     "newRole": {
       "what": "Yeni istifadəçinin nə edə biləcəyi: Admin, Operator və ya İzləyici.",
@@ -45,9 +45,89 @@
   },
   "notifications": {
     "enabled": {
-      "what": "Telegram bildirişlərinin əsas açarı.",
-      "who": "Server hadisələrinin Telegram çatına göndərilməsini istəyən adminlər.",
-      "effect": "Aktivləşdirmək üçün chat ID və bot tokeni lazımdır; əks halda panel və server bunu rədd edir. Söndürüləndə heç nə göndərilmir, amma test mesajı yenə işləyir."
+      "what": "Bu kanalın açarı.",
+      "who": "Mesajların bu yolla gəlməsini istəyən adminlər; eyni anda bir neçə kanal açıq ola bilər.",
+      "effect": "Hər mesaj açıq olan bütün kanallara gedir. Kanalı yalnız ona lazım olan hər şey doldurulanda açmaq olur. Bağlı kanalla heç nə göndərilmir, amma test mesajı yenə işləyir."
+    },
+    "smtpHost": {
+      "what": "Məktubları göndərən poçt serverinin adı və ya IP ünvanı, məsələn smtp.example.com. Poçt provayderiniz onu SMTP və ya gedən poçt serveri adlandırır.",
+      "who": "Mesajları email ilə istəyən adminlər. NovusGate-in öz poçt serveri yoxdur.",
+      "effect": "VPN serveri ona qoşulur. Başqa serverə keçəndə saxlanılmış parolu yenidən yazmaq lazımdır ki, parol nəzərdə tutulmayan serverə getməsin."
+    },
+    "smtpSecurity": {
+      "what": "Poçt serveri ilə bağlantının necə şifrələndiyi. STARTTLS açıq başlayıb şifrələməyə keçir, TLS ilk baytdan şifrəlidir.",
+      "who": "Adminlər; hansının hansı porta aid olduğunu poçt provayderi deyir.",
+      "effect": "Serverin sertifikatı yoxlanılır. STARTTLS seçiləndə server onu təklif etmirsə, heç nə göndərilmir. Şifrələmə olmadan istifadəçi adı və parol qəbul edilmir, məktub isə yolda oxuna bilər: bunu yalnız öz şəbəkənizdəki poçt serveri üçün seçin."
+    },
+    "smtpPort": {
+      "what": "Poçt serverinin portu: STARTTLS üçün 587, TLS üçün 465, şifrələməsiz 25.",
+      "who": "Provayderi başqa port işlədən adminlər.",
+      "effect": "Öz portunuzu yazana qədər seçdiyiniz şifrələməyə uyğun dəyişir. Bir çox hostinq provayderi gedən 25-ci portu bağlayır."
+    },
+    "smtpUsername": {
+      "what": "NovusGate-in poçt serverinə daxil olduğu ad, çox vaxt tam email ünvanı.",
+      "who": "Poçt serveri giriş tələb edən adminlər; açıq serverlərin demək olar hamısı tələb edir.",
+      "effect": "Boş olanda giriş edilmir; boş saxlamaq saxlanılmış parolu da silir."
+    },
+    "smtpPassword": {
+      "what": "Həmin poçt hesabının parolu. İki addımlı girişi olan provayderlərdə (Gmail, Yahoo) hesab ayarlarında yaradılan \"tətbiq parolu\" lazımdır.",
+      "who": "Email-i quran adminlər.",
+      "effect": "Şifrələnmiş saxlanılır, bir daha göstərilmir və yalnız şifrələnmiş bağlantı ilə göndərilir. Boş sahə saxlanılmış parolu saxlayır."
+    },
+    "emailFrom": {
+      "what": "Məktubun gəldiyi ünvan.",
+      "who": "Adminlər; poçt serverlərinin çoxu yalnız girişə aid ünvanı qəbul edir.",
+      "effect": "Ünvana orada icazə yoxdursa, poçt serveri məktubu rədd edir və ya məktub spam qovluğuna düşür."
+    },
+    "emailTo": {
+      "what": "Məktubu alanlar: vergül və ya boşluqla ayrılmış, ən çoxu 10 ünvan.",
+      "who": "Serverdən xəbər tutmalı olan hər kəs. Alıcılar bir-birinin ünvanını görür.",
+      "effect": "Hamısına bir məktub gedir. Poçt serveri bir ünvanı rədd etsə, həmin məktub heç kimə çatmır."
+    },
+    "webhookUrl": {
+      "what": "Hər mesajın göndərildiyi ünvan. Slack, Discord və Mattermost onu \"incoming webhook\" bölməsində verir.",
+      "who": "Mesajları komanda çatında və ya öz proqramında istəyən adminlər.",
+      "effect": "Şifrələnmiş saxlanılır və yalnız host adı göstərilir, çünki ünvanı bilən hər kəs ora yaza bilər. https:// olmalıdır (http:// yalnız daxili ünvan üçün) və serverin özü ola bilməz. Yönləndirmələrə keçilmir."
+    },
+    "webhookFormat": {
+      "what": "Sorğunun məzmunu. JSON-da event, text, server və time sahələri var; digər ikisi həmin çatların gözlədiyi formadır.",
+      "who": "Adminlər; ünvanın aid olduğu çatı, öz proqramınız üçün isə JSON seçin.",
+      "effect": "Format səhvdirsə, çat xəta ilə cavab verir. Bunu görmək üçün test mesajı göndərin."
+    },
+    "webhookSecret": {
+      "what": "Hər sorğunu imzalayan, özünüzün seçdiyi parol. Proqramınız eyni imzanı hesablayır və mesajın buradan gəldiyini bilir.",
+      "who": "Yalnız öz proqramı olanlar; Slack və Discord ona baxmır.",
+      "effect": "X-NovusGate-Signature başlığında sha256= və \"timestamp.body\" mətninin HMAC-SHA256-sı gedir; vaxt X-NovusGate-Timestamp başlığındadır. Sirrin özü heç vaxt göndərilmir. Boş sahə saxlanılmış sirri saxlayır."
+    },
+    "webhookSecretRemove": {
+      "what": "Yadda saxlayanda saxlanılmış imza sirrini silir.",
+      "who": "Qəbul edən tərəfi artıq imzanı yoxlamayan adminlər.",
+      "effect": "Sonrakı sorğular imzasız gedir. Yuxarıda yeni sirr yazılıbsa, o üstün tutulur."
+    },
+    "heartbeat": {
+      "what": "\"İşləyirəm\" siqnalının açarı: dəqiqədə bir dəfə kənar xidmətə gedən qısa sorğu.",
+      "who": "VPN serverinin söndüyünü bilməli olan hər kəs. Qalan bildirişləri serverin özü göndərir, ona görə onlar serverlə birlikdə dayanır.",
+      "effect": "Sorğular kəsiləndə kənar xidmət sizə xəbər verir. Bu, server sönəndə, internetsiz qalanda, control plane və ya baza işləməyəndə, yaxud heç bir şəbəkənin WireGuard-ı işləməyəndə baş verir. Yalnız bu veb panel dayanıbsa, siqnal getməyə davam edir; bunun üçün yuxarıda ayrıca hadisə var. Bir neçə şəbəkədən yalnız biri dayanıbsa, siqnal getməyə davam edir; onu \"Şəbəkənin WireGuard-ı dayanır\" hadisəsi bildirir. Yeniləmə və yenidən başlatma da bir neçə dəqiqə çəkir, ona görə xidmətdə təxminən 5 dəqiqə gözləmə vaxtı qoyun. Bu açarı bağlamazdan əvvəl oradakı yoxlamanı dayandırın, yoxsa xidmət serveri sönmüş sayır."
+    },
+    "heartbeatUrl": {
+      "what": "Kənar xidmətin verdiyi ünvan, məsələn https://hc-ping.com/… və ya Uptime Kuma-dan https://…/api/push/…",
+      "who": "Kənar yoxlamanı quran adminlər. Xidmət başqa yerdə işləməlidir: bu serverdə olsa, onunla birlikdə sönər.",
+      "effect": "Şifrələnmiş saxlanılır və yalnız host adı göstərilir, çünki ünvanı bilən hər kəs sönmüş serveri işlək göstərə bilər. Sorğuda server haqqında məlumat yoxdur; xidmət yalnız serverin IP ünvanını görür. https:// olmalıdır (http:// yalnız daxili ünvan üçün). Boş sahə saxlanılmış ünvanı saxlayır."
+    },
+    "events": {
+      "what": "Cihazlar və təhlükəsizlik üzrə mesaj göndərən hadisələr.",
+      "who": "Bəzi hadisələrdən xəbər tutmaq, digərlərindən isə yox istəyən adminlər.",
+      "effect": "Yalnız işarələnmiş hadisələr göndərilir. Eyni hadisənin 30 dəqiqə ərzindəki təkrarı bir dəfə göndərilir; Firewall səhifəsində edilən hər dəyişiklik göndərilir (Fail2Ban daimi ban-ları yox). Cihaz 5 dəqiqə WireGuard handshake olmadıqda oflayn sayılır."
+    },
+    "serverEvents": {
+      "what": "VPN serverinin öz problemləri. Server hər dəqiqə, yeniləmələr hər saat yoxlanılır.",
+      "who": "Serverə baxan şəxs: WireGuard olmadan heç bir cihaz qoşulmur, dolmuş disk bazanı və VPN panelini dayandırır.",
+      "effect": "Hər problem bir dəfə, hələ də qalırsa bir gündən sonra (yeniləmə və yenidən başlatma: bir həftədən sonra) yenə bildirilir. WireGuard, veb panel, disk, yaddaş və CPU üçün ikinci mesaj hər şeyin düzəldiyini deyir. Dayanan WireGuard yarım dəqiqə ərzində özü yenidən başladılır; mesaj bu alınmayanda gəlir. Veb panel 3 dəqiqə cavab verməməlidir; VPN onsuz da işləyir. Yaddaş 5 dəqiqə, CPU 10 dəqiqə yüksək qalmalıdır. Yeniləmələr və yenidən başlatma yalnız Debian və Ubuntu-da bilinir. Server tam sönübsə, heç nə göndərə bilmir: bunun üçün aşağıdakı kənar yoxlamanı qurun."
+    },
+    "threshold": {
+      "what": "İstifadənin problem sayıldığı hədd, faizlə: 50-dən 99-a qədər.",
+      "who": "Serveri adətən çoxundan yüklü və ya boş olan adminlər.",
+      "effect": "Aşağı hədd daha tez və daha çox mesaj deməkdir. İstifadə bu həddən 5 faiz aşağı düşəndə hər şey qaydasında sayılır. Serverin bütün diskləri eyni hədlə müqayisə edilir."
     },
     "chatId": {
       "what": "Mesajları qəbul edən Telegram çatı: rəqəmli çat və ya qrup ID-si, yaxud açıq @kanal adı.",
@@ -58,17 +138,12 @@
       "what": "BotFather-in botunuza verdiyi token, 123456789:ABC… şəklində.",
       "who": "Bildirişləri quran adminlər; Telegram botunuz adından göndərmək üçün ona ehtiyac duyur.",
       "effect": "Server formatı yoxlayır, tokeni şifrələnmiş saxlayır və heç vaxt panelə geri göndərmir. Boş sahə saxlanılmış tokeni saxlayır. Test mesajı yalnız token və chat ID yadda saxlanıldıqdan sonra işləyir."
-    },
-    "events": {
-      "what": "Mesaj göndərən hadisələr: cihazın oflayn olması və ya geri qayıtması, cihazın giriş müddətinin bitməsi, Fail2Ban ban-ı, firewall dəyişikliyi və cihazın trafik kvotasının 80%-ni və ya hamısını istifadə etməsi.",
-      "who": "Bəzi hadisələrdən xəbər tutmaq, digərlərindən isə yox istəyən adminlər.",
-      "effect": "Yalnız işarələnmiş hadisələr və yalnız bildirişlər aktiv olanda göndərilir. Eyni hadisənin 30 dəqiqə ərzindəki təkrarı bir dəfə göndərilir; Firewall səhifəsində edilən hər dəyişiklik göndərilir (Fail2Ban daimi ban-ları yox). Cihaz 5 dəqiqə WireGuard handshake olmadıqda oflayn sayılır."
     }
   },
   "vpnPool": {
-    "what": "Bütün cihaz konfiqlərinin VPN-ə yönəltdiyi bir özəl IPv4 bloku (/8 – /16), məsələn 10.0.0.0/8. Yeni şəbəkələr onun içində /24 alır.",
-    "who": "Adminlər, başlanğıcda bir dəfə. Yalnız cihazlar öz marşrutlanan 10.x ünvanları olan şirkət şəbəkələrindədirsə daraldın (məsələn 10.96.0.0/12).",
-    "effect": "Bütün konfiqlər bu bloku marşrutlayır, ona görə şəbəkə və qayda əlavə etmək konfiqi dəyişmir. Hovuzu dəyişmək hər konfiqi dəyişir: cihazlar yenidən yükləyənə qədər \"konfiq köhnədir\" göstərir. Hovuzdan kənarda yaradılmış şəbəkələr işləməyə davam edir; konfiqlər onları adı ilə marşrutlayır."
+    "what": "Bütün cihaz konfiqlərinin VPN-ə yönəltdiyi bir özəl IPv4 bloku (/8 – /16), məsələn 100.64.0.0/10. Yeni şəbəkələr onun içində /24 alır.",
+    "who": "Adminlər, başlanğıcda bir dəfə. Serverlərinizin və ofislərinizin öz şəbəkəsində işlənməyən blok seçin. Yeni quraşdırmalarda 100.64.0.0/10-dur, çünki buludlar və ofislər onu nadir hallarda işlədir. 10.x hovuzu bulud serverini (Azure, AWS, Google Cloud) öz şəbəkəsinin qalan hissəsindən ayırır.",
+    "effect": "Bütün konfiqlər bu bloku marşrutlayır, ona görə şəbəkə və qayda əlavə etmək konfiqi dəyişmir. Dəyişəndən sonra cihazlar \"konfiq köhnədir\" göstərir: əllərindəki konfiq indiki şəbəkələr üçün işləməyə davam edir, yeni hovuzda yaradılan şəbəkələr üçün isə yeni konfiq lazımdır. Hovuzdan kənardakı şəbəkələr işləməyə davam edir; konfiqlər onları adı ilə marşrutlayır."
   },
   "endpointHost": {
     "what": "Cihaz konfiqlərinin hubun Endpoint-i kimi işlətdiyi domen (məsələn vpn.example.com) və ya IPv4 ünvanı; şəbəkənin portu əlavə olunur. http:// və port yazmayın.",
@@ -105,6 +180,87 @@
       "what": "Bu rolu olan hər istifadəçinin eyni anda sahib ola biləcəyi şəbəkə sayı (1–1000).",
       "who": "“Yalnız istifadəçinin yaratdığı şəbəkələr” seçilmiş rollar.",
       "effect": "Limitə çatanda istifadəçi öz şəbəkələrindən birini silənə qədər yenisini yarada bilmir. Limiti azaltmaq heç nəyi silmir: limitdən çox şəbəkəsi olan sadəcə yenisini yarada bilmir."
+    }
+  },
+  "twoFactor": {
+    "password": {
+      "what": "Panel parolunuz, bir daha yazılır.",
+      "who": "İki addımlı girişi açan hər kəs.",
+      "effect": "Bunu hesabın sahibinin etdiyini göstərir, açıq qalmış ekranın qarşısındakı başqasının yox. Yanlış parol heç nəyi dəyişmir; beş yanlışdan sonra 15 dəqiqə gözləyirsiniz."
+    },
+    "code": {
+      "what": "Authenticator proqramının indi NovusGate üçün göstərdiyi altı rəqəm.",
+      "who": "Qurulmanı bitirən hər kəs.",
+      "effect": "Düzgün kod iki addımlı girişi açır və digər sessiyalarınızı bağlayır. Kod hər 30 saniyədən bir dəyişir; qəbul olunmursa, telefon saatının avtomatik qurulduğunu yoxlayın."
+    },
+    "saved": {
+      "what": "Ehtiyat kodlarını yazdığınıza və ya saxladığınıza dair təsdiqiniz.",
+      "who": "İki addımlı girişi indicə açan hər kəs.",
+      "effect": "Kodlar yalnız bir dəfə göstərilir. Onlar və telefon olmadan sizi yalnız admin yenidən içəri buraxa bilər."
+    },
+    "disablePassword": {
+      "what": "Panel parolunuz.",
+      "who": "İki addımlı girişi söndürən hər kəs.",
+      "effect": "Kodla birlikdə lazımdır. Söndürəndən sonra yenə təkcə parolla daxil olursunuz."
+    },
+    "disableCode": {
+      "what": "Authenticator proqramındakı kod və ya ehtiyat kodlarınızdan biri.",
+      "who": "İki addımlı girişi söndürən hər kəs.",
+      "effect": "İkinci addımın hələ sizdə olduğunu göstərir. Ehtiyat kodu bununla işlənmiş olur."
+    }
+  },
+  "security": {
+    "require": {
+      "what": "İki addımlı girişi panelin hər istifadəçisi üçün məcburi edir.",
+      "who": "Bir neçə nəfərin işlətdiyi panelin adminləri.",
+      "effect": "Onu qurmayan istifadəçi yalnız qurulmanı görür və açılana qədər başqa heç nə edə bilmir. Bu ayar açıq olanda heç kim öz ikinci addımını söndürə bilmir. Əvvəlcə öz hesabınızda açıq olmalıdır."
+    }
+  },
+  "monitoring": {
+    "enabled": {
+      "what": "Prometheus modulunun açarı.",
+      "who": "Prometheus və Grafana işlədən, ya da uzun tarixçəli qrafikləri və bir neçə serveri bir səhifədə görmək istəyən adminlər.",
+      "effect": "Prometheus rəqəmləri VPN-dən, öz tokeni ilə oxuya bilir. Bu token paneldə başqa heç nəyi açmır. Bağlı olanda heç kim oxuya bilməz. Bildirişlər bundan asılı deyil və olduğu kimi qalır."
+    },
+    "devices": {
+      "what": "Hər cihazın öz adı, vəziyyəti və trafiki ilə ayrıca görünməsi.",
+      "who": "VPN-i hansı cihazın nə vaxt işlətdiyini Grafana-da görmək istəyən adminlər.",
+      "effect": "Bağlı olanda rəqəm verən iki modul yalnız şəbəkələrin cəmini verir. Açıq olanda Grafana-nı görən hər kəs cihazların adlarını və nə vaxt qoşulduqlarını görür. Cihazların açarları və ünvanları heç vaxt verilmir. Log bundan asılı deyil: onun sətirlərində cihaz və istifadəçi adları olur."
+    },
+    "otlpEnabled": {
+      "what": "Serverin rəqəmlərini monitorinq xidmətinə özünün göndərməsi.",
+      "who": "Monitorinq sistemi OpenTelemetry (OTLP) qəbul edən, amma VPN-ə gəlib oxuya bilməyən adminlər, məsələn bulud xidməti işlədənlər.",
+      "effect": "Server dəqiqədə bir dəfə şəbəkə, trafik və Fail2Ban rəqəmlərini aşağıdakı ünvana göndərir. Bağlı olanda heç nə göndərilmir. Prometheus modulu bundan asılı deyil."
+    },
+    "otlpUrl": {
+      "what": "Xidmətin HTTP üzərindən OTLP üçün verdiyi ünvan. Sonunda /v1/metrics yoxdursa, əlavə olunur. Kollektor HTTP-ni adətən 4318 portunda qəbul edir; 4317 gRPC üçündür və yaramır.",
+      "who": "Xidməti quran şəxs: ünvan orada OpenTelemetry və ya OTLP bölməsində yazılır.",
+      "effect": "Rəqəmlər ora gedir. Ünvan https:// olmalıdır, http:// yalnız daxili ünvan üçün qəbul olunur (məsələn VPN-dəki kollektor). Serverin özü qəbul edilmir: kollektor onun üzərindədirsə, VPN ünvanını yazın. Xidmət dəyişəndə başlıqlar yenidən yazılmalıdır."
+    },
+    "logsEnabled": {
+      "what": "Serverin öz log sətirlərini log xidmətinə özünün göndərməsi.",
+      "who": "Bir və ya bir neçə serverdə nə baş verdiyini bir yerdə axtarmaq istəyən adminlər: kim daxil olub və ya ola bilməyib, kim nəyi dəyişib, hansı ünvan banlanıb, hansı cihaz ayrılıb.",
+      "effect": "Yeni sətirlər bir neçə saniyəyə aşağıdakı ünvana gedir, açılmazdan əvvəlkilər göndərilmir. Sətirlərdə istifadəçi və cihaz adları, həmçinin ünvanlar olur: girişin haradan edildiyi və Fail2Ban-ın nəyi banladığı. Parollar, açarlar və cihazların VPN-ə qoşulduğu ünvanlar göndərilmir. Xidmət cavab verməyəndə sətirlər yaddaşda üç günə qədər gözləyir."
+    },
+    "logsUrl": {
+      "what": "Loki-nin ünvanı, məsələn http://10.10.0.5:3100, və ya başqa xidmətin HTTP üzərindən OTLP üçün verdiyi ünvan. Yol yazılmayıbsa, əlavə olunur: Loki-nin öz portunda (3100) /otlp/v1/logs, qalanlarında /v1/logs.",
+      "who": "Loki-ni və ya xidməti quran şəxs. Loki 3.0 və ya daha yeni olmalıdır; Grafana Cloud ünvanı OpenTelemetry bölməsində göstərir.",
+      "effect": "Sətirlər ora gedir. Ünvan https:// olmalıdır, http:// yalnız daxili ünvan üçün qəbul olunur (məsələn VPN-dəki Loki). Serverin özü qəbul edilmir: Loki onun üzərindədirsə, VPN ünvanını yazın. Xidmət dəyişəndə başlıqlar yenidən yazılmalıdır."
+    },
+    "serviceHeaders": {
+      "what": "Xidmətin tələb etdiyi adlar və qiymətlər, hər sətirdə biri, məsələn «api-key: …». Xidmətin OTEL_EXPORTER_OTLP_HEADERS üçün göstərdiyi sətri olduğu kimi yapışdırmaq olar. Bir neçə müştəriyə bölünmüş Loki X-Scope-OrgID istəyir.",
+      "who": "Açar tələb edən xidmətin adminləri. Öz kollektorunuza və ya Loki-nizə çox vaxt lazım olmur.",
+      "effect": "Hər göndərişdə ötürülür və şifrələnmiş saxlanılır. Panel sonra yalnız adlarını göstərir. Boş sahə saxlanılanları dəyişmir."
+    },
+    "serviceHeadersRemove": {
+      "what": "Yadda saxlayanda köhnə başlıqları silir.",
+      "who": "Açar tələb etməyən xidmətə keçən adminlər.",
+      "effect": "Bundan sonra bu modul açarsız göndərir, açar tələb edən xidmət qəbul etməz."
+    },
+    "network": {
+      "what": "Prometheus kompüterinin cihaz kimi əlavə olunduğu şəbəkə.",
+      "who": "Prometheus-u quran adminlər. Başqa şəbəkələrə qaydası olmayan ayrıca şəbəkə kifayətdir.",
+      "effect": "Yalnız aşağıdakı mətndə server ünvanını dəyişir, heç nə yadda saxlanmır. Prometheus həmin şəbəkəyə çata bilmirsə, ünvan işləməyəcək."
     }
   }
 }

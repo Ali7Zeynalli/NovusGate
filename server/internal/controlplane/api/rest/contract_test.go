@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	"github.com/novusgate/novusgate/internal/controlplane/logs"
 	"github.com/novusgate/novusgate/internal/controlplane/store"
 	"github.com/novusgate/novusgate/internal/shared/models"
 	"github.com/novusgate/novusgate/internal/wireguard"
@@ -75,6 +76,10 @@ func newContractServer(t *testing.T) (*Server, *store.Store, *hostStub) {
 	if err := st.Migrate(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	// An installation from before migration 035: its networks are in 10.x.
+	if err := st.SetVPNPool(context.Background(), "10.0.0.0/8"); err != nil {
+		t.Fatal(err)
+	}
 	db, err := sql.Open("postgres", url)
 	if err != nil {
 		t.Fatal(err)
@@ -91,7 +96,7 @@ func newContractServer(t *testing.T) (*Server, *store.Store, *hostStub) {
 		db.Close()
 	})
 
-	stub := &hostStub{out: map[string]string{}}
+	stub := &hostStub{out: map[string]string{"iptables -S FORWARD": "-P FORWARD DROP\n"}}
 	origHost, origCmd, origKeys, origSSH, origLog := execHostCommand, execCommand, generateKeys, legacySSHPorts, openFail2BanLog
 	execHostCommand, execCommand = stub.run, stub.run
 	openFail2BanLog = func() (io.ReadCloser, error) { return nil, os.ErrNotExist }
@@ -115,7 +120,7 @@ func newContractServer(t *testing.T) (*Server, *store.Store, *hostStub) {
 	})
 
 	s := &Server{store: st, router: mux.NewRouter(), managers: map[string]*wireguard.Manager{},
-		peerActivity: map[string]*PeerActivity{}}
+		peerActivity: map[string]*PeerActivity{}, logs: logs.New()}
 	s.setupRoutes()
 	adminToken = testSession(t, st, "contract-user")
 	origLimit := loginLimit

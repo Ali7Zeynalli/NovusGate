@@ -16,7 +16,7 @@
       "effect": "Only stored and shown; it has no effect on traffic."
     },
     "endpointType": {
-      "what": "What the source (where traffic comes from) or the destination (where it goes) is: any address, a whole VPN network, one device (device), a group of devices, or your own IPv4 address or range.",
+      "what": "What the source (where traffic comes from) or the destination (where it goes) is: any address, a whole VPN network, one device, a group of devices, the Docker containers on this server, or your own IPv4 address or range.",
       "who": "Everyone writing a rule: this is how you say whose traffic it is about.",
       "effect": "Any matches every address. Changing the type clears the network, device, group or IP chosen before for this side."
     },
@@ -40,6 +40,11 @@
       "who": "Operators who manage access for a role or team instead of single devices.",
       "effect": "Required for the group type; the server refuses a group that does not exist. Adding or removing members changes who the rule covers; an empty group matches nothing."
     },
+    "containers": {
+      "what": "The Docker containers on the server NovusGate itself runs on, as one side of the rule. The other side is a network, a device, a group or an address.",
+      "who": "Teams that run an application, a database or a monitoring tool in Docker next to NovusGate and want to use it over the VPN.",
+      "effect": "Devices reach the ports Docker publishes, nothing else of a container; ping does not get through. No device needs a new configuration. Port 5432 stays open to the admin network only, and a container with network_mode: host is opened under Server protection like any other program."
+    },
     "customIp": {
       "what": "Your own address or range: one IPv4 address (for example 10.10.0.5) or an IPv4 CIDR (for example 10.10.0.0/24).",
       "who": "Operators who need a range that is not a whole network, device or group, for example a LAN behind a gateway device.",
@@ -51,7 +56,7 @@
       "effect": "All matches every protocol. A port can be set only with TCP or UDP; with All or ICMP the port field is off."
     },
     "port": {
-      "what": "Destination port or ports for TCP or UDP: one port (80), a list (80,443) or a range (8000-9000 or 8000:9000), each 1 to 65535.",
+      "what": "Destination port or ports for TCP or UDP: one port (80), a list (80,443) or a range (8000-9000 or 8000:9000), each 1 to 65535. For containers it is the port Docker publishes: 9300 in 9300:8000.",
       "who": "Operators who open or close one service only, for example SSH (22) or a web app.",
       "effect": "Empty means every port. The server refuses invalid ports and ports with a protocol other than TCP or UDP."
     },
@@ -66,12 +71,12 @@
       "effect": "A disabled rule stays saved but is not enforced; traffic is then decided by the other rules."
     },
     "who": {
-      "what": "The side that starts the connection: a whole network, one device, a group of devices, an IP address or anyone.",
+      "what": "The side that starts the connection: a whole network, one device, a group of devices, the containers on this server, an IP address or anyone.",
       "who": "Everyone writing a rule.",
       "effect": "Only these devices may open the connections the rule allows. Changing the kind clears the earlier choice."
     },
     "toWhom": {
-      "what": "What the connection goes to: a network, one device, a group, an IP address or anywhere.",
+      "what": "What the connection goes to: a network, one device, a group, the containers on this server, an IP address or anywhere.",
       "who": "Everyone writing a rule.",
       "effect": "Together with step 1 it says which pair the rule is about. Changing the kind clears the earlier choice."
     },

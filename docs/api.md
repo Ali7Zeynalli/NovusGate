@@ -56,8 +56,12 @@ Allow qaydası admin (3007, 5432) və API (8080, 8443) portlarını heç vaxt a�
   - iptables rejimində `setup-firewall.sh` mangle `PREROUTING`-də `NOVUSGATE-ADMIN` zəncirini qurur (IPv4 və IPv6).
 - Bu dəyişiklikdən əvvəl yaradılmış allow qaydaları silinmir, sadəcə admin portlarına təsir etmir.
 
+### Təsdiq addımı köhnə endpoint-lərdə (2026-12-23)
+- nft rejimində `POST /firewall/host/port/open|close`, `/host/ip/block|allow`, `/host/rules/delete`, `/host/reset` sorğuya `?confirm=true` əlavə olunanda v2 kimi işləyir: dəyişiklik tətbiq olunur və `POST /firewall/v2/confirm/{id}` gözləyir, əks halda geri qaytarılır (id `GET /firewall/v2/state` → `pending`-dədir).
+- Parametrsiz çağırış əvvəlki kimi dərhal tətbiq olunur (başqa API klientləri üçün davranış dəyişmir). Panel həmişə `?confirm=true` göndərir. Fail2Ban daimi banları dərhal tətbiq olunur. iptables rejimi parametri nəzərə almır.
+
 ## Köhnə firewall endpoint-ləri `FIREWALL_ENGINE=iptables` rejimində
-- Close Port və Delete aşkarlanan bütün SSH portlarını (`sshd -T`, `ss`) qoruyur və `force` olmadan **403** qaytarır. Əvvəllər yalnız 22 qorunurdu.
+- Close Port və Delete aşkarlanan bütün SSH portlarını (`sshd -T`, `ss`, `ssh.socket`) qoruyur və `force` olmadan **403** qaytarır. Əvvəllər yalnız 22 qorunurdu.
 - Panel qaydanı `POST /firewall/host/rules/delete` ilə silir. Əvvəllər panel qeydiyyatdan keçməmiş `DELETE /firewall/host/rules` route-unu çağırırdı.
 
 ## Kontrakt testləri (P2a)
@@ -109,7 +113,7 @@ Forma:
 ```
 
 - **`code`** sabit snake_case dəyərdir, client ona görə qərar verir. Bir dəfə buraxılan kod heç vaxt adını dəyişmir.
-- **`message`** insan üçündür, mətni əvvəlki kimidir.
+- **`message`** insan üçündür, ingiliscədir, mətni əvvəlki kimidir. Panel onu öz dilində göstərir (`web/DEVELOPER_GUIDE_AZ.md`, "Xəta mətnləri"): yeni kod və ya cümlə əlavə edəndə, yaxud cümləni dəyişəndə mətni orada da yazın. Çatışmayanı `web/tests/serverTexts.test.mjs` göstərir.
 - **Köhnə `{"error":"..."}` forması artıq qaytarılmır.** Web hər iki formanı oxuyur (`web/src/api/errors.ts`). Center server qeydiyyatında yalnız `config` sahəsini oxuyur, xəta body-sinə baxmır.
 
 **Default kodlar (HTTP statusa görə):** 400 `bad_request` · 401 `unauthorized` · 403 `forbidden` · 404 `not_found` · 405 `method_not_allowed` · 409 `conflict` · 410 `gone` · 500 `internal_error` · 502 `bad_gateway` · 503 `unavailable` · digərləri `error`.
@@ -126,6 +130,11 @@ Forma:
 | `forbidden` | 403 | parol dəyişmə: body-dəki `username` sessiya istifadəçisi deyil |
 | `invalid_enrollment_token` | 401 | checkin: enrollment tokeni yanlışdır, işlənib, vaxtı bitib və ya başqa node-undur |
 | `cidr_overlap` | 409 | şəbəkə yaratma |
+| `network_name_taken` | 409 | şəbəkə yaratma: ad artıq var |
+| `node_name_taken` | 409 | cihaz yaratma və adını dəyişmə: həmin şəbəkədə ad artıq var |
+| `username_taken` | 409 | istifadəçi yaratma |
+| `invalid_name` | 400 | şəbəkə, cihaz, istifadəçi adı: boş, 100 simvoldan uzun və ya sətir keçidli |
+| `password_too_short` / `password_too_long` | 400 | istifadəçi yaratma və parol dəyişmə: 8 simvoldan az / 72 baytdan çox |
 | `admin_network_protected` | 403 | wg0-ın silinməsi |
 | `protected_rule` | 403 | Close Port / Delete: qorunan port və ya qayda |
 | `invalid_status` | 400 | `PUT /nodes/{id}`: status `pending`, `online`, `offline` və ya `expired` olmalıdır |
@@ -151,7 +160,14 @@ Forma:
   - `TestContract`: hər kontrakt-test cavabı sənədin sxeminə qarşı yoxlanılır (`assertMatchesSpec`). Kontrakt testi olmayan endpoint-ləri yalnız golden diff qoruyur.
 - **DTO-lar (P2d-3):** bütün request və response body-ləri adlı Go tipləridir (`dto_requests.go`, `dto_system.go`, `dto_fail2ban.go`, `dto_firewall.go`). Sənəddə ümumi `object` kimi yalnız iki yer qalır: `/api/v1/openapi.json`-un özü və v2 dəyişiklik cavabının `item` sahəsi (yaradılan qeyd, `{"id"}` və ya `{"node_id","egress"}`).
 - **Şərti açarlar:** bəzi açarlar yalnız müəyyən halda gəlir (məsələn fail2ban jail sayğacları, `firewall.ready`, v2 state-də `host_error` və ya `ssh_ports`/`egress_interface`). Sxemdə onlar `required` deyil. Mövcud olanda `0`, `false`, `""` və `[]` real dəyərdir.
-- **Əlavə status:** `PUT /system/fail2ban/jail/settings` ayarların bir hissəsi tətbiq olunmayanda 206 qaytarır (`status: "partial"`, `errors`). Bu status sənəddə var (`docExtraResponses`).
+- **Əlavə status:** `docExtraResponses` indi boşdur. `PUT /system/fail2ban/jail/settings` 2026-12-23-ə qədər ayarların bir hissəsi tətbiq olunmayanda 206 (`status: "partial"`, `errors`) qaytarırdı; indi dəyişiklik ya tam saxlanılır (200), ya da tam rədd edilir (400/409).
+- **Fail2ban ayarları qalıcıdır (2026-12-23, `internal/controlplane/f2b`):**
+  - `PUT /system/fail2ban/jail/settings` — sorğu `{jail, bantime, maxretry, findtime}` + yeni istəyə bağlı `increment` (bool), `maxtime`, `enabled` (yalnız `recidive`). Göndərilən dəyişir, qalanı qalır. Müddətlər saniyə və ya vahidlə (`600`, `10m`, `1h`, `1d`, `1w`; `-1` daimi). Dəyərlər `/etc/fail2ban/jail.d/novusgate-settings.local`-a yazılır, `fail2ban-client -t` ilə sınanır, `reload` olunur (banlar qalır). Xətalar: 400 `invalid_value` / `invalid_jail`, 409 `fail2ban_rejected` (köhnə fayl geri qaytarılıb), 409 `fail2ban_not_installed`, 409 `recidive_no_log`, 500 `fail2ban_failed`. Alətin çıxışı cavabda yoxdur (yalnız log).
+  - `GET /system/fail2ban/jail/settings` — işləyən dəyərlər + yeni `increment`, `maxtime`, `enabled` (sshd/recidive: jail işləyirmi), `saved` (NovusGate faylında varmı), `ban_sequence` (ilk 5 ban-ın saniyələri). İşləməyən və saxlanılmamış `recidive` üçün təklif olunan dəyərlər qayıdır (3 / 86400 / 604800).
+  - `PUT /system/fail2ban/whitelist` — eyni forma, amma indi `[DEFAULT] ignoreip`-ə yazılır (bütün jail-lər) və qalıcıdır. Başqa fayldan gələn ünvanı silmək: 409 `whitelist_not_managed`.
+  - **Yeni** `GET /system/fail2ban/checks` → `{problems: [{code, level, params}]}`. Kodlar: `not_installed`, `not_running`, `no_action` (`jail`), `sshd_off`, `port_mismatch` (`ssh_ports`, `jail_ports`), `whitelist_off` (`addresses`), `admin_not_whitelisted` (`network`), `overridden` (`jail`, `settings`), `recidive_off`, `recidive_blind` (`log`), `recidive_never` (`bans`, `needed`, `window` — saniyə). `level`: `critical` | `warning`. Baxış rolu oxuya bilir (`fail2ban` bölməsi).
+  - `POST /system/fail2ban/ban` — serverin öz ünvanı (loopback), `ADMIN_CIDR` daxilindəki ünvan və sorğunu göndərənin ünvanı üçün 409 `ban_refused` (həm jail ban-ı, həm daimi ban; əvvəl yalnız nft rejimində qorunurdu).
+  - `jail` parametri olan bütün fail2ban marşrutları adı yoxlayır (`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`, fail2ban-ın öz bölmə adları istisna): 400 `invalid_jail`.
 - **Məhdudiyyət:** request sxemlərində `required` yoxdur: Go hər sahəni isteğe bağlı decode edir, default-ları handler verir. `GET /debug/wireguard/{id}`-in 404-ü də vahid formadadır (`not_found`).
 - **İstifadə:** P5 web client tiplərini bu sənəddən `openapi-typescript` ilə yaradacaq.
 
@@ -177,10 +193,11 @@ Forma:
 
 ## Node enrollment və same-origin (P4b)
 - **`GET /api/v1/nodes/{id}/install.sh`** (panel sessiyası tələb edir): hər çağırış yeni, bir dəfəlik, 15 dəqiqəlik enrollment tokeni yaradır və onu skriptə yazır. Skript bu ardıcıllıqla işləyir:
-  1. WireGuard quraşdırılır;
-  2. `wg0.conf` quoted heredoc ilə yazılır, icazəsi `600`;
-  3. `wg-quick@wg0` qaldırılır;
-  4. node VPN üzərindən `http://<hub ünvanı>:8080/api/v1/nodes/{id}/checkin`-ə `X-Enrollment-Token` başlığı ilə checkin edir (2 saniyə ara ilə 30 cəhd).
+  1. serverə baxılır: başqa VPN bağlantısı (40) və ya VPN-in götürəcəyi öz ünvanları (41, 42) varsa, heç nə dəyişmədən həmin çıxış kodu ilə dayanır; `--replace` və `--ignore-routes` davam etdirir (`docs/deployment.md`, "Yeni node-un qoşulması");
+  2. WireGuard quraşdırılır;
+  3. köhnə bağlantı öz konfiqi ilə dayandırılır, `wg0.conf` yazılır, icazəsi `600`;
+  4. `wg-quick@wg0` qaldırılır; qalxmasa, əvvəlki konfiq geri qoyulur;
+  5. node VPN üzərindən `http://<hub ünvanı>:8080/api/v1/nodes/{id}/checkin`-ə `X-Enrollment-Token` başlığı ilə checkin edir (2 saniyə ara ilə 30 cəhd).
 
   Heç bir port internetə açılmır.
 - **`POST /api/v1/nodes/{id}/checkin`:**
@@ -233,20 +250,49 @@ Manual backup-lar. Hər backup bir `.tar.gz` faylıdır: `db.sql` (`pg_dump`) v�
 - Ad yalnız `novusgate-backup-YYYYMMDD-HHMMSS.tar.gz` ola bilər, başqa fayl açılmır.
 - Backup servisi qurulmayıbsa 503 `backups_disabled` qaytarılır.
 
-## Telegram bildirişləri — `/api/v1/notifications` (P8, 2026-10-15)
+## Bildirişlər — `/api/v1/notifications` (P8; email, webhook və server hadisələri 2026-12-28)
+Hamısı yalnız admin üçündür.
+
 | Method | Path | Cavab |
 |---|---|---|
-| GET | `/notifications/settings` | `{"enabled","chat_id","token_set","node_offline","node_expired","fail2ban_ban","firewall_change"}`. Bot token heç vaxt qaytarılmır. |
-| PUT | `/notifications/settings` | Body eyni sahələrdir, `token_set` əvəzinə isə `bot_token` göndərilir. Boş və ya yoxdursa saxlanılan token qalır. 200 yeni ayarları qaytarır. 400 kodları: `invalid_chat_id`, `invalid_bot_token`, `notifications_incomplete` (chat ID və ya token olmadan aktivləşdirmə). |
-| POST | `/notifications/test` | 200 `{"status":"sent"}`. 400 `notifications_incomplete`. 502 `telegram_failed` Telegram-ın izahı ilə qaytarılır (məsələn `chat not found`); token mesaja düşmür. 503 `notifications_disabled`. |
+| GET | `/notifications/settings` | Aşağıdakı sahələr. Sirlər heç vaxt qaytarılmır: `token_set`, `smtp_password_set`, `webhook_secret_set`, `webhook_host` və `heartbeat_host` (boşdursa, ünvan yoxdur) onların olub-olmadığını deyir. |
+| PUT | `/notifications/settings` | Bütün ayarları əvəz edir, 200 yeni ayarları qaytarır. |
+| GET | `/notifications/status` | `[{"channel","last_sent_at","last_error_at","last_error"}]` — üç kanalın və `heartbeat`-in son çatdırılması, control plane başlayandan bəri. Uğurlu göndəriş xətanı silir. |
+| POST | `/notifications/test` | Body `{"channel":"telegram"|"email"|"webhook"|"heartbeat"}` (body yoxdursa `telegram`). Saxlanılmış ayarlarla, kanal bağlı olsa da göndərir. 200 `{"status":"sent"}`; 502 `telegram_failed` / `email_failed` / `webhook_failed` / `heartbeat_failed` səbəblə (sirr mesaja düşmür); 400 `notifications_incomplete`, `invalid_channel`; 503 `notifications_disabled`. |
 
+- **Sahələr:** `enabled` (Telegram kanalı), `chat_id`; `email_enabled`, `smtp_host`, `smtp_port` (587), `smtp_security` (`starttls` / `tls` / `none`), `smtp_username`, `email_from`, `email_to[]` (≤10); `webhook_enabled`, `webhook_format` (`json` / `slack` / `discord`); `heartbeat_enabled`; hadisə açarları (aşağıda); `disk_threshold`, `memory_threshold`, `cpu_threshold` (50–99). PUT-da port, format, şifrələmə və hədlər verilməsə, standart dəyər götürülür; verilməyən açar `false` sayılır.
+- **Sirlər (yalnız PUT):** `bot_token` — boş və ya yoxdursa, köhnəsi qalır. `smtp_password`, `webhook_url`, `webhook_secret`, `heartbeat_url` — sahə yoxdursa köhnəsi qalır, boş mətn silir. İstifadəçi adı boşdursa, SMTP parolu silinir.
+- **400 kodları:** `invalid_chat_id`, `invalid_bot_token`, `invalid_smtp_server`, `smtp_username_required`, `smtp_login_unencrypted` (`none` ilə giriş), `smtp_password_required` (server dəyişib, saxlanılmış parol ora göndərilmir), `invalid_email_address`, `invalid_webhook_url`, `invalid_webhook_secret`, `invalid_webhook_format`, `invalid_heartbeat_url`, `invalid_threshold`, `notifications_incomplete` (açıq kanal tam deyil).
+- **Webhook sorğusu:** `POST`, `json` formatında `{"event","text","server","time"}` (`event` hadisənin adıdır, testdə `test`), `slack` — `{"text"}`, `discord` — `{"content"}`. Sirr varsa: `X-NovusGate-Timestamp` və `X-NovusGate-Signature: sha256=<hex HMAC-SHA256(sirr, "<timestamp>.<body>")>`. 2xx uğurdur, yönləndirmə xətadır. Problem və onun düzəlməsi eyni `event` ilə gəlir, `text` `⚠️` və ya `✅` ilə başlayır.
+- **Kənar izləmə (`heartbeat`, 2026-12-28):** açıqdırsa, control plane dəqiqədə bir dəfə `heartbeat_url`-ə boş `GET` göndərir (Healthchecks.io, Uptime Kuma "Push"). 2xx uğurdur. Hadisə mesajları ora getmir; ayarlar hər dəfə bazadan oxunur, ona görə baza işləməyəndə də siqnal kəsilir. Heç bir şəbəkənin WireGuard interfeysi işləmirsə, siqnal göndərilmir və `last_error` səbəbi deyir.
 - `chat_id`: rəqəmli chat/qrup ID-si (`-100…`) və ya `@kanal`. `bot_token`: `<bot id>:<sirr>` formatında, BotFather-in verdiyi kimi.
 - Hadisələr:
   - `node_offline`: 5 dəqiqə handshake olmayanda göndərilir, node qayıdanda da bildiriş gəlir.
   - `node_expired`: reconciler node-u expired edəndə göndərilir. `WG_RECONCILER=off` olarsa bu hadisə göndərilmir.
   - `fail2ban_ban`: `/var/log/novusgate/fail2ban.log`-da yeni `Ban` sətri görünəndə göndərilir.
   - `firewall_change`: `/api/v1/firewall/*` altında GET olmayan uğurlu (2xx) sorğudan sonra göndərilir.
+  - `quota_exceeded`: kvotanın 80%-i və ya hamısı işlənəndə.
+  - `wireguard_down` (şəbəkənin interfeysi işləmir; 2026-12-28), `web_down` (veb panel cavab vermir; 2026-12-28), `disk_full`, `memory_high`, `cpu_high`, `reboot_required`, `security_updates`: serverin özü; şərtlər və təkrar qaydası `docs/runbooks/notifications.md`-də.
 - Eyni hadisə (eyni node, jail+IP) 30 dəqiqə ərzində bir dəfə göndərilir. Firewall dəyişikliklərinin hər biri ayrıca göndərilir.
+
+## Monitorinq — `/api/v1/monitoring`, `/api/v1/metrics` (2026-12-29)
+Ayarlar yalnız admin üçündür. Qurulma və göstəricilərin siyahısı: `docs/runbooks/monitoring.md`.
+
+| Method | Path | Cavab |
+|---|---|---|
+| GET | `/monitoring/settings` | `prometheus_enabled`, `prometheus_token_set`, `prometheus_token_at`, `device_metrics`; son oxunma `last_read_at`, `last_read_from`; ondan yenidirsə, rədd edilən oxunma `last_refused_at`, `last_refused` (`not_vpn` / `token`), `refused_from` və alınmayan oxunma `last_failed_at`, `last_failure`. Oxunmalar control plane başlayandan bəridir. |
+| PUT | `/monitoring/settings` | Bütün açarları əvəz edir: `{"prometheus_enabled","device_metrics","otlp_enabled","otlp_url","otlp_headers","logs_enabled","logs_url","logs_headers"}`; 200 yeni ayarlar. Token yoxdursa, Prometheus-u yandırmaq 400 `monitoring_token_required`. |
+| POST | `/monitoring/prometheus/token` | 200 `{"token":"ngm_…"}`, yalnız bir dəfə. Köhnə token dərhal işləmir. |
+| POST | `/monitoring/otlp/test` | Saxlanılmış ayarlarla bir dəfə göndərir (modul sönülü olsa da). 200 `{"status":"sent"}`; 400 `otlp_url_required`; 502 `otlp_failed` səbəblə. |
+| POST | `/monitoring/logs/test` | Log xidmətinə saxlanılmış ayarlarla sınaq sətri göndərir (modul sönülü olsa da), gözləyən sətirlərdən sonra. 200 `{"status":"sent"}`; 400 `logs_url_required`; 502 `logs_failed` səbəblə. |
+| GET | `/metrics` | Prometheus mətn formatı. Panel sessiyası və API açarı lazım deyil: `Authorization: Bearer ngm_…`. Modul sönülüdürsə 404 `monitoring_disabled`; sorğu VPN şəbəkələrindən (və ya serverin özündən) deyilsə 403; token səhvdirsə 401; rəqəmlər yığılmayıbsa 500. |
+
+- **OpenTelemetry sahələri:** `otlp_url` (sirr deyil, qaytarılır; sonuna `/v1/metrics` əlavə olunur), `otlp_headers_set` və `otlp_header_names` (saxlanılmış başlıqların yalnız adları), `otlp_last_sent_at`, ondan yenidirsə `otlp_last_failed_at` və `otlp_last_failure`, `server_name` (serverin xidmətdəki adı). `otlp_headers` yalnız PUT-dadır: hər sətirdə `Ad: qiymət` və ya xidmətin `OTEL_EXPORTER_OTLP_HEADERS` üçün verdiyi sətir (`Ad=qiymət`, boşluq `%20`, vergüllə bir neçə), cəmi ≤10; sahə yoxdursa köhnəsi qalır, boş mətn silir. Ünvan, başlıq və ya açar dəyişəndə son nəticə sıfırlanır.
+- **400 kodları:** `otlp_url_required`, `invalid_otlp_url`, `invalid_otlp_headers`, `otlp_headers_required` (xidmət dəyişib, saxlanılmış başlıqlar ora göndərilmir).
+- **Log sahələri:** `logs_*` eyni mənadadır (`logs_url`, `logs_headers_set`, `logs_header_names`, `logs_last_sent_at`, `logs_last_failed_at`, `logs_last_failure`; PUT-da `logs_headers`), 400 kodları da: `logs_url_required`, `invalid_logs_url`, `invalid_logs_headers`, `logs_headers_required`. Əlavə: `logs_waiting` (hələ göndərilməyən sətirlər) və `logs_lost` (ən çoxu neçəsi çatmayıb, başlayandan və ya ayar dəyişəndən bəri). Ünvana `/v1/logs`, 3100 portunda və `/loki/api/v1/push`-un yerinə `/otlp/v1/logs` əlavə olunur.
+- **Göndərilən rəqəmlər:** dəqiqədə bir `POST`, OTLP/HTTP protobuf, gzip; `service.name=novusgate`, `service.instance.id` = hostun adı; sayğaclar cumulative.
+- **Göndərilən log:** yeni sətir varsa, 5 saniyədən bir `POST …/v1/logs`, eyni `service.name` və `service.instance.id`; sətrin mətni `body`-də, sahələri atributlarda, səviyyə `severity_text`-də (`INFO`, `WARN`, `ERROR`). 5xx, 401, 403, 404, 408, 429 və şəbəkə xətasında sətirlər gözləyir (`Retry-After` nəzərə alınır), başqa 4xx-də atılır.
+- Rəqəmlər 5 saniyə saxlanılır: bir neçə oxuyan hostdan bir dəfə soruşur.
 
 ## `GET /api/v1/firewall/policy-matrix` (2026-10-15)
 Şəbəkə×şəbəkə siyasət matrisi; bütün firewall rejimlərində işləyir.
@@ -286,6 +332,7 @@ Manual backup-lar. Hər backup bir `.tar.gz` faylıdır: `db.sql` (`pg_dump`) v�
 - `DELETE /groups/{id}` → 204; VPN qaydası qrupu istifadə edirsə 409 `group_in_use`.
 - `PUT /groups/{id}/members` `{node_ids: []}` → üzvləri tam əvəz edir (transaksiya), sonra VPN qaydaları yenidən tətbiq olunur.
 - VPN qaydası: `source_type`/`dest_type` üçün yeni dəyər `group`; sorğuda `source_group_id`/`dest_group_id`, cavabda əlavə olaraq `source_group_name`/`dest_group_name`.
+- VPN qaydası: `source_type`/`dest_type` üçün yeni dəyər `containers` (2026-12-30) — NovusGate-in işlədiyi serverdəki Docker konteynerləri. Yalnız bir tərəfdə ola bilər və `protocol` `icmp` ola bilməz (hər ikisi 400 `bad_request`). `port` Docker-in açdığı portdur (`9300:8000` üçün `9300`); konteynerlər mənbədirsə, cihazın portudur. Belə qayda cihaz konfiqlərinə marşrut əlavə etmir; matris və "Kim kimi görür?" onu saymır, çünki onlar cihazlar haqqındadır.
 - VPN qaydasında custom `0.0.0.0/0` (hər ünvan) 400 ilə rədd edilir — `any` tipi işlədilir (2026-10-19). Kənar IP aralığı yalnız qaydanın digər tərəfindəki cihazların konfiqinə yazılır.
 - VPN qaydası `bidirectional` (bool, default `false`): `true` = qarşılıqlı — hər iki tərəf əlaqə başlada bilər (hub əks istiqamətli qaydanı da yazır); `false` = bir tərəfli — yalnız mənbə başlayır, cavablar həmişə qayıdır.
 - nft rejimində qrup `set grp_N { type ipv4_addr; }` kimi kompilyasiya olunur; iptables rejimində hər üzv cütü üçün ayrıca qayda yazılır.
@@ -365,3 +412,22 @@ Manual backup-lar. Hər backup bir `.tar.gz` faylıdır: `db.sql` (`pg_dump`) v�
 - `POST /networks` cavabında `owner_user_id` (yaradan sessiya istifadəçisi; sorğu gövdəsindəki dəyər nəzərə alınmır).
 - `PUT /networks/{id}/owner` (admin) `{user_id: string|null}` → şəbəkə; 404 naməlum şəbəkə/istifadəçi.
 - `GET /auth/me` əlavə: `scope_mode`, `own` üçün `max_networks` və `owned_networks`.
+
+## Ad və parol yoxlaması (2026-12-23)
+- Şəbəkə, cihaz və istifadəçi adı serverdə kəsilir (trim) və yoxlanılır: 1–100 simvol, idarəedici simvol (sətir keçidi) yoxdur → əks halda 400 `invalid_name`.
+- Təkrar ad 500 əvəzinə 409 verir (`network_name_taken`, `node_name_taken`, `username_taken`); cavabda baza mesajı göstərilmir.
+- Parol (istifadəçi yaratma, `PUT /auth/password`): ən azı 8 simvol, ən çoxu 72 bayt.
+- UUID olmayan id heç nəyi adlandırmır: `GET /nodes/{id}`, `GET /networks/{id}` 500 əvəzinə 404 verir.
+- `GET /networks/{networkId}/nodes` və `POST /networks/{networkId}/servers` mövcud olmayan şəbəkə üçün 404 `not_found` verir (əvvəl boş siyahı / 500).
+
+## İki addımlı giriş (2026-12-23)
+- `POST /auth/login` `{username, password, code?}`: istifadəçinin ikinci addımı açıqdırsa kodsuz sorğu 401 `two_factor_required` alır (parol düzgün idi; uğursuz cəhd sayılmır); yanlış və ya artıq işlənmiş kod 401 `invalid_two_factor_code`. `code` — proqramdakı 6 rəqəm və ya ehtiyat kodu (`xxxxx-xxxxx`, böyük/kiçik hərf və tire fərq etmir).
+- Bu kodsuz sorğunun audit qeydində (`GET /audit`) `details.code_asked: true` var, `details.status` 401 qalır. Səhv parol və səhv kod qeydlərində sahə yoxdur; 2026-12-30-dan əvvəlki qeydlərdə də yoxdur.
+- `POST /auth/2fa/setup` `{password}` → `{secret, otpauth_url, qr_png}` (PNG base64). 400 `invalid_password`, 409 `two_factor_already_enabled`. Təsdiqlənənə qədər giriş dəyişmir.
+- `POST /auth/2fa/enable` `{code}` → `{recovery_codes: [10]}` (yalnız bir dəfə). 400 `invalid_two_factor_code`, 409 `two_factor_not_started`. İstifadəçinin digər sessiyaları bağlanır.
+- `POST /auth/2fa/disable` `{password, code}` → 204. 409 `two_factor_not_enabled`, `two_factor_is_required`.
+- `DELETE /users/{id}/2fa` (admin) → 204: istifadəçinin ikinci addımını söndürür və sessiyalarını bağlayır.
+- `PUT /settings/security` `{require_two_factor}` (admin) → eyni obyekt. 409 `two_factor_needed_first` (adminin özündə açıq deyil). Tələb açıqdırsa ikinci addımı olmayan sessiya yalnız `auth/me`, `auth/2fa/setup|enable`, `auth/password`, `auth/logout`, `auth/sessions` çağıra bilir; qalanı 403 `two_factor_setup_required`.
+- `GET /auth/me` cavabında `two_factor_enabled`, `two_factor_required`, `recovery_codes_left`; `User` obyektində `two_factor_enabled`.
+- Panelin öz route-larında yanlış kod/parol 400-dür (401 paneli çıxışa atır); yalnız login 401 qaytarır.
+- Limitlər: yanlış kod istifadəçi başına 15 dəqiqədə 5 (429 `too_many_attempts`); yanlış parol step-up limiti ilə eyni sayğacda.

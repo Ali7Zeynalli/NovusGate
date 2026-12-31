@@ -16,7 +16,8 @@ export const AUDIT_KINDS = [
 ] as const
 export type AuditKind = (typeof AUDIT_KINDS)[number]
 
-export type AuditResult = 'ok' | 'denied' | 'error' | 'none'
+// 'codeAsked': a two-step login got as far as the code, neither in nor refused.
+export type AuditResult = 'ok' | 'denied' | 'error' | 'codeAsked' | 'none'
 
 // What an id in a route names; 'raw' values (backup file, systemd unit) are
 // shown as they are, 'id' values (sessions) only as a short id.
@@ -39,11 +40,23 @@ export const AUDIT_ROUTES: Record<string, AuditRoute> = {
   'POST /auth/logout': { key: 'auth.logout', kind: 'login' },
   'POST /auth/step-up': { key: 'auth.stepUp', kind: 'login' },
   'PUT /auth/password': { key: 'auth.password', kind: 'user' },
+  'POST /auth/2fa/setup': { key: 'auth.twoFactorSetup', kind: 'user' },
+  'POST /auth/2fa/enable': { key: 'auth.twoFactorOn', kind: 'user' },
+  'POST /auth/2fa/disable': { key: 'auth.twoFactorOff', kind: 'user' },
+  'DELETE /users/{id}/2fa': { key: 'user.twoFactorReset', kind: 'user', target: id('user') },
+  'PUT /settings/security': { key: 'settings.security', kind: 'other' },
   'DELETE /auth/sessions/{id}': { key: 'auth.sessionEnd', kind: 'user', target: id('id') },
 
   'POST /networks': { key: 'network.create', kind: 'network' },
   'DELETE /networks/{id}': { key: 'network.delete', kind: 'network', target: id('network') },
   'PUT /networks/{id}/dns': { key: 'network.dns', kind: 'network', target: id('network') },
+  'PUT /networks/{id}/tunnel': { key: 'network.tunnel', kind: 'network', target: id('network') },
+  'PUT /networks/{id}/owner': { key: 'network.owner', kind: 'network', target: id('network') },
+  'POST /networks/{id}/restart': {
+    key: 'network.restart',
+    kind: 'network',
+    target: id('network'),
+  },
   'POST /networks/{networkId}/sync': {
     key: 'network.sync',
     kind: 'network',
@@ -59,6 +72,8 @@ export const AUDIT_ROUTES: Record<string, AuditRoute> = {
   'PATCH /nodes/{id}': { key: 'node.update', kind: 'node', target: id('node') },
   'DELETE /nodes/{id}': { key: 'node.delete', kind: 'node', target: id('node') },
   'POST /nodes/{id}/quota/reset': { key: 'node.quotaReset', kind: 'node', target: id('node') },
+  'PUT /nodes/{id}/tunnel': { key: 'node.tunnel', kind: 'node', target: id('node') },
+  'POST /nodes/{id}/rotate-key': { key: 'node.rotateKey', kind: 'node', target: id('node') },
 
   'POST /groups': { key: 'group.create', kind: 'node' },
   'PUT /groups/{id}': { key: 'group.update', kind: 'node', target: id('group') },
@@ -129,8 +144,16 @@ export const AUDIT_ROUTES: Record<string, AuditRoute> = {
   'POST /server/sysctl/confirm': { key: 'server.sysctlConfirm', kind: 'server' },
   'PUT /server/system/hostname': { key: 'server.hostname', kind: 'server' },
   'PUT /server/system/timezone': { key: 'server.timezone', kind: 'server' },
+  'POST /roles': { key: 'role.create', kind: 'user' },
+  'PUT /roles/{id}': { key: 'role.update', kind: 'user' },
+  'DELETE /roles/{id}': { key: 'role.delete', kind: 'user' },
+  'PUT /settings/vpn': { key: 'settings.pool', kind: 'other' },
   'PUT /notifications/settings': { key: 'notify.settings', kind: 'other' },
   'POST /notifications/test': { key: 'notify.test', kind: 'other' },
+  'PUT /monitoring/settings': { key: 'monitoring.settings', kind: 'other' },
+  'POST /monitoring/otlp/test': { key: 'monitoring.test', kind: 'other' },
+  'POST /monitoring/logs/test': { key: 'monitoring.testLog', kind: 'other' },
+  'POST /monitoring/prometheus/token': { key: 'monitoring.token', kind: 'other' },
 }
 
 const LOGIN = 'POST /auth/login'
@@ -204,14 +227,16 @@ export function describeAudit(entry: AuditEntryLike, names: AuditNames): AuditDe
 
   if (routeKey === LOGIN) {
     const actor = str(d.username) || user
-    const ok = auditResult(status) === 'ok'
+    // The API answers 401 to the right password without its code as well.
+    const result = d.code_asked === true ? 'codeAsked' : auditResult(status)
+    const outcome = result === 'ok' || result === 'codeAsked' ? result : 'fail'
     return {
-      key: ok ? 'login.ok' : 'login.fail',
+      key: `login.${outcome}`,
       kind: 'login',
       actor,
-      filterUser: ok ? actor : '',
+      filterUser: outcome === 'fail' ? '' : actor,
       params: { user: actor || '—' },
-      result: auditResult(status),
+      result,
       method,
       path,
       status,

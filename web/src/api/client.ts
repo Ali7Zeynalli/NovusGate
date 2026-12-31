@@ -14,6 +14,7 @@ import type {
   DeleteRuleRequest,
   DeleteRuleResponse,
   Fail2BanBanResponse,
+  Fail2BanChecks,
   Fail2BanHistory,
   Fail2BanJailSettings,
   Fail2BanLogs,
@@ -49,16 +50,31 @@ import type {
   Role,
   RoleRequest,
   RolesResponse,
+  SecuritySettings,
   SessionInfo,
   StatsOverview,
   StatusMessage,
   SystemInfo,
   TunnelChange,
+  TwoFactorEnabled,
+  TwoFactorSetup,
   UserRole,
   VPNFirewallRule,
   VPNFirewallRuleRequest,
   VPNSettings,
 } from '@/types'
+import { errorBodyCode, unpackErrorBody } from './errors'
+
+// The old host firewall calls ask for the confirm step, as the v2 calls do by
+// default: the change is applied and waits for "Confirm change" (the bar on
+// every page), else it is rolled back. So a port opened on the Server
+// protection tab behaves like one opened on the Advanced tab. The iptables
+// engine has no such step and ignores the parameter.
+const WITH_CONFIRM = { params: { confirm: 'true' } }
+
+// Fired when the server refuses a request because two-step login must be
+// set up first.
+export const TWO_FACTOR_REQUIRED_EVENT = 'novusgate:two-factor-required'
 
 // Audit log page size (GET /audit allows up to 500).
 const AUDIT_PAGE = 100
@@ -88,12 +104,18 @@ class ApiClient {
     // Add error interceptor
     this.client.interceptors.response.use(
       (response) => response,
-      (error: AxiosError) => {
+      async (error: AxiosError) => {
         if (error.response?.status === 401) {
           localStorage.removeItem('auth_token')
           window.location.href = '/login'
         }
-        return Promise.reject(error)
+        await unpackErrorBody(error)
+        // Two-step login became required while this user was signed in:
+        // the layout shows the setup instead of the page (Layout.tsx).
+        if (errorBodyCode(error) === 'two_factor_setup_required') {
+          window.dispatchEvent(new Event(TWO_FACTOR_REQUIRED_EVENT))
+        }
+        throw error
       }
     )
   }
@@ -219,6 +241,32 @@ class ApiClient {
   // Panel roles (P9a)
   async getMe(): Promise<MeResponse> {
     const { data } = await this.client.get<MeResponse>('/auth/me')
+    return data
+  }
+
+  // Two-step login of the own account: setup shows the secret, enable
+  // confirms it with a code and returns the recovery codes (once).
+  async twoFactorSetup(password: string): Promise<TwoFactorSetup> {
+    const { data } = await this.client.post<TwoFactorSetup>('/auth/2fa/setup', { password })
+    return data
+  }
+
+  async twoFactorEnable(code: string): Promise<TwoFactorEnabled> {
+    const { data } = await this.client.post<TwoFactorEnabled>('/auth/2fa/enable', { code })
+    return data
+  }
+
+  async twoFactorDisable(password: string, code: string): Promise<void> {
+    await this.client.post('/auth/2fa/disable', { password, code })
+  }
+
+  // An admin turns the second step off for a user who lost the phone.
+  async resetUserTwoFactor(id: string): Promise<void> {
+    await this.client.delete(`/users/${id}/2fa`)
+  }
+
+  async setSecuritySettings(settings: SecuritySettings): Promise<SecuritySettings> {
+    const { data } = await this.client.put<SecuritySettings>('/settings/security', settings)
     return data
   }
 
@@ -357,12 +405,25 @@ class ApiClient {
 
   async updateJailSettings(
     jail: string,
-    settings: { bantime?: string; maxretry?: string; findtime?: string }
+    settings: {
+      bantime?: string
+      maxretry?: string
+      findtime?: string
+      increment?: boolean
+      maxtime?: string
+      enabled?: boolean
+    }
   ): Promise<Fail2BanUpdateSettings> {
     const { data } = await this.client.put<Fail2BanUpdateSettings>(
       '/system/fail2ban/jail/settings',
       { jail, ...settings }
     )
+    return data
+  }
+
+  // Fail2Ban - what keeps it from protecting the server
+  async getFail2banChecks(): Promise<Fail2BanChecks> {
+    const { data } = await this.client.get<Fail2BanChecks>('/system/fail2ban/checks')
     return data
   }
 
@@ -449,25 +510,41 @@ class ApiClient {
 
   // Open a port in the firewall
   async openPort(request: OpenPortRequest): Promise<OpenPortResponse> {
-    const { data } = await this.client.post<OpenPortResponse>('/firewall/host/port/open', request)
+    const { data } = await this.client.post<OpenPortResponse>(
+      '/firewall/host/port/open',
+      request,
+      WITH_CONFIRM
+    )
     return data
   }
 
   // Close a port in the firewall
   async closePort(request: ClosePortRequest): Promise<ClosePortResponse> {
-    const { data } = await this.client.post<ClosePortResponse>('/firewall/host/port/close', request)
+    const { data } = await this.client.post<ClosePortResponse>(
+      '/firewall/host/port/close',
+      request,
+      WITH_CONFIRM
+    )
     return data
   }
 
   // Block an IP address
   async blockIP(request: BlockIPRequest): Promise<IPRuleResponse> {
-    const { data } = await this.client.post<IPRuleResponse>('/firewall/host/ip/block', request)
+    const { data } = await this.client.post<IPRuleResponse>(
+      '/firewall/host/ip/block',
+      request,
+      WITH_CONFIRM
+    )
     return data
   }
 
   // Allow an IP address
   async allowIP(request: AllowIPRequest): Promise<IPRuleResponse> {
-    const { data } = await this.client.post<IPRuleResponse>('/firewall/host/ip/allow', request)
+    const { data } = await this.client.post<IPRuleResponse>(
+      '/firewall/host/ip/allow',
+      request,
+      WITH_CONFIRM
+    )
     return data
   }
 
@@ -475,7 +552,8 @@ class ApiClient {
   async deleteFirewallRule(request: DeleteRuleRequest): Promise<DeleteRuleResponse> {
     const { data } = await this.client.post<DeleteRuleResponse>(
       '/firewall/host/rules/delete',
-      request
+      request,
+      WITH_CONFIRM
     )
     return data
   }
@@ -496,7 +574,11 @@ class ApiClient {
 
   // Reset firewall to default NovusGate configuration
   async resetFirewall(): Promise<StatusMessage> {
-    const { data } = await this.client.post<StatusMessage>('/firewall/host/reset')
+    const { data } = await this.client.post<StatusMessage>(
+      '/firewall/host/reset',
+      undefined,
+      WITH_CONFIRM
+    )
     return data
   }
 
@@ -708,7 +790,7 @@ class ApiClient {
     return data
   }
 
-  // Telegram notifications (P8).
+  // Notifications (P8): Telegram, email and webhook.
   async getNotificationSettings(): Promise<NotificationSettings> {
     const { data } = await this.client.get<NotificationSettings>('/notifications/settings')
     return data
@@ -721,8 +803,37 @@ class ApiClient {
     return data
   }
 
-  async testNotification(): Promise<void> {
-    await this.client.post('/notifications/test')
+  async testNotification(channel: NotificationChannel): Promise<void> {
+    await this.client.post('/notifications/test', { channel })
+  }
+
+  // Monitoring modules: the switches, and the token Prometheus reads with.
+  async getMonitoring(): Promise<MonitoringSettings> {
+    const { data } = await this.client.get<MonitoringSettings>('/monitoring/settings')
+    return data
+  }
+
+  async updateMonitoring(req: MonitoringUpdate): Promise<MonitoringSettings> {
+    const { data } = await this.client.put<MonitoringSettings>('/monitoring/settings', req)
+    return data
+  }
+
+  async testOTLP(): Promise<void> {
+    await this.client.post('/monitoring/otlp/test')
+  }
+
+  async testLogs(): Promise<void> {
+    await this.client.post('/monitoring/logs/test')
+  }
+
+  async newPrometheusToken(): Promise<{ token: string }> {
+    const { data } = await this.client.post<{ token: string }>('/monitoring/prometheus/token')
+    return data
+  }
+
+  async getNotificationStatus(): Promise<NotificationChannelStatus[]> {
+    const { data } = await this.client.get<NotificationChannelStatus[]>('/notifications/status')
+    return data
   }
 
   // Traffic history of a node: bytes per interval over the range.
@@ -818,7 +929,7 @@ export const api = new ApiClient()
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type AuditCursor, nextBefore } from '@/lib/audit'
 import { engineState, retryFirewallV2 } from '@/lib/firewallV2'
-import type { NotificationSettingsRequest } from '@/lib/notifications'
+import type { NotificationChannel, NotificationSettingsRequest } from '@/lib/notifications'
 import { allowed, roleAtLeast, type Section } from '@/lib/roles'
 import { retryServerQuery } from '@/lib/serverAdmin'
 import type { TrafficPoint, TrafficRange } from '@/lib/traffic'
@@ -826,6 +937,9 @@ import type {
   BackupInfo,
   HostNetwork,
   HostSystem,
+  MonitoringSettings,
+  MonitoringUpdate,
+  NotificationChannelStatus,
   NotificationSettings,
   ServiceStatus,
   SysctlChange,
@@ -933,10 +1047,76 @@ export function useUpdateNotificationSettings() {
   })
 }
 
-export function useTestNotification() {
+// How the last deliveries went; asked again while the settings are open.
+export function useNotificationStatus() {
+  return useQuery({
+    queryKey: ['notifications', 'status'],
+    queryFn: () => api.getNotificationStatus(),
+    refetchInterval: 60 * 1000,
+  })
+}
+
+// heartbeat: one sign of life to the outside monitor instead of a message.
+export function useTestNotification(heartbeat = false) {
+  const queryClient = useQueryClient()
   return useMutation({
-    meta: { errorTitle: 'toasts:testMessageNotSent', successTitle: 'toasts:testMessageSent' },
-    mutationFn: () => api.testNotification(),
+    meta: heartbeat
+      ? { errorTitle: 'toasts:signOfLifeNotSent', successTitle: 'toasts:signOfLifeSent' }
+      : { errorTitle: 'toasts:testMessageNotSent', successTitle: 'toasts:testMessageSent' },
+    mutationFn: (channel: NotificationChannel) => api.testNotification(channel),
+    // The status line shows this delivery, also when it failed.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['notifications', 'status'] }),
+  })
+}
+
+// How Prometheus' last reads went is part of it; asked again while open.
+export function useMonitoring() {
+  return useQuery({
+    queryKey: ['monitoring'],
+    queryFn: () => api.getMonitoring(),
+    refetchInterval: 15 * 1000,
+  })
+}
+
+export function useUpdateMonitoring() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: {
+      errorTitle: 'toasts:failedToSaveMonitoring',
+      successTitle: 'toasts:monitoringSaved',
+    },
+    mutationFn: (req: MonitoringUpdate) => api.updateMonitoring(req),
+    onSuccess: (data) => queryClient.setQueryData(['monitoring'], data),
+  })
+}
+
+// Sends the numbers once to the saved OpenTelemetry service.
+export function useTestOTLP() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: { errorTitle: 'toasts:numbersNotSent', successTitle: 'toasts:numbersSent' },
+    mutationFn: () => api.testOTLP(),
+    // The status line shows this sending, also when it failed.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['monitoring'] }),
+  })
+}
+
+// Sends a test line to the saved log service, after the lines that wait.
+export function useTestLogs() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: { errorTitle: 'toasts:linesNotSent', successTitle: 'toasts:linesSent' },
+    mutationFn: () => api.testLogs(),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['monitoring'] }),
+  })
+}
+
+export function useNewPrometheusToken() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: { errorTitle: 'toasts:failedToCreateToken' },
+    mutationFn: () => api.newPrometheusToken(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['monitoring'] }),
   })
 }
 
@@ -1010,6 +1190,60 @@ export function useUpdatePassword() {
     meta: { inlineError: true },
     mutationFn: (data: { oldPass: string; newPass: string }) =>
       api.updatePassword(data.oldPass, data.newPass),
+  })
+}
+
+// Two-step login: errors show in the form, not as a toast.
+export function useTwoFactorSetup() {
+  return useMutation({
+    meta: { inlineError: true },
+    mutationFn: (password: string) => api.twoFactorSetup(password),
+  })
+}
+
+export function useTwoFactorEnable() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: { inlineError: true },
+    mutationFn: (code: string) => api.twoFactorEnable(code),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.invalidateQueries({ queryKey: ['sessions'] })
+    },
+  })
+}
+
+export function useTwoFactorDisable() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: { inlineError: true, successTitle: 'toasts:twoFactorOff' },
+    mutationFn: (data: { password: string; code: string }) =>
+      api.twoFactorDisable(data.password, data.code),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['me'] })
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+  })
+}
+
+export function useResetUserTwoFactor() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: { errorTitle: 'toasts:failedToResetTwoFactor', successTitle: 'toasts:twoFactorReset' },
+    mutationFn: (id: string) => api.resetUserTwoFactor(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.invalidateQueries({ queryKey: ['sessions'] })
+    },
+  })
+}
+
+export function useSetSecuritySettings() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    meta: { errorTitle: 'toasts:failedToSaveSecurity', successTitle: 'toasts:securitySaved' },
+    mutationFn: (settings: SecuritySettings) => api.setSecuritySettings(settings),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
   })
 }
 
@@ -1285,6 +1519,7 @@ export function useOpenPort() {
     mutationFn: (request: OpenPortRequest) => api.openPort(request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['firewall', 'host'] })
+      queryClient.invalidateQueries({ queryKey: ['firewall', 'v2', 'state'] })
     },
   })
 }
@@ -1296,6 +1531,7 @@ export function useClosePort() {
     mutationFn: (request: ClosePortRequest) => api.closePort(request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['firewall', 'host'] })
+      queryClient.invalidateQueries({ queryKey: ['firewall', 'v2', 'state'] })
     },
   })
 }
@@ -1307,6 +1543,7 @@ export function useBlockIP() {
     mutationFn: (request: BlockIPRequest) => api.blockIP(request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['firewall', 'host'] })
+      queryClient.invalidateQueries({ queryKey: ['firewall', 'v2', 'state'] })
     },
   })
 }
@@ -1318,6 +1555,7 @@ export function useAllowIP() {
     mutationFn: (request: AllowIPRequest) => api.allowIP(request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['firewall', 'host'] })
+      queryClient.invalidateQueries({ queryKey: ['firewall', 'v2', 'state'] })
     },
   })
 }
@@ -1329,6 +1567,7 @@ export function useDeleteFirewallRule() {
     mutationFn: (request: DeleteRuleRequest) => api.deleteFirewallRule(request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['firewall', 'host'] })
+      queryClient.invalidateQueries({ queryKey: ['firewall', 'v2', 'state'] })
     },
   })
 }
@@ -1351,6 +1590,7 @@ export function useResetFirewall() {
     mutationFn: () => api.resetFirewall(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['firewall', 'host'] })
+      queryClient.invalidateQueries({ queryKey: ['firewall', 'v2', 'state'] })
     },
   })
 }

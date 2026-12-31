@@ -13,6 +13,8 @@ interface CreateNodeModalProps {
   onClose: () => void
   onSubmit: (data: { name: string; expires_at?: string; network_id: string }) => void
   isLoading?: boolean
+  // The network the form starts with; without it, the one the Devices page shows.
+  networkId?: string
 }
 
 // Expiry choices; their labels are nodes:create.expiry.<value>.
@@ -20,7 +22,13 @@ const EXPIRY_VALUES = ['forever', '1h', '1d', '1w', 'custom']
 
 type ExpiryValueProp = (typeof EXPIRY_VALUES)[number]
 
-export const CreateNodeModal = ({ isOpen, onClose, onSubmit, isLoading }: CreateNodeModalProps) => {
+export const CreateNodeModal = ({
+  isOpen,
+  onClose,
+  onSubmit,
+  isLoading,
+  networkId: presetNetworkId,
+}: CreateNodeModalProps) => {
   const { t } = useTranslation('nodes')
   const expiryOptions = EXPIRY_VALUES.map((value) => ({
     value,
@@ -29,15 +37,15 @@ export const CreateNodeModal = ({ isOpen, onClose, onSubmit, isLoading }: Create
   const [name, setName] = useState('')
   const [expiryType, setExpiryType] = useState<ExpiryValueProp>('forever')
   const [customDate, setCustomDate] = useState('')
-  // The network the device joins (C2): the sidebar's network until the
-  // person picks another one in the form.
+  // The network the device joins (C2): the given one, else the Devices
+  // page's network, until the person picks another one in the form.
   const currentNetworkId = useCurrentNetworkId()
   const { data: networks } = useNetworks()
   const [chosenNetwork, setChosenNetwork] = useState<string | null>(null)
   const networkId =
     chosenNetwork && networks?.some((n) => n.id === chosenNetwork)
       ? chosenNetwork
-      : defaultNetworkId(currentNetworkId, networks)
+      : defaultNetworkId(presetNetworkId ?? currentNetworkId, networks)
   const networkOptions = (networks ?? []).map((n) => ({
     value: n.id,
     label: `${networkLabel(n, t).name} (${n.cidr})`,
@@ -45,7 +53,7 @@ export const CreateNodeModal = ({ isOpen, onClose, onSubmit, isLoading }: Create
   const selectedNetwork = networks?.find((n) => n.id === networkId)
   const adminSelected = selectedNetwork ? networkLabel(selectedNetwork, t).admin : false
 
-  // Every opening starts from the sidebar's network again.
+  // Every opening starts from the default network again.
   useEffect(() => {
     if (!isOpen) setChosenNetwork(null)
   }, [isOpen])
@@ -120,7 +128,7 @@ export const CreateNodeModal = ({ isOpen, onClose, onSubmit, isLoading }: Create
         )}
 
         {expiryType !== 'forever' && expiryType !== 'custom' && (
-          <div className="flex items-center gap-2 text-xs text-blue-600 bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
+          <div className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
             <Clock className="w-4 h-4" />
             <span>{t('create.autoDisableHint')}</span>
           </div>

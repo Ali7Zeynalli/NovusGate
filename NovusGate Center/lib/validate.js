@@ -1,3 +1,5 @@
+const { isIP } = require('net');
+
 // Install values end up in shell scripts and in docker compose's .env, which
 // interpolates "$" and treats quotes, spaces and "#" specially. Only
 // characters that are literal in both are accepted.
@@ -45,4 +47,45 @@ function validContainerName(name) {
   return typeof name === 'string' && CONTAINER_NAME.test(name);
 }
 
-module.exports = { validateInstallConfig, validContainerName };
+// Image references (docker rmi): [registry[:port]/]path[:tag][@digest] or an
+// id. The character set holds no shell syntax, and a leading letter or digit
+// keeps a name from being read as an option.
+const IMAGE_REF = /^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,511}$/;
+
+function validImageRef(name) {
+  return typeof name === 'string' && IMAGE_REF.test(name);
+}
+
+// Volume names (docker volume rm): docker's own name syntax.
+const VOLUME_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$/;
+
+function validVolumeName(name) {
+  return typeof name === 'string' && VOLUME_NAME.test(name);
+}
+
+// Fail2ban jail names (fail2ban-client set <jail> unbanip <ip>).
+const JAIL_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
+
+function validJailName(name) {
+  return typeof name === 'string' && JAIL_NAME.test(name);
+}
+
+// An IPv4 or IPv6 address, optionally with a prefix length (Fail2ban can ban
+// a network). A zone ("%eth0") is refused: a banned source never has one.
+function validBannedAddress(value) {
+  if (typeof value !== 'string' || value.includes('%')) return false;
+  const [address, prefix, ...rest] = value.split('/');
+  const version = isIP(address);
+  if (version === 0 || rest.length > 0) return false;
+  if (prefix === undefined) return true;
+  return /^\d{1,3}$/.test(prefix) && Number(prefix) <= (version === 4 ? 32 : 128);
+}
+
+module.exports = {
+  validateInstallConfig,
+  validContainerName,
+  validImageRef,
+  validVolumeName,
+  validJailName,
+  validBannedAddress,
+};

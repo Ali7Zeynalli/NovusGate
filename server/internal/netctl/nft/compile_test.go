@@ -275,6 +275,25 @@ func edgeRulesets() map[string]Ruleset {
 			VPNRules: []VPNRule{{ID: "reject-smb", Src: netip.MustParsePrefix("10.20.0.0/24"), Dst: netip.MustParsePrefix("0.0.0.0/0"),
 				Proto: TCP, Ports: []PortRange{{445, 445}}, Action: "reject"}},
 		},
+		// Rules about the containers on this server, in both directions; the
+		// internet interface is a bridge, as on a virtualization host.
+		"containers": {
+			SSHPorts: []uint16{22}, EgressInterface: "br0",
+			Networks: []VPNNetwork{
+				{Interface: "wg1", CIDR: netip.MustParsePrefix("10.20.0.0/24"), ListenPort: 51821},
+				{Interface: "wg2", CIDR: netip.MustParsePrefix("10.30.0.0/24"), ListenPort: 51822},
+			},
+			Groups: []Group{{Name: "grp_1", Members: []netip.Addr{netip.MustParseAddr("10.20.0.5")}}},
+			VPNRules: []VPNRule{
+				{ID: "no-dns", Src: netip.MustParsePrefix("0.0.0.0/0"), DstContainers: true, Proto: UDP, Action: "drop"},
+				{ID: "web", Src: netip.MustParsePrefix("10.20.0.0/24"), DstContainers: true,
+					Proto: TCP, Ports: []PortRange{{8000, 8100}, {443, 443}}, Action: "accept"},
+				{ID: "staff", SrcSet: "grp_1", DstContainers: true, Proto: All, Action: "accept"},
+				{ID: "backup", SrcContainers: true, Dst: netip.MustParsePrefix("10.30.0.7/32"),
+					Proto: TCP, Ports: []PortRange{{5432, 5432}}, Action: "accept"},
+				{ID: "ping", SrcContainers: true, Dst: netip.MustParsePrefix("0.0.0.0/0"), Proto: ICMP, Action: "reject"},
+			},
+		},
 	}
 }
 

@@ -57,7 +57,7 @@ export const HelpTip = ({ k }: { k: string }) => {
     <span ref={box} className="relative inline-flex align-middle">
       <button
         type="button"
-        className="ml-1 rounded-full text-gray-400 hover:text-blue-600 focus:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-gray-500 dark:hover:text-blue-400"
+        className="ml-1 rounded-full text-gray-400 hover:text-blue-600 focus:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-gray-400 dark:hover:text-blue-400"
         aria-label={t('common:help.button')}
         aria-expanded={open}
         aria-describedby={open ? id : undefined}

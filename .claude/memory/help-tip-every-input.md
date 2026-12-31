@@ -1,6 +1,6 @@
 ---
 name: help-tip-every-input
-description: "Every input in every panel section needs a \"?\" help icon: what it is, who needs it / why, what happens when set"
+description: "Every input needs a \"?\" (what / who / effect); every page and tab needs a \"?\" (purpose / does / rules / how); en+az"
 metadata:
   node_type: memory
   type: feedback
@@ -12,3 +12,5 @@ User requirement (2026-10-15, "unutma"): in every section of the panel (and Cent
 
 **Why:** the user wants the panel understandable without outside docs; operators should not have to guess what a field does.
 **How to apply:** any new or changed input ships with its help text (en + az i18n, same as all UI text, see [[novusgate-rebuild-roadmap]]); reviews should flag an input without one.
+
+User requirement (2026-12-23): every section (page) and every tab also gets its own "?": clicked, it explains what the section is for, what it does, which rules apply and how to use it. Built as `PageHelp` with `helpPages:<key>.purpose|does|rules|how`; `web/tests/pageHelp.test.mjs` fails for a page or tab without one. Button names quoted in a help text must match the panel's own i18n text in that language.

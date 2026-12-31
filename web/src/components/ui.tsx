@@ -26,7 +26,7 @@ export const Button: React.FC<ButtonProps> = ({
   const variants = {
     primary: 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500',
     secondary:
-      'bg-gray-200 text-gray-900 hover:bg-gray-300 focus:ring-gray-500 dark:bg-gray-700 dark:text-gray-100',
+      'bg-gray-200 text-gray-900 hover:bg-gray-300 focus:ring-gray-500 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600',
     danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
     ghost:
       'text-gray-700 hover:bg-gray-100 focus:ring-gray-500 dark:text-gray-300 dark:hover:bg-gray-800',
@@ -117,9 +117,15 @@ interface BadgeProps {
   children: React.ReactNode
   variant?: 'default' | 'success' | 'warning' | 'danger' | 'info'
   size?: 'sm' | 'md'
+  className?: string // extra classes, e.g. a colour inside a hovered table row
 }
 
-export const Badge: React.FC<BadgeProps> = ({ children, variant = 'default', size = 'sm' }) => {
+export const Badge: React.FC<BadgeProps> = ({
+  children,
+  variant = 'default',
+  size = 'sm',
+  className,
+}) => {
   const variants = {
     default: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
     success: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
@@ -138,7 +144,8 @@ export const Badge: React.FC<BadgeProps> = ({ children, variant = 'default', siz
       className={clsx(
         'inline-flex items-center font-medium rounded-full',
         variants[variant],
-        sizes[size]
+        sizes[size],
+        className
       )}
     >
       {children}
@@ -229,8 +236,10 @@ export const Input: React.FC<InputProps> = ({
         )}
         {...props}
       />
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {helperText && !error && <p className="text-sm text-gray-500">{helperText}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {helperText && !error && (
+        <p className="text-sm text-gray-500 dark:text-gray-400">{helperText}</p>
+      )}
     </div>
   )
 }
@@ -286,7 +295,7 @@ export const Select: React.FC<SelectProps> = ({
           </option>
         ))}
       </select>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
     </div>
   )
 }
@@ -456,7 +465,7 @@ export function Table<T extends { id: string }>({
               key={item.id}
               onClick={() => onRowClick?.(item)}
               className={clsx(
-                onRowClick && 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700'
+                onRowClick && 'cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700'
               )}
             >
               {columns.map((column) => (
@@ -500,7 +509,7 @@ export const StatCard: React.FC<StatCardProps> = ({ title, value, icon, change, 
             <p
               className={clsx(
                 'text-sm mt-1',
-                change.type === 'increase' ? 'text-green-600' : 'text-red-600'
+                change.type === 'increase' ? 'text-green-600' : 'text-red-600 dark:text-red-400'
               )}
             >
               {change.type === 'increase' ? '↑' : '↓'} {Math.abs(change.value)}%

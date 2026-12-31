@@ -5,310 +5,325 @@
 
 - **2026-10-14 sessiyaları (P2b–P4c)** `docs/archive/active-context-2026-10-14.md` faylına köçürülüb.
 - **2026-10-14 sessiyalarının qalanı** (minor-lar, hand-off, P5, P3c, P7) `docs/archive/active-context-2026-10-14.md` faylına köçürülüb (2026-10-17).
+- **2026-10-15…2026-10-20 sessiyaları** (P8, P9a–c, P10a, Center, VLAN, marşrut, öz şəbəkələri olan rol) və həmin dövrün "Son Dəyişikliklər" sətirləri `docs/archive/active-context-2026-10-15.md` faylına köçürülüb (2026-12-22). Oradakı açıq işlər: P4 (NETMAP) dizayn seçimi istifadəçidə; real serverdə yoxlama.
 
-### 2026-10-20: öz şəbəkələri olan rol + 100+ şəbəkə
-- **Tapşırıq:** rolun istifadəçisi mövcud şəbəkələrin heç birini görməsin, yalnız özünün yaratdıqlarını görsün; yaratma limiti olsun; ən azı 100 şəbəkə mümkün olsun.
-- **Nəticə:** fcea348 (iptables rejimində hər şəbəkənin WG portu açılır — 81 tavanı götürüldü) · 78c345d (server: DB 026, `scope_mode` all/listed/own, `max_networks`, `PUT /networks/{id}/owner`) · panel: rol redaktorunda “Hansı şəbəkələr” + limit, Şəbəkələr səhifəsində “x / max” zolağı, şəbəkə səhifəsində admin üçün Sahib seçimi.
-- **Yoxlanılıb:** Go 17 paket ok, web tsc/130 test/biome/vite, test stack-də brauzer axını (rol yaradılır → istifadəçi 0 şəbəkə görür → 1 yaradır → limitdə düymə yox, API 409 → admin sahibi silir → istifadəçi görmür).
-- **Açıq:** P4 (NETMAP) istifadəçi seçimini gözləyir; provayder firewall-unda UDP aralığını genişləndirmək (məs. 51820–52819) istifadəçinin işidir.
+### 2026-12-30: əsas məqsəd — buludlardakı serverlər və Docker konteynerləri VPN-də
+- **Niyə:** istifadəçi soruşdu ki, sistemin ilk məqsədi (Hetzner və Azure serverləri bir-birini görsün, birbaşa bir Docker konteynerinə qoşulmaq olsun) qorunubmu. Laboratoriyada real WireGuard və Docker ilə yoxlama beş nöqsan göstərdi, "hamısını düzəlt" qərarı ilə hamısı bağlandı.
+- **Hovuz:** `10.0.0.0/8` buludun öz şəbəkəsini (VNet, VPC) VPN-ə yönləndirirdi, server öz bazasını itirirdi. Yeni quraşdırma `100.64.0.0/10` alır (miqrasiya 035); köhnədə admin özü dəyişir, hovuz kartı bunu izah edir.
+- **Quraşdırma skripti:** mövcud VPN konfiqini soruşmadan əvəz edirdi. İndi əvvəl serverə baxır, 40/41/42 kodu ilə dayanır; davam üçün `--replace`, `--ignore-routes`, Center-də düymə.
+- **Hub-dakı konteynerlər:** VPN qaydasının yeni tərəfi "Bu serverdəki konteynerlər" (miqrasiya 036, `source_type`/`dest_type` = `containers`), hər iki mühərrikdə.
+- **Docker tabı:** heç bir tətbiqin işlətmədiyi `docker run` sətri əvəzinə tətbiqin özünü VPN-ə qoşan fayllar (`web/src/lib/dockerConnect.ts`, `DockerConnect.tsx`).
+- **Hub restartı:** Ubuntu 24.04 sshd-ni ilk qoşulmada başladır, mühərrik SSH portunu tapmayıb bir dəfəlik dayanırdı. Port indi `ssh.socket`-dən də oxunur, başlanğıc təkrar cəhd edilir.
+- **Yol boyu düzəldilən:** əl ilə quraşdırma restartdan sonra VPN-i itirirdi (`systemctl enable --now`); iptables-də konteyner bloklaması Docker restartından sonra işləmirdi; paneldəki iptables izahı səhv idi; Center-də yapışdırılan skript işıqlı rejimdə oxunmurdu.
+- **Fərziyyələr:** Docker tabı Compose 2.17+ istəyir (tabda yazılıb); `linuxserver/wireguard` image-inin versiyası bərkidilməyib; nft-də hub konteynerləri default bağlıdır, iptables-də əvvəlki kimi açıqdır.
+- **Real serverdə ilk addımlar, yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/cloud-servers.md`.
+- **Növbəti (qərar istifadəçidə):** Center-dən bir düymə ilə qoşulma, serverlərə ad (`azure.vpn`), Ansible/Terraform/CI üçün məhdud və ləğv olunan açar.
 
+### 2026-12-30: serverin xətaları panelin dilində
+- **Kök səbəb:** server ingiliscə danışır; panel yalnız bəzi kodları tərcümə edirdi. Ümumi kodların (`bad_request`, `forbidden`, `conflict` …) arxasında onlarla fərqli cümlə var, adi cavabda gələn səbəblər (`interface_error`, `last_error`) isə heç tərcümə olunmurdu.
+- **Nəticə:** `web/src/api/serverTexts.ts` serverin cümlələrini tanıyır, mətnlər `serverTexts` və `apiErrors` namespace-lərindədir. Axtarış ardıcıllığı: cümlə → kod → serverin öz sözləri. Serverin kodları və cümlələri dəyişməyib.
+- **Qoruma:** `web/tests/serverTexts.test.mjs` Go kodunu oxuyur: mətni olmayan yeni kod və ya cümlə testi qırır. Repoda CI yoxdur, ona görə yalnız Go dəyişəndə də web testini əl ilə işlətmək lazımdır.
+- **Öz dilində qalır:** proqramların çıxışı (`wg-quick`, `iptables`, `nft`) və başqa serverlərin cavabı — tərcümə olunmuş cümlənin sonunda səbəb kimi.
+- **Yol boyu düzəldilən:** firewall qaydalarının ixracı alınmayanda heç nə görünmürdü; bildirişin son xəta tarixi brauzerin formatında idi; mətnlər menyuda olmayan "Tənzimləmələr"ə göndərirdi ("Parametrlər"dir); konfiq pəncərəsində xəta qutusu solğun idi.
+- **Yoxlanılıb:** demo paneldə 50 real API xətası az/en, giriş, formalar, sınaq düymələri, dayandırılmış control plane. **Yoxlanılmayıb:** real internet serveri; Telegram-ın `Unauthorized`-dan başqa cavabları (tanınmasa, Telegram-ın öz sözləri görünür).
 
-### 2026-10-15: P8 — yeni imkanlar
-- **İstifadəçi qərarları:**
-  - full tunnel `0.0.0.0/0` + DNS 1.1.1.1;
-  - backup yalnız manual;
-  - bildirişlər Telegram bot ilə;
-  - trafik 5 dəqiqəlik nümunə ilə, 30 gün saxlanır.
-- **Full tunnel (`c82b56b`):** egress-i açıq olan node-un config-i `AllowedIPs = 0.0.0.0/0` və `DNS = 1.1.1.1` alır (`rest.tunnelRouting`, `wireguard.GeneratePeerConfigDNS`).
-- **Trafik tarixçəsi (`1bcae2a`):**
-  - `traffic.Sampler` 5 dəqiqədən bir işləyir, köhnə nümunələr 30 gündən sonra silinir; miqrasiya 010;
-  - `GET /nodes/{id}/traffic?range=24h|7d|30d`;
-  - NodeDetail-də `TrafficHistoryCard` (recharts).
-- **Backup-lar (`846fd9d`):**
-  - `backup.Service` `pg_dump` və `/etc/wireguard`-ı `.tar.gz`-yə yığır, `/var/backups/novusgate/panel`-ə yazır;
-  - `/api/v1/backups` CRUD;
-  - Settings-də `BackupsCard`;
-  - image-ə `postgresql16-client` əlavə olundu; restore addımları `deployment.md`-dədir.
-- **Telegram bildirişləri (`8812781`, `3b64cd0`):**
-  - `notify` paketi: sender, dedupe edən növbə, `PeerWatcher`, `Fail2BanWatcher`;
-  - miqrasiya 011: token `MASTER_KEY` ilə möhürlənir və qaytarılmır;
-  - `/api/v1/notifications/{settings,test}`;
-  - firewall dəyişikliyi middleware-i və reconciler `OnExpired` hook-u;
-  - Settings-də `NotificationsCard`.
-- **Yoxlamalar:**
-  - Go `test-with-postgres.sh` → 13 paket `ok`, `go vet` OK;
-  - web: `tsc` OK, `npm test` 17/17, biome 97/31 (baseline), `vite build` OK.
-- **İcra olunmayıb:**
-  - real Telegram bot ilə göndəriş;
-  - real serverdə full tunnel ilə internet çıxışı;
-  - `pg_dump`-dan restore;
-  - brauzerdə kartların görünüşü.
-- **Fail2Ban log rotasiyası:** `fail2ban.log` konteynerə tək fayl kimi mount olunub. Bu, sonradan `copytruncate` ilə həll olundu (aşağıdakı sessiyaya baxın).
+### 2026-12-30: Grafana dashboard-unda kəsilən başlıqlar
+- **Kök səbəb:** Grafana-nın menyusu açıq olanda 1280 px ekranda səhifəyə 847 px qalır; altı qutu bir sırada idi, hərəsinə başlıq üçün 47–71 px düşürdü ("Addresses banned now" 161 px-dir).
+- **Nəticə:** qutular iki sırada (3 + 3), uzun başlıqlar qısaldılıb, zolaqlı panellər tam enlidə, etiketlərdə əvvəl server, cədvəldə uzun ad bükülür. Boş cihaz panelləri hansı açarın yandırılmalı olduğunu deyir. Sorğular və panel id-ləri dəyişməyib.
+- **Qoruma:** `web/tests/monitoring.test.mjs` hər iki dashboard-da başlığın enini hərf-hərf hesablayıb ölçülmüş yerlə tutuşdurur. Yeni panel əlavə edəndə başlıq qısa olmalıdır.
+- **İstifadəçi tərəfi:** dashboard-u yenidən idxal edin (**Import (Overwrite)**).
+- **Yoxlanılıb / məhdudiyyət:** `docs/runbooks/monitoring.md`.
 
-### 2026-10-15: Qalan işlər — Fail2Ban rotasiyası, Center, Firewall Live/History
-- **İstifadəçi qərarları:**
-  - qalan dörd işin hamısı edilir;
-  - Fail2Ban log-u üçün `copytruncate`;
-  - Center iş log-ları saxlanmır.
-- **Fail2Ban rotasiyası (`ba39d85`):** `setup-firewall.sh` `/etc/logrotate.d/fail2ban`-a marker sətri və `copytruncate` əlavə edir (təkrar işə salınanda yenidən əlavə etmir). Center uninstall bu iki sətri silir.
-- **Center ilkin yoxlaması (`72307f1`):** Install hosta toxunmazdan əvvəl OS, arxitektura, RAM, disk, portlar və systemd-ni yoxlayır, uyğun gəlməsə exit 5 ilə dayanır.
-- **Center skriptləri fayllarda (`36041ec`):** bash `NovusGate Center/scripts/*.sh`-dədir, `lib/scripts.js` `@@NAME@@` yerlərini doldurur. Çatışmayan və ya istifadə olunmayan placeholder xəta verir. Generasiya olunan skriptlər üç config üçün əvvəlki ilə bayt-bayt eynidir.
-- **Firewall Live:**
-  - `75f4d53`: ruleset `dropped_v4/v6` dinamik set-lərini doldurur;
-  - `18b6375`: snapshot yeniləndi;
-  - `ffd7188`: `GET /firewall/v2/live` — counter-lər, drop olunan mənbələr, conntrack.
-- **Firewall History (`0777603`):** miqrasiya 012 `fw_history`, tarixçə yazılışı, `Describe`/`DiffLines`, `GET /firewall/v2/history`, `POST …/history/{id}/restore` (təsdiqlə).
-- **UI (`cf31aee`):** Firewall-da "Live" və "History" tabları.
-- **Yoxlamalar:**
-  - Go: `test-with-postgres.sh` → 14 paket `ok`, `nft-versions-check.sh` → `NFT-VERSIONS-OK`;
-  - shell: `setup-firewall_test.sh` → `OK`;
-  - Center: 81/81;
-  - web: `tsc` OK, 20/20, biome 96/31, `vite build` OK.
-- **İcra olunmayıb:**
-  - real hostda dinamik set-in dolması və 5.4 kernel-də yüklənməsi; `nft -c` WSL kernel-ində yoxlanıb;
-  - real logrotate;
-  - preflight real serverdə;
-  - brauzerdə tablar.
-- **Müstəqil review (opus):** 1 Important və 5 Minor tapıldı.
-  - Düzəldildi (`ca8d628`, `a2aa734`):
-    - uğursuz install-dan sonra wg0 51820-də qalırdı və retry preflight-da dayanırdı;
-    - `install.sh`-də xam CR baytı;
-    - baseline və dəyişiklik ayrı insert-lərlə yazılırdı;
-    - history yazısında timeout yox idi;
-    - restore təsdiqi fail2ban ban-larının da silindiyini demirdi.
-  - Conffile riski `9eedb44`-də həll olundu: fail2ban öz qovluğuna yazır.
+### 2026-12-30: iki addımlı girişin birinci sorğusu audit-də
+- **Kök səbəb:** API düzgün parola kodsuz da 401 verir, audit qeydində isə yalnız status saxlanılırdı: səhv paroldan seçilmirdi.
+- **Nəticə:** `auditMiddleware` qeydə `details.code_asked: true` yazır; panel "parol düzgündür, kod istənildi" və mavi "Kod istənildi" nişanı göstərir. Qeyd silinmir: ardınca giriş yoxdursa, parolu başqası da bilə bilər. İstifadəçi süzgəcinin "?" mətni də düzəldilib (uğursuz giriş heç kimin adına düşmür).
+- **Fərziyyələr:** yeniləmədən əvvəlki qeydlərdə işarə yoxdur, onlar 180 gün "uğursuz" qalır; log-a (Loki) bu addım əvvəlki kimi yazılmır.
+- **Yoxlanılıb:** demo paneldə real giriş (səhv parol, düz parol, səhv kod, düz kod); audit səhifəsi az/en, işıqlı və qaranlıq, 1280 və 390 px. **Yoxlanılmayıb:** real internet serveri.
 
-### 2026-10-15: Fail2Ban öz log qovluğu, Network Policies, System Rules
-- **İstifadəçi qərarları:**
-  - Fail2Ban üçün öz log qovluğu (conffile riskinə görə);
-  - matris və System Rules edilir.
-- **Fail2Ban (`9eedb44`):**
-  - fail2ban `/var/log/novusgate/fail2ban.log`-a yazır (`fail2ban.d` drop-in, recidive `logpath`, öz logrotate faylı);
-  - compose qovluğu mount edir; paketin conffile-ına toxunulmur, köhnə copytruncate silinir;
-  - Center uninstall hamısını geri qaytarır.
-  - Real fail2ban ilə (ubuntu:24.04) yoxlandı: logtarget dəyişdi, `logrotate -d` təmizdir, conffile dəyişməyib.
-- **UI (`2069c84`):**
-  - VPN Rules tabında şəbəkə×şəbəkə matrisi (allow/deny/partial, klik qayda modalını açır);
-  - System Rules tabı (preview-dan, izahlarla).
-- **Yoxlamalar:** Go 14 paket `ok`, shell `OK`, Center 83/83, web 27/27, `tsc` OK, `vite build` OK, biome 94/31.
-- **İcra olunmayıb:** brauzerdə tablar; real serverdə Update ilə log köçürülməsi.
+### 2026-12-29: monitorinq, 3-cü mərhələ — log modulu (Loki)
+- **Nəticə:** `controlplane/logs` (`Queue`, slog-u köçürən `Handler`), `otlp` (`EncodeLogs`, `Signal`, `Refused`), `rest/monitoring_logs.go` (`RunLogPush`, 5 saniyədən bir), miqrasiya 034, `POST /monitoring/logs/test`; web `LogSection`, `ServiceFields` (göndərən iki modulun ortaq hissəsi), `public/grafana-novusgate-logs.json`.
+- **Nə göndərilir:** serverin öz log-u. Orada olmayan hadisələr əlavə edildi: `login`, `login failed`, `change`, `device online/offline`, `fail2ban ban`, `traffic quota`, `notification sent`. Bu sətirlər `docker logs`-da da görünür.
+- **Audit:** bütün dəyişikliklər `Server.audit`-dən keçir (panelin audit-i və log sətri); giriş haqqında handler `loginNote` ilə xəbər verir.
+- **Fərziyyələr:** növbə yaddaşdadır (4 MB, 3 gün), control plane dayananda gözləyənlər itə bilər; keçmiş sətirlər göndərilmir; sətirlərdə istifadəçi və cihaz adları, girişin və banın IP-si var; SSH və nginx log-ları daxil deyil (runbook: Grafana Alloy).
+- **Yol boyu tapılıb düzəldilən:** gRPC portu sorğudan əvvəl cavab verəndə kartda `readLoopPeekFailLocked…` yazılırdı (2-ci mərhələdən; Go-nun öz mətni, vaxtdan asılı); dashboard-da ünvan və istifadəçi zolaqları bir zolağa yığılırdı, OTLP sahələri hər sətirdə təkrar görünürdü, dar ekranda plitə başlıqları və IPv6 ünvanı kəsilirdi (indi testlə qorunur).
+- **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/monitoring.md`.
 
-### 2026-10-15: İkinci review (9eedb44, 2069c84) və düzəlişlər
-- **Review (opus):** 3 Important və 5 Minor tapıldı. Düzəldildi:
-  - **F3, istifadəçi təsdiqi ilə (`5ac6b9a`):** iptables rejimində VPN drop/reject qaydaları wg ACCEPT-lərindən sonra gəldiyi üçün heç vaxt işləməmişdi. İndi `NOVUSGATE-VPN` zəncirindədirlər, FORWARD-ın başından çağırılırlar. Paket testi ilə yoxlandı.
-  - **F2 (`5ac6b9a`):** qayda yaradılanda nft rejimində reconcile çağırılmırdı.
-  - **F1, F6, F7 (`7396ddf`):**
-    - matris backend-də hesablanır (`GET /firewall/policy-matrix`), node və custom ünvanlar həll olunur;
-    - loading zamanı rejim təxmin edilmir;
-    - klikdən yaranan qaydanın priority-si və ad uzunluğu düzəldi.
-  - **F8 və F4 (`a48b55a`):**
-    - recidive üçün `backend = auto` və log faylı əvvəlcədən yaradılır; bu olmadan fail2ban recidive ilə qalxmırdı (real 24.04-də yoxlandı);
-    - update rollback log köçürməsini geri qaytarır.
-  - Qalan: F5 — operatorun öz `logtarget`-i (`fail2ban.local`) drop-in ilə əvəz olunur, sənəddə qeyd var.
-- **Yoxlamalar:** Go 14 paket `ok`, shell `OK`, Center 84/84, web 24/24, `tsc` OK, `vite build` OK.
+### 2026-12-29: monitorinq, 2-ci mərhələ — OpenTelemetry ilə göndərmə
+- **Nəticə:** `controlplane/otlp` (`Encode`, `Endpoint`, `ParseHeaders`, `Exporter`), `rest/monitoring_push.go` (`RunMetricsPush`, dəqiqədə bir), miqrasiya 033, `POST /monitoring/otlp/test`, `MonitoringCard` iki bölmə (`MonitoringSection`). Ünvan yoxlaması webhook ilə ortaqdır (`notify.Outbound`).
+- **Yeni paket yoxdur:** OTLP protobuf əl ilə yazılıb; test baytları rəsmi `opentelemetry-proto` kitabxanasının yazdığı ilə tutuşdurur.
+- **Dashboard:** "cavab verir" sorğusu `up` və ya təzə `novusgate_build_info`-dur (göndərəndə `up` yoxdur). Server susanda qutular son məlum rəqəmi yox, "No data" göstərir (1-ci mərhələdən qalan qüsur: "Devices online" bir gün köhnə rəqəmdə qalırdı).
+- **Fərziyyələr:** interval sabitdir (1 dəqiqə); sayğaclar cumulative (Datadog üçün araya kollektor); server hostun adı ilə görünür; ilk göndərilmə başlayandan bir dəqiqə sonradır (interfeyslər qalxana qədər "sönülü" görünməsin).
+- **Yol boyu tapılıb düzəldilən:** sınağın vaxt həddi API-nin cavab həddindən (15 s) uzun idi, səbəb görünmürdü → 12 s; sınaq zamanı brauzer bağlananda xidmətin xətası kimi qalırdı; başqa master açarla möhürlənmiş başlıqlar bütün monitorinq ayarlarını 500 edirdi → `OTLPHeadersLost`; `OTEL_EXPORTER_OTLP_HEADERS` sətrində vergüllə iki başlıq bir səhv başlığa çevrilirdi; ünvan dəyişəndə kart köhnə ünvanın nəticəsini göstərirdi → `pushLog.forget`.
+- **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/monitoring.md`. **Sonrakı mərhələ (edildi):** log modulu, yuxarıda.
 
-### 2026-10-15: Center iş log-ları və P5/P6-nın yenidən analizi
-- **İstifadəçi qərarları:**
-  - Center log-ları `data/jobs`-da, maskasız və limitsiz saxlanılır;
-  - P5/P6-dan bu işlər hazırkı dizaynda edilir: ErrorBoundary, paket təmizliyi, Audit, Sessions, Network detalı, Topologiya, i18n (az/en), OpenAPI tipləri.
-- **Commit-lər:**
-  - Center iş log-ları: `ef72424`;
-  - ErrorBoundary və istifadə olunmayan 4 paketin silinməsi: `d57700e`;
-  - audit middleware və sessiyalar (backend): `5e4f5f9`; UI: `ba7bb94`;
-  - Network detalı və Topologiya: `b619180`;
-  - OpenAPI-dən generasiya olunan tiplər: `9979f60`, `ea62479`;
-  - i18n: `a685d0f` (12 namespace, səhifələri 5 paralel agent çevirdi);
-  - matris izahlarının tərcüməsi: `ad3b99d`.
-- **Yoxlamalar:**
-  - Go 14 paket `ok`;
-  - Center 88/88;
-  - web 39/39 (OpenAPI drift testi daxil), `tsc` OK, `vite build` OK, biome 74/31 (əvvəl 91);
-  - brauzer (vite preview + Playwright): login və Firewall Azərbaycanca göstərilir, dil keçidi səhifəni yeniləmədən işləyir.
-- **Qeyd:** `registerNotificationRoutes` `8812781`-dən bəri iki dəfə çağırılırdı, `5e4f5f9`-da düzəldildi.
-- **İcra olunmayıb:** brauzerdə real backend ilə bütün səhifələr; real serverdə Center log-ları.
+### 2026-12-29: monitorinq, 1-ci mərhələ — Prometheus modulu və Grafana dashboard
+- **Qərar (istifadəçi):** modul-modul. Mərhələlər: 1 Prometheus + Grafana; 2 göndərən modul (OpenTelemetry/OTLP); 3 log modulu (Loki).
+- **Nəticə:** `controlplane/metrics` (rəqəmlərin ümumi forması, sonrakı modullar da onu işlədəcək), `rest/metrics_collect.go`, `rest/monitoring_handlers.go`, miqrasiya 032, `MonitoringCard`, `web/public/grafana-novusgate.json`. Web testi dashboard-dakı hər göstəricinin Go kodunda olduğunu yoxlayır.
+- **Giriş:** `/api/v1/metrics` 8080-dən, hər VPN şəbəkəsinin hub ünvanında; nginx və firewall dəyişməyib.
+- **Fərziyyələr:** standart sönülü; cihaz adları ayrıca açarla; token hash kimi saxlanılır, bir dəfə göstərilir.
+- **Rollback-də** cədvəl boş qalır: onu silən SQL istifadəçinin deny qaydasına düşür.
+- **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/monitoring.md`.
 
-### 2026-10-15: P9a — node qrupları və panel rolları (branch `feature/p9-control`)
-- **Tapşırıq:** spec `docs/superpowers/specs/2026-10-15-p9-control-design.md` (`598e09d`), P9a mərhələsi.
-- **Commit-lər:**
-  - qruplar (013, store, nft set-ləri, iptables genişlənməsi, REST): `8d7867b`;
-  - rollar (014, roleMiddleware, `/auth/me`, `/users/{id}/role`, son admin qoruması): `1ceb721`;
-  - UI (Qruplar səhifəsi, VPN qaydasında qrup, istifadəçi rolları, rola görə düymələr): `6cfab62`.
-- **Yoxlamalar:** Go 14 paket `ok`; web 41/41 (OpenAPI drift daxil), `tsc` OK, `vite build` OK, i18nScan 0, biome 73/30 (əvvəl 75).
-- **İcra olunmayıb:** brauzerdə real backend ilə; real serverdə nft qrup set-ləri.
-- **Review (opus) və düzəlişlər:**
-  - Important: son admin yoxlaması UUID-in yazılışı ilə keçilirdi (böyük hərfli ID yeganə admini silirdi); GET-lər default olaraq viewer-ə açıq idi → `67beb5c`;
-  - UI: Nodes-da qrup sütunu/filtr, bütün dəyişdirmə düymələri rola görə, cache və modal düzəlişləri → növbəti commit;
-  - real olmayan tapıntı: ünvansız qrup üzvü (`virtual_ip NOT NULL`);
-  - təxirə salınan minor: qrup set adlarının sürüşməsi (History diff səs-küyü), session ilə checkin operator üçün admin tələb edir.
-- **Davam:** P9b.
+### 2026-12-29: WireGuard xətasında əsl səbəb
+- **Nəticə:** jurnaldan 5 yox, 10 sətir oxunur (istifadəçi qərarı) və `wireguard.cause` onlardan yalnız alınmayan əmri və xətasını saxlayır: log, panel və mesaj üçün. Şəbəkə kartında səbəbə 3 yox, 8 sətir yer var.
+- **Niyə seçmə:** təkcə 10 sətir mesajı pisləşdirirdi — addımlar 300 simvolu doldurub səbəbi kəsirdi.
+- **Yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/notifications.md`. Tam jurnal: serverdə `journalctl -u wg-quick@wgN`.
 
-### 2026-10-15: P9b — limit profilləri (sürət, bağlantı, vaxt cədvəli)
-- **Commit-lər:** nft qatı `e6c4a81`; DB/store/engine `e9ed0f3`; REST `1a9b122`; real trafik testi və burst düzəlişi `6812061`; matris `10b40e8`; UI `2c1eb43`.
-- **Ölçmə ilə tapılanlar:**
-  - nft `meta hour`-u prosesin TZ-i ilə çevirir (Bakı 08:00 → 04:00 UTC), `meta day`-i çevirmir → hər nft TZ=UTC ilə, pəncərələr Go-da UTC-yə çevrilir, DST anında reload;
-  - kernel bucket-i `rate+burst` tutur: burst=rate ilk saniyədə 2× buraxırdı (8 Mbit → 10.9) → burst `max(rate/4, 16 KiB)`.
-- **Yoxlamalar:** Go 14 paket `ok`; `nft-versions-check` (1.0.2/1.0.6/1.0.9, limit snapshot daxil) OK; `limits-functional-check.sh`: upload 7.88/8, download 3.90/4 Mbit/s, 4-cü bağlantı atılır, cədvəldən kənar bloklanır; TZ düzəlişi söndürüləndə test düşür (mutasiya); web 48/48, tsc, vite, i18nScan 0, biome 73.
-- **İcra olunmayıb:** brauzerdə real backend; real serverdə (minimum Ubuntu 22.04, kernel 5.15).
-- **Review (opus) və düzəlişlər** (`142925d`, `357a65e`):
-  - Important: reload-dan sonra bağlantı limiti ikiqat olurdu (real trafiklə təkrarlandı), qrup silmə/ad dəyişmə limitləri yenidən tətbiq etmirdi;
-  - Minor düzəldildi: gecə pəncərəsinin DST quyruğu, GRO üçün 64 KiB burst, lock altında DB sorğusuna 5 s limit, bağlamaların paralel sorğuları (row lock, testsiz), iptables rejimində node detalında qeyd, təkrarlanan React key-ləri;
-  - qalan: models.go-dakı gofmt hizalaması (yalnız boşluq).
-- **Davam:** P9c (kvota). Qeyd: nümunələr 30 gün saxlanılır, ona görə kvota sayğacı `node_quota_state`-də artımla aparılacaq.
+### 2026-12-28: xarab açar WireGuard xətasında gizlədilir
+- **Nəticə:** `wireguard.HideKeys` (`hidekeys.go`) `wg`-nin təkrarladığı açarı və tanınmayan sətri xəta yarananda gizlədir: log, panel və mesaj üçün bir yerdə. Əvvəl yalnız mesajda və yalnız 40+ simvolluq bütöv açar gizlədilirdi.
+- **Yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/notifications.md`.
 
-### 2026-10-15: P9c — trafik kvotası
-- **Commit-lər:** backend `08f8ec5` (016, quota paketi, Tracker, quota_v4, API, bildiriş); UI `a434f65`.
-- **Ruling:** spesifikasiya kvotanı nümunələrdən cəmləməyi deyir; nümunələr 30 gün saxlanılır, ay 31 gün ola bilər → sayğac `node_quota_state`-də artımla aparılır.
-- **Yoxlamalar:** Go 15 paket `ok` (quota: dövr sərhədi, Bakı gecə yarısı, sayğac sıfırlanması, 80/100%, yeni dövr, nümunəsiz rollover, sıfırlama; tracker; nft quota_v4; engine blok; REST); `nft-versions-check` OK; web 53/53, tsc, vite, i18nScan 0, biome 73.
-- **İcra olunmayıb:** real serverdə kvota (WireGuard sayğacları ilə); brauzer; Telegram-a real göndəriş.
-- **Review (opus) və düzəlişlər** (`3551916` + UI): Important: kvota artırılanda blok qalırdı; kvotasız dövrdən qalan baseline trafiki sayırdı; paralel "sıfırla" itə bilərdi; sıfırlama günü/TZ dəyişəndə sayğac silinirdi (017 `period_end`). Minor düzəldildi: iptables mətni, dövr sonunda reload, sampler xətasında rollover, throttle ≤ profil, UI validasiyası, bildiriş açarı, reset 204. Təxirə salındı (sənəddə): dövr sərhədində control-plane işləməyəndə trafikin bölünməsi, sayğac sıfırlanma heuristikası.
-- **Davam:** P10a (server idarəsi).
+### 2026-12-28: veb panel dayananda xəbər
+- **Nəticə:** yeni hadisə `web_down` (miqrasiya 031, standart açıq): control plane dəqiqədə bir dəfə `https://127.0.0.1:3007/`-ı açır (`notify.PanelAnswers`), 3 ardıcıl uğursuzluqda səbəblə mesaj, düzələndə ikinci mesaj. 200 cavabı kifayət deyil: səhifədə `id="root"` olmalıdır (portu başqa proqram tuta bilər); `index.html`-dəki nişanı web testi qoruyur.
+- **Yol boyu:** `Notifier.Repeat` (30 dəq) düzəlişdən az sonra qayıdan nasazlığı susdururdu, son mesaj "yenidən işləyir" qalırdı. `HealthWatcher.outage` (WireGuard, veb panel) hər nasazlığı bildirir, "düzəldi" isə eyni sayda uğurlu yoxlamadan sonra gedir.
+- **Fərziyyələr:** kənar siqnal kəsilmir (VPN işləyir); control plane konteyneri özü başlatmır, mesajda əmr verir.
+- **Yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/notifications.md`.
 
-### 2026-10-15: Qalan işlər, köhnə paketin review-u, brauzer testi
-- **Qalan işlər:** sabit nft set adları (018 `set_no`, `e8fb974`); operator sessiya ilə checkin; kvota dövr sərhədində trafikin zamana görə bölünməsi (`37ca06c`).
-- **Köhnə paketin review-u** (audit, sessiyalar, Center log-ları, i18n, OpenAPI tipləri): audit 429 spam + 180 gün saxlanma (`37ca06c`); Center log-ları best-effort və serverlə silinir (`a6b431b`); `strictNullChecks` açıldı, 33 null yeri düzəldildi (`b149f03`); topologiyada sürükləmə, ErrorBoundary `location.key`, audit-də konkret path, Live rəqəmləri dilə görə (`5354ed5`). Təxirə: login yazısında username, audit cursor bərabər vaxtda, Center log siyahısının sürəti, viewer öz digər sessiyalarını bitirə bilmir, modalda `role=dialog` yoxdur.
-- **Minimum host:** Ubuntu 22.04 / Debian 12 (`323c177`).
-- **Brauzer testi (real backend, izolə stack, NET_ADMIN, privileged yox):** giriş, Qruplar, Limitlər (az/en), Audit path, topologiya sürükləmə + 30 s sonra yer saxlanılır, Settings rolları, viewer rolunda gizlənən düymələr — hamısı işlədi. **Tapılan bug:** alpine image-də tzdata yox idi, UTC-dən başqa saat qurşağı 400 verirdi → `time/tzdata` (`f65bce3`). Bir dəfə gözləmə zamanı səhifə `/firewall`-a keçdi, təkrarlanmadı (stack restartı zamanı köhnə tab ehtimalı).
-### 2026-10-15: Təxirə salınmış minor-lar, web borcu, P10a (server idarəsi)
-- **Minor-lar:** login yazısında sınanan username, audit cursor `before_id`, hər rol öz sessiyalarını görür və bitirir, modalda `role=dialog` + Escape (`1b88d5d`); Center API və socket yalnız öz origin-indən, log siyahısı 760 → 8 ms (`b605a72`).
-- **Web borcu:** biome 97 → 0, TypeScript `strict` (`469569e`); modal fonunun və spinner-in class-ındakı `\` səhvi düzəldildi.
-- **P10a backend:** hostadmin allow-list komandaları (`0a03592`), `/server/*` + step-up + 019 (`8ffb988`), klient DNS (`9bf1273`), `ip -j` OpenAPI tipi (`20980e2`), step-up 400 + təxmin limiti (`02cede9`), 500-də host çıxışı gizlədildi (`d802a99`).
-- **P10a UI:** Server səhifəsi (Servislər, Şəbəkə, Kernel, Sistem), step-up pəncərəsi, sysctl geri sayım, upgrade log-u, reboot/upgrade söz təsdiqi, şəbəkədə klient DNS sahəsi (`3be393f`).
-- **Yoxlamalar:** Go 16/16 paket `ok`; web tsc strict, 64/64, vite, biome təmiz, i18nScan 0; izolə real-backend brauzer testi: 403 → parol pəncərəsi, yanlış parolda çıxış olmur, düzgün parolda təkrar, ləğvdə toast yoxdur, DNS formu.
-- **İcra olunmayıb:** host komandaları real serverdə (test konteynerində `nsenter` hosta çıxmır); brauzer testində kənar klik müdaxiləsi (`isTrusted` kliklər, başqa sessiya ehtimalı) — əvvəlki "/firewall-a keçid" də bundan idi, tətbiq kodu deyil.
-- **Review (opus) və düzəlişlər** (`1d68402` + UI): Important: ikinci sysctl dəyişikliyi rollback-i köhnə dəyərlərlə əvəz edirdi (409 `sysctl_pending`); gec confirm uğur deyirdi (409 `sysctl_not_pending`); tab dəyişəndə geri sayım itirdi (`pending_until` serverdən); apt docker restart-ı ilə kəsilə bilərdi (`systemd-run` host unit-i, `RuntimeMaxSec`); split konfiqdə DNS Ubuntu-da `resolvconf` olmadan installer-i sındırırdı. Minor: iki parol pəncərəsi, səhv body limitə sayılırdı, IPv6 DNS sızması, upgrade zamanı reboot, sysctl faylının yarımçıq yazılması. PLAUSIBLE hissə (bitmiş timer-in eyni adı bloklaması) systemd 255-də təkrarlanmadı.
-- **Lokal merge:** feature → rebuild/plans → main fast-forward (`d97b5d9`), push edilməyib.
+### 2026-12-28: WireGuard dayananda xəbər
+- **Nəticə:** yeni hadisə `wireguard_down` (miqrasiya 030, standart açıq): şəbəkənin interfeysi 2 ardıcıl yoxlamada işləmirsə, səbəblə mesaj, düzələndə ikinci mesaj. `rest.Server.Hubs` → `HealthWatcher.checkHubs`, `Notifier.Hubs`. `HealthWatcher`-də `outage` və `keepOnly`.
+- **Kənar izləmə:** heç bir şəbəkənin interfeysi işləmirsə, siqnal göndərilmir (`Notifier.vpnRuns`). Biri işləyirsə göndərilir — əks halda daimi xarab bir şəbəkə izləməni kor edərdi.
+- **Fərziyyə:** 30 saniyədə özü düzələn dayanma xəbər deyil.
+- **Yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/notifications.md`.
 
-### 2026-10-15: Center auditi və "?" kömək tələbi
-- **Center auditi** (agent + mənim yoxlamam): əsas axın düzgündür (env, compose `pid: host`, migration-lar, update geri qaytarma). Düzəldildi: Join VPN hub-da işləmir; konteyner adı yoxlanılır; uninstall P10a sysctl izlərini silir; install `curl`, Debian 12 fail2ban journal, `https` ünvan, `.env`-də `VPN_IP`; update `rsync`, degraded/web xəbərdarlığı. Center 101/101, 4 skript `bash -n` ok. Real hostda sınanmayıb.
-- **İstifadəçi tələbi:** hər input-a "?" kömək (nədir · kimə lazımdır · nə olur), az+en, panel və Center. Edildi (`ee34f57`, `ca5796c`, `d988976`): `HelpTip` komponenti, panelin hər input-u (105 açar, 9 `help*` namespace) və Center-in 15 sahəsi; `helpTips.test.mjs` köməksiz input-u build-də saxlayır. Mətnlər müstəqil yoxlamadan keçdi, 37 ifadə düzəldildi. Yoxlamanın tapdığı bug-lar: iptables rejimində `8000-9000` port aralığı tətbiq olunmurdu, ad limiti bayt sayırdı (`613bb8c`), Fail2Ban 206 "saxlandı" göstərirdi, protokol dəyişəndə port qalırdı, reinstall `.env`-i 600 deyildi, telefonda tip ekrandan çıxırdı. Bütün tip-lər əl ilə açılmayıb.
+### 2026-12-28: kənar izləmə — server tam sönəndə xəbər (7-ci addım)
+- **Yol:** panel hər dəqiqə kənar xidmətə (Healthchecks.io, Uptime Kuma "Push") siqnal göndərir, siqnal kəsiləndə xəbəri həmin xidmət göndərir. Center uyğun deyil: istifadəçinin kompüteri bağlı olanda işləmir.
+- **Nəticə:** `notify/heartbeat.go` (`Heartbeat`, `Notifier.Beat`, `RunHeartbeat`); `ChannelHeartbeat` ayrıca kanaldır, `ChannelNames`-də deyil, yəni hadisə mesajı ora getmir, amma test və status onu tanıyır; `webhook.go`-nun ünvan yoxlaması ümumiləşdi (`ValidateURL`, `outboundAddr`, `outboundClient`); miqrasiya 029; paneldə **If the server or the VPN goes down** bölməsi (öz mətnləri `<açar>_heartbeat`).
+- **Fərziyyələr:** standart olaraq bağlıdır; interval sabitdir (1 dəqiqə); siqnalı control plane göndərir, WireGuard və veb panel üçün: yuxarıdakı addımlar.
+- **Yoxlanılıb / yoxlanılmayıb, qurulma:** `docs/runbooks/notifications.md`.
 
-### 2026-10-16: Yoxlamalar, Center yeniləməsi, nftables tabları, UX planı
-- **Tam yoxlama (koda toxunmadan):** Go 16/16, web 70, Center 102; nft 1.0.2/1.0.6/1.0.9 və iperf3 limit testi; köhnə versiyadan (f82f57a) yeni koda yeniləmə testi 16/16 (14 migration, data qorunur; köhnə istifadəçilər admin olur); Ubuntu 22.04/24.04/25.10/26.04, Debian 12/13 konteynerlərində paketlər, nft qaydaları, fail2ban — hamısı PASS.
-- **README/README_AZ** hazırkı sistemə uyğunlaşdırıldı (`463d315`).
-- **nftables tabları** iptables rejimində ~7 s yüklənirdi: 409 firewall_disabled təkrar soruşulurdu; indi təkrar yoxdur və EngineOff izah verir (`d33992e`).
-- **Center:** yeniləmədə image əvvəl qurulur, sonra konteyner dəyişdirilir (`21bf230`); Center öz qovluğundan köhnədirsə səhifədə və log-da xəbərdarlıq; `.dockerignore` (data/jobs root 0700 build-i sındırırdı, servers.json image-ə düşürdü) (`c1a6989`).
-- **UX auditi:** 28 ekran görüntüsü (izolə Playwright); plan `docs/superpowers/plans/2026-10-16-panel-ux-overhaul.md` (`68a0988`). İstifadəçi "et" dedi: Mərhələ 1 dörd agentə paylandı, nəticələr yoxlanmayıb, commit yoxdur.
-- **Mərhələ 1 commit olundu** (`708b2c1`): layout (B1/B2, başlıqların sarılması, 390px-də 10 səhifədə üfüqi daşma yoxdur), istifadəçi menyusu, "Cihaz" termini, cihaz formasında şəbəkə, cihaz səhifəsində konfiq/QR/skript/bərpa, "Admin VPN", Firewall 5 tab, siyasət cədvəlində görünən səbəb, topologiya sığır (0/9 kənarda), audit cümlələri. fullweb 101/0/0, biome təmiz, yeni suppression yoxdur.
-- **Review (`708b2c1`):** Critical yox, 10 tapıntı — hamısı `7ea10ec`-də düzəldi (operator üçün sürətli əməliyyatlar gizli, Refresh matrisi də yeniləyir, siyahıda IP+etiket çipləri, "Admin VPN" axtarışı, UserMenu a11y, ikon düymələrin adı, matris xanasında qərar, legend mətni, engineMode xətanı keşdən üstün tutur, uğursuz login filtrdə heç kimin deyil). `uxReview.test.mjs` RED→GREEN 4/4, fullweb 105/0, biome təmiz, brauzerdə hər biri yoxlandı.
-- **nft segfault (real server, Ubuntu 26.04, kernel 7.0):** konteynerin Alpine nft 1.0.9-u hər çağırışda çökürdü (`list=139`), hostun nft 1.1.6-sı işləyir (`host_check=0`). Engine artıq hostun nft-sini nsenter ilə işlədir (`61d4b40`). Qeyd: əvvəlki "Ubuntu 22–26 PASS" testləri WSL kernel 6.6-da idi, host kernel-lərini əhatə etmirdi.
-- **Analiz (istifadəçi ilə razılaşdırılacaq):** konfiqurasiyanın `AllowedIPs`-i VPN qaydalarından asılıdır, ona görə icazə dəyişəndə konfiqurasiya yenidən yüklənməlidir; iptables rejimində server şəbəkələr arası trafiki default buraxır (izolyasiya yalnız klientin konfiqurasiyasındadır). Təklif: AllowedIPs = bütün VPN CIDR-ləri, icazə yalnız serverdə; iptables-də default DROP; "konfiq köhnədir" nişanı; icazələr üçün bələdçi.
-- **Tam tunel internetə çıxmırdı (hipotez, serverdə təsdiqlənməyib):** Docker 29 `ip filter FORWARD` policy DROP; wg0 (install.sh, PostUp yoxdur) üçün iptables ACCEPT yox idi. nft keçidi indi DOCKER-USER-ə `-i/-o wg+ ACCEPT` qoyur (`e4b074e`).
-- **Mərhələ 2 edildi** (istifadəçi "et"): migration 020 (`networks.tunnel_mode`, `nodes.tunnel_override`, `fw_egress` → override), API `PUT /networks/{id}/tunnel`, `PUT /nodes/{id}/tunnel`, `POST /networks` `tunnel_mode` (`18c3b8c`); panel: kartda/şəbəkə səhifəsində rejim + admin "Dəyiş" dialoqu, yaratma formasında iki kart, cihaz səhifəsində override, siyahıda badge (`c7ac08c`). iptables rejimində yalnız konfiq dəyişir, Admin VPN-də tam tunel nft tələb edir. Yoxlamalar: Go 16/16, upgrade 019→020 15/15, köhnə versiya→indi 16/16, web 108/0, brauzer (iptables stack). nft təsdiq axını brauzerdə işlədilməyib; real cihazla internet testi istifadəçidədir. Review: 5 Important + 6 Minor, hamısı yoxlanıb düzəldilib (`fa5188f`): shadow rejimi, pending zamanı yaradılan cihaz, restore tunel ayarına toxunmur, DOCKER-USER Docker körpülərini RETURN edir və iptables rejimində silinir, migration təkrar işə düşür, UI təsdiq/geri qayıtma vəziyyəti.
-- **Davam:** review tapıntıları; Mərhələ 4 (Center), Mərhələ 3 (nft açarı panelde) (şəbəkə tunel növü; tam tunel iptables-də də — tövsiyə, istifadəçi etiraz etməyib), 4, 3.
-### 2026-10-16/17: Versiya 0.7.0, Center rəngləri, tam tunelin real serverdə analizi, WireGuard hostda
-- **Versiya 0.7.0** hər yerdə (`80c60d1`): server `internal/shared/version`, web `package.json` (sidebar Vite define ilə), Center `package.json` (`/api/health`, footer). Testlər üçünü uyğun saxlayır.
-- **Center web-in rənglərində** (`e2314e1`): açıq default, tünd sistemə görə.
-- **Real server (Ubuntu 26.04, kernel 7.0, Docker 29) analizi:** tam tunel "qoşulur, internet yox". Sübutlar: `wg1` serverdə yox idi; müştəri konfiqi silinmiş köhnə wg1-ə (açar `CeWLI/...`) aid idi (audit: 14:38 DELETE, 14:48 POST); yeni şəbəkələr qalxmırdı — kernel log `apparmor="DENIED" operation="exec" profile="wg-quick" name="/bin/busybox"`: hostun `wg`/`wg-quick` AppArmor profilləri yol üzrə konteynerin binary-lərinə də yapışır.
-- **Düzəliş** (`df52217`, `6e533ad`, review düzəlişləri `1ef45db`: oneshot unit-in "active" qalması, silmə/yoxlama yarışı və kilid, handover-dən əvvəl import, backoff, Server səhifəsindən restart sonrası peer bərpası, viewer üçün səbəb gizli; `eac979d`: PostUp `awk` olmadan — hostun wg-quick profili `gawk`-ı rədd edirdi): WireGuard hostda (`nsenter`), hər şəbəkə `wg-quick@wgN` systemd unit-i; açarlar Go-da; start/yaratma/`POST /networks/{id}/restart`/hər 30 s yoxlama interfeysi qaldırır və peer-ləri DB-dən qaytarır; şəbəkə JSON-da `interface_up`/`interface_error`, panelde real status + "Yenidən qaldır"; `WG_RECONCILER` default `enforce`. Go 16/16, web 111/0. **Real hostda yoxlanmayıb** (systemd/nsenter/AppArmor) — istifadəçi Update-dən sonra yoxlayacaq.
-- **İstifadəçi addımları:** push; Center → Update; `systemctl list-units 'wg-quick@*'`, `wg show`; paneldə şəbəkə statusu; köhnə cihaz konfiqləri işləməz (şəbəkə yenidən yaradılıb) — yeni cihaz/konfiq; paylaşılmış private key-li cihazı sil.
-- **Davam:** real server nəticəsi; Mərhələ 4 (Center), Mərhələ 3 (nft açarı paneldə); "Access Server" paketi (istifadəçi portalı, 2FA, sessiya timeout, qoşulma jurnalı) — istifadəçi qərarı gözləyir.
-### 2026-10-19: VLAN tipli giriş nəzarəti — M1, M2 (plan `docs/superpowers/plans/2026-10-19-vlan-access-control.md`)
-- **İstifadəçi tələbi:** şəbəkələr VLAN kimi ayrı olsun; şəbəkə, cihaz və qrup səviyyəsində icazə; bir tərəfli və ya qarşılıqlı; bilməyən də başa düşsün.
-- **M1 (`6487890`):** hər cihaz konfiqi bütün VPN şəbəkələrini marşrutlayır (+ qaydada adı keçən kənar IP aralıqları; tam tunel `0.0.0.0/0`), qərarı yalnız hubun firewall-u verir; iptables rejimində də standart təcrid (`NOVUSGATE-VPN`: qaydalar → eyni şəbəkə RETURN → `wg+→wg+` DROP); DB 021 `nodes.config_routes`, API `config_outdated`, paneldə "konfiq köhnədir" nişanı və bildiriş.
-- **M2 (`f7b9c8d` server, `f498d6a` web):** DB 022 `firewall_rules.bidirectional`; qarşılıqlı qayda nft-də əks VPNRule, iptables-də dəyişdirilmiş cüt kimi yazılır; matrix bunu `BuildRuleset` ilə görür. Panel qayda forması 5 addımdır (Kim? → Kimə? → Nəyə? → İstiqamət → Qərar), hazır xidmətlər (Veb, SSH, RDP, SMB, Ping), altda adi dildə nəticə cümləsi, ad boş qalsa "A ⇄ B" avtomatik; ad/sıra/qeyd "Ətraflı"da. Siyahıda və şəbəkə səhifəsində → / ⇄.
-- **Yoxlamalar:** Go 16/16 ok; `TestMutualRuleInIptablesMode` iptables əks cütü söndürüləndə RED, bərpada GREEN; web tsc OK, 115 test, biome 0, vite OK, help/i18n skanı 0; test stack-də (iptables) brauzerdə qarşılıqlı RDP qaydası yaradıldı, API `bidirectional:true`, konteynerdə iptables-də hər iki istiqamət + təcrid DROP görüldü.
-- **M3 (`4646d67` server, `339b6aa` web):** `GET /firewall/access-check` — iki şəbəkə/cihaz/qrup arasında hər iki istiqamət, matrisin qiymətləndirməsi cihaz-cihaz (qrup üzvlərinə açılır); `reason_key` əlavə `mixed`, `empty`. Qrup dəsti üzv cihazın /32-sini "tam" sayır (əvvəl "qismən" deyirdi). Paneldə Firewall → Şəbəkələr arası: "Kim kimi görür?" kartı (iki seçici, bir cümləlik cavab, hər istiqamət + səbəb + qaydalar, "Bu cüt üçün qayda yaz"). Brauzerdə 5 ssenari yoxlandı.
-- **M4 (`028bdb4` server, `d306466` web):** `POST /nodes/{id}/rotate-key` — yeni açar cütü; əvvəl köhnə peer silinir (alınmasa heç nə dəyişmir), konfiq "köhnədir" olur. Cihaz səhifəsində "Yeni açar" (təsdiq dialoqu ilə); Admin VPN cihaz siyahısında izah: quraşdırıcının `admin-vpn.conf`-u yalnız wg0-u görür, bütün şəbəkələr üçün özünə Admin VPN-də cihaz yarat. **Qərar:** quraşdırıcının admin peer-i DB-yə idxal olunmadı və `install.sh` dəyişmədi — o peer `wg0.conf`-un `[Peer]` bölməsindədir, avtomatik fayl redaktəsi real serverdə admin girişini kəsə bilər; quraşdırmada yalnız wg0 olduğu üçün onun `AllowedIPs`-i onsuz da "bütün şəbəkələr"dir.
-- **İcra olunmayıb:** nft rejimində real host yoxlaması; real serverdə M1 təcridi; test stack-də peer əməliyyatları (nsenter yoxdur — unit testlə örtülüb).
-- **Müstəqil review (M1–M4) və düzəlişlər:** iptables rejimində şəbəkə/cihaz dəyişikliyindən sonra `NOVUSGATE-VPN` yenidən qurulmurdu (yeni şəbəkənin cihazları bir-birini görmürdü; silinmiş cihazın ACCEPT-i ünvanı alan yeni cihaza qalırdı) → `reconcileFirewall` iptables-də də zənciri qurur, qurulma mutex ilə seriyalaşır; kənar IP aralığı bütün cihazlara verilirdi → yalnız qaydanın digər tərəfinə; custom `0.0.0.0/0` rədd; köhnə `syncPeerAllowedIPs` silindi (`wg set` ilə silinmiş peer-i geri yarada bilirdi, M1-dən sonra faydasız idi; ip_forward saxlanıldı); rotate-key: öz cihazı 409, yeni peer alınmasa 500, cihaz üzrə kilid; Admin VPN izahı qaydaları da deyir. Təxirə salınan minor-lar cavabda.
-- **Davam:** real serverdə yoxlama.
+### 2026-12-28: bildirişlər — email, webhook və serverin özü (6-cı addım)
+- **Qərar (istifadəçi):** paneldə (Center-də yox), email və webhook ilə. Yalnız NovusGate qurulan serverləri əhatə edir.
+- **Nəticə:** `notify/` — `Notifier.Channels` (telegram, email, webhook; eyni anda, biri digərini saxlamır), `Deliver` nəticə qaytarır, `Status`, `SendTest`; `email.go` (standart kitabxana, yeni paket yoxdur), `webhook.go`, `dial.go` (ünvan yoxlaması qoşulma anında), `health.go` (`HealthWatcher`); `hostadmin/health.go` (`Disks`, `PendingUpdates`); miqrasiya 028; `GET /notifications/status`, `POST /notifications/test` kanal ilə; panel kartı yenidən yazılıb (üç açılan kanal, iki hadisə qrupu, hədlər).
+- **`enabled` adı dəyişməyib:** Telegram kanalının açarıdır (API uyğunluğu).
+- **Fərziyyələr:** yeni server hadisələri standart olaraq açıqdır (kvota hadisəsi kimi), Telegram açıq olan serverlərdə yeniləmədən sonra mesajlar başlayır; hədlər 85/90/90; yeniləmələr 48 saatdan sonra; vəziyyət yaddaşdadır, restartda bir təkrar mümkündür.
+- **Yol boyu:** yalnız sirr dəyişəndə serverin cavabı eyni qalır və react-query formanı sıfırlamır (parol sahədə qalırdı, test düyməsi bağlı idi) — brauzerdə tapıldı, `onSuccess` ilə düzəldilib.
+- **Yoxlanılıb / yoxlanılmayıb, stend:** `docs/runbooks/notifications.md`.
+- **Bağlandı (2026-12-28):** server tam sönəndə xəbər — kənar izləmə (yuxarıda).
 
-### 2026-10-19: Server tərəfli marşrut — konfiq bir dəfə (P1)
-- **İstifadəçi tələbi:** istifadəçi tərəfində konfiq heç vaxt dəyişməsin, hər şeyi server idarə etsin. Hesabat: hovuz (P1), domen endpoint (P2), DNS hubda (P3), NETMAP (P4); split/tam tunel və açar dəyişikliyi qaçılmaz olaraq konfiq tələb edir. İstifadəçi "et" dedi; tövsiyələr qəbul olundu (hovuz 10.0.0.0/8, dəyişdirilə bilən).
-- **P1:** DB 023 `vpn_settings.pool`; konfiq `AllowedIPs` = hovuz (+ hovuzdan kənar şəbəkələr, kənar aralıqlar); `POST /networks` CIDR boşdursa növbəti /24, hovuzdan kənar 400; `GET/PUT /settings/vpn`; panel: şəbəkə formasında CIDR avtomatik, Settings → "VPN ünvan hovuzu"; Center `install.sh` admin konfiqi hovuzu marşrutlayır.
-- **Yoxlamalar:** Go 16/16, web 118, Center 111, brauzerdə şəbəkə avtomatik 10.10.0.0/24 aldı, konfiq `AllowedIPs = 10.0.0.0/8`.
-- **P2:** DB 024 `vpn_settings.endpoint_host`; konfiq `Endpoint` = domen:port (4 konfiq yeri bir köməkçidə: `nodeEndpoint`); "konfiq köhnədir" endpoint-i də izləyir (`config_routes` = `AllowedIPs @ Endpoint`); install.sh HEAD artıq qeyd yazmır; Settings → "Server ünvanı (domen)". Center quraşdırma formasına domen sahəsi əlavə olunmayıb (admin konfiqi IP ilə qalır).
-- **P1/P2 review düzəlişləri:** endpoint hovuzun içindədirsə konfiq şəbəkələri adla yazır (əks halda tunel qalxmırdı), PUT bunu rədd edir; iptables-də hovuza gedən qaydasız trafik DROP (hubun 10.x LAN/VPC-si açıq qalırdı); yanlış IP (999.1.1.1) domen kimi keçmir; Center: server IP 10.x-dirsə admin konfiqi yalnız admin alt şəbəkəsini marşrutlayır. Təxirə salınan minor-lar: full tunel cihazları yenilənmədən sonra bir dəfə yalançı "köhnədir" göstərir; 192.168/16 hovuzu ev LAN-ları ilə toqquşa bilər; birgə PUT atomik deyil; 023 rollback-i 024-dən əvvəl edilməməlidir.
-- **P3 (2026-10-20, istifadəçi "davam"):** `dnsfwd` paketi (`4e4e7be`) + qoşulma: konfiq DNS = hub ünvanı, hub şəbəkənin DNS serverlərinə ötürür; DNS serverlərini dəyişmək konfiqi dəyişmir; firewall-da wg-dən 53 açıq. Test stack-də real: ünvan `lo`-ya əlavə olunandan sonra dinləyici özü qalxdı, `nslookup example.com 10.20.0.1` cavab verdi, nft sintaksisi `nft -c` ilə OK.
-- **P3 review düzəlişləri:** hub ünvanı DNS serveri kimi qadağan + siyahıdan atılır (döngü agent tərəfindən təkrarlanmışdı: 1 sorğu → minlərlə goroutine); dinləyici yalnız öz şəbəkəsinə cavab verir, firewall şəbəkə başına yalnız öz hub ünvanına (A şəbəkəsi B-nin DNS-ini işlədə bilmirdi təcridi pozmadan); TCP limit 64, Accept xətasında dayanmır; SERVFAIL; son işləyən server əvvəl; `SyncDNS` mutex. Real: öz şəbəkəsi UDP/TCP cavab aldı, başqa şəbəkə timeout, iptables `NOVUSGATE-DNS` düzgün. Təxirə salınan minor-lar: yenilənmədən sonra hamı bir dəfə "köhnədir" görür (format dəyişdi); dinləyici qalxana qədər konfiq birbaşa DNS-ə keçə bilər; split tunel + `client_dns` olan şəbəkədə bütün DNS indi hubdan keçir (hub/tunel düşəndə ad həlli də düşür).
-- **Web boşluqları (2026-10-20):** API xəta kodları paneldə az/en (`apiErrors` namespace, `setErrorTranslator`); "konfiq köhnədir" və DNS sahəsi mətnləri yeniləndi; şəbəkə səhifəsində "Hub üzərindən DNS" vəziyyəti (`dns_served`/`dns_error`).
-- **Center domen sahəsi:** quraşdırmada `vpnDomain` → admin konfiqi və `WG_SERVER_ENDPOINT` domeni işlədir (test 112/112; forma vizual yoxlanmayıb — qoşulmuş server tələb edir).
-- **README/README_AZ/USER_GUIDE(_AZ):** standart təcrid, istiqamət, 5 addımlı forma, "Kim kimi görür?", hovuz, avtomatik CIDR, hubda DNS, server domeni, "Yeni açar", "konfiq bir dəfə" bölməsi; köhnə "qayda AllowedIPs-i dəyişir" iddiası düzəldildi.
-- **Şəbəkə səhifəsi (2026-10-20):** KPI sırası (onlayn/cəmi, trafik ↓↑, tam tunel, qaydalar, diqqət: köhnə konfiq / 7 günə bitən / bitmiş) + 5 tab: Xülasə (hub, DNS, ən çox trafik), Cihazlar (status, son görülmə, trafik, tunel, qruplar, limitlər), Giriş və qaydalar (digər şəbəkələrlə matris + bir ucu burada olan bütün qaydalar: şəbəkə/cihaz/qrup/hər kəs), Qruplar və limitlər, Topologiya. Yalnız mövcud API-lər.
-- **Fərdi rollar (R1+R2, istifadəçi "icra et"):** DB 025 (`c578623`), server yoxlaması `routeSections` + `customAllows` (`653fbad`), panel: Settings → Rollar (bölmə × Gizli/Baxa bilər/Dəyişə bilər, şablonlar, şəbəkə seçimi), İstifadəçilər siyahısında fərdi rol seçimi, menyu `navVisible`, səhifələr `useAllowed(section)`, konfiq yükləmə ayrıca `configs` icazəsi. Fərdi rol operatordan çox ala bilməz; şəbəkə ilə məhdud rol yalnız networks/devices/configs. Brauzerdə: rol yaradıldı, istifadəçiyə verildi, istifadəçi yalnız Ofis-i gördü, başqa şəbəkə və qaydalar 403.
-- **Davam:** P4 (NETMAP) — dizayn sualı istifadəçidə; real serverdə yoxlama; son commitlər üçün müstəqil review.
+### 2026-12-28: təhlükəsizlik icmalı səhifəsi (5-ci addım) və nftables keçidində təkrar
+- **Əvvəlcə (istifadəçinin sırası):** `firewall-engine` marşrutu rədd edilən yeni girişi təkrarlamır (`loginAgain`, hər iki marşrut üçün bir funksiya).
+- **Fərziyyə:** icmal Center-dədir (paneldə yox) — düzəldən düymələrin demək olar hamısı oradadır.
+- **Nəticə:** yeni `scripts/security-check.sh` (yalnız oxuyur, `[FACTS]`), `lib/security.js` (`parseFacts`, `assess`, `securityOf`, `CHANGED_BY`), `POST /api/servers/:id/security-check` (SSE, üç yoxlama bir girişlə), `security` siyahıda və statusda; `server.js` `readSshAccess` ssh-access marşrutundan ayrıldı; `public/index.html` — yan paneldə **Security overview**, bütün serverlərin səhifəsi, serverin səhifəsində "Security" sətri.
+- **Yol boyu:** (1) iptables mühərriki IPv6 INPUT-u süzmür — açıq IPv6 ünvanı olan server açıqdır; icmal göstərir, mühərrik dəyişdirilməyib. (2) apt siyahı faylının vaxtı `apt update` vaxtı deyil → `lists/partial`. (3) serverin gecikən status cavabı açılmış başqa səhifənin üstünə yazılırdı → `refreshStatus` yoxlayır (köhnə yarış, serverlər arasında da vardı).
+- **Yoxlanılıb / yoxlanılmayıb:** `docs/runbooks/security-overview.md`.
+- **Açıq:** server siyahısı (`renderServerList`) server adını və ünvanını HTML kimi yazır (əvvəldən; adı istifadəçi özü verir) — düzəldilməyib; iptables rejimində IPv6; Center-də yeniləmə/yenidən başlatma düyməsi yoxdur (terminal əmri göstərilir).
+- **Sonrakı addım (edildi, 2026-12-28):** server bildirişləri.
+
+### 2026-12-24: SSH giriş idarəsi Center-də (4-cü addım)
+- **Qərar (istifadəçi):** Center-də (paneldə yox): Center SSH girişini özü sınaya bilir, alınmasa dəyişiklik geri qayıdır.
+- **Nəticə:** yeni `NovusGate Center/scripts/ssh-access.sh` (`check` / `add-key` / `remove-key` / `password-off` / `confirm` / `undo` / `password-on`; yoxlama `[KEY]` sətirləri + `[STATE] password=… kbd=… pubkey=… root=… ports=… managed=… pending=…` ilə bitir); `lib/sshaccess.js` (`parseReport`, `publicKey`, `keyFingerprint`, `newKeyPair`, `generateCenterKey`, `requestProblem`); `lib/ssh.js` `loginMethods` ("none" sorğusu); `lib/run.js` `streamCommand`; `server.js` — `POST /api/servers/:id/ssh-access` (SSE), `sshAccess` siyahıda və statusda; `public/index.html` — "🔐 SSH access" sətri və pəncərəsi (hər sətirdə və sahədə "?", pəncərənin öz "?"-i), tarixçədə dəyişikliyin adı.
+- **Axın (parolu bağlama):** yalnız Center açarla girirsə → serverdə taymer (5 dəq) → `sshd_config.d/00-novusgate.conf` → `sshd -t` + qüvvədə olan dəyər → reload → Center **yeni** açar girişi → kənardan "none" sorğusu (`password` təklif olunmamalıdır) → `confirm`. Hər uğursuzluqda köhnə ayar qayıdır.
+- **Yol boyu tapılan (ölçü ilə):** (1) ssh2 1.17.0 ed25519 generatoru ~430-dan birində oxunmayan açar verir (3000-dən 7) → `newKeyPair` yoxlayıb təkrar yaradır; eyni səbəbdən mövcud `test/sshd.js` `newHostKey` də nadir hallarda testi yıxırdı — eyni funksiyaya bağlandı. (2) reload-dan dərhal sonra sshd qoşulmanı bir an rədd edir → skript dinləyənə qədər gözləyir. (3) siyasətlə rədd edilən (`AllowUsers`) hər qoşulma fail2ban-da sayılır — 3 təkrar Center-i ban etdirdi → rədd edilən giriş təkrarlanmır, rəddən sonra əlavə qoşulma yoxdur (5 → 1). (4) reload başqasının oxunmamış dəyişikliyini də qüvvəyə mindirir və geri qaytarma onu düzəltmir → "son oxumadan sonra dəyişən fayl" yoxlaması. (5) systemd 249-da `--timestamp=unix` yoxdur → `TZ=UTC` + `date -d`. (6) g+w ev qovluğu açarı rədd etdirmir (yalnız o+w) → xəbərdarlıq daraldıldı. (7) təsdiq gözləyən dəyişiklik zamanı ikinci `password-off` "artıq bağlıdır" deyirdi → əvvəlcə taymer yoxlanılır.
+- **Ölçülən faktlar və stend:** `docs/runbooks/ssh-access.md` — real systemd + real OpenSSH konteynerləri (Debian 12, Ubuntu 22.04, 24.04), fail2ban 0.11.2 və 1.0.2.
+- **Yoxlanılıb:** Center 323/323 (60 yeni: 33 skript, 25 kitabxana və marşrut, 2 ümumi skript testi); 29 qəsdən pozma — hər biri ən azı bir testi yıxır; skript birbaşa serverdə 15 ssenari (taymer, üstələyən sətir, bulud faylı, sudo istifadəçisi, son açar, pozuq konfiqurasiya, CRLF, oxunmamış dəyişiklik); Center ilə tam yol üç sistemdə + uğursuzluq halları (rədd edilən açar, `Match Address`, siyasətlə rədd); brauzerdə real Center + real sshd (sətir, pəncərə, "?", bütün əməliyyatlar, adında HTML olan açar, tarixçə, 390 px, kilid).
+- **Yoxlanılmayıb:** real server/VM; RHEL ailəsi; `AuthorizedKeysCommand`/LDAP; taymerin real 5 dəqiqəsi; Ubuntu 24.04-ün yalnız soketlə oyanan standart halı. Go və web testləri yenidən işlədilməyib (həmin qovluqlarda dəyişiklik yoxdur).
+- **Fərziyyələr:** saxlanılmış parol seyfdə qalır (işlədilmir); `KbdInteractiveAuthentication`, port, `PermitRootLogin`, `AllowUsers` dəyişdirilmir; açarlar yalnız Center-in girdiyi hesab üçün idarə olunur; Uninstall SSH ayarlarına toxunmur.
+- **Bağlandı (2026-12-28):** `firewall-engine` marşrutu da rədd edilən yeni girişi təkrarlamır — hər iki marşrut `server.js` `loginAgain` işlədir.
+- **Açıq:** Center-də saxlanılmış parolu silmək düyməsi yoxdur.
+- **Sonrakı addım:** təhlükəsizlik icmalı səhifəsi və server bildirişləri.
+
+### 2026-12-24: host quraşdırması — avtomatik yeniləmə, vaxt, Docker log limiti (3-cü addım)
+- **Qərar (istifadəçi):** yeni quraşdırmada quraşdırıcı qurur; mövcud serverlərə Center-də **Server setup** düyməsi ilə (aşkarla → qur → təsdiqlə).
+- **Nəticə:** yeni `NovusGate Center/scripts/host-setup.sh` (funksiyalar: 3 komponent, hər biri vəziyyət → qurma → serverdən təsdiq; sonda `[STATE] updates=… time=… docker-logs=…`) + `host-setup-run.sh` (`check` / `apply <siyahı>`); `lib/hostsetup.js` (`parseState`, `componentsProblem`); `server.js` — `POST /api/servers/:id/host-setup` (SSE), `hostSetup` siyahıda və statusda, təmiz quraşdırma skripti fayl kimi yükləyir və nəticəni yadda saxlayır; `install.sh` — yüklənmiş skripti `umask 077`-dən əvvəl çağırır (uğursuzluq quraşdırmanı dayandırmır, `trap EXIT` faylı silir); səhifə — Resources-da **🧩 Server setup** sətri, pəncərə (3 işarə qutusu + vəziyyət nişanı + hər birinə və pəncərəyə "?"), tarixçə; `uninstall.sh` — nəyin qaldığını deyir.
+- **Yol boyu tapılan:** funksiyaları `install.sh`-ın içinə yerləşdirəndə skript 36 KB oldu və ssh2 serveri tək `exec` əmrini rədd etdi ("Unable to exec") → skript ayrıca fayl kimi yüklənir, `install.sh` 16 KB-dır; "tək əmrlə gedən hər skript < 32 KiB" testi əlavə olundu.
+- **Ölçülən faktlar (real alətlərlə):** `docs/runbooks/host-setup.md` — paket `20auto-upgrades`-i özü yaradır; sonra oxunan apt faylı üstündür; Docker log ayarı yalnız restartla yüklənir və köhnə konteynerlər köhnə ayarı saxlayır; flag + fayl ziddiyyəti Docker-i qaldırmır; limit 86 MB → 29 MB.
+- **Yoxlanılıb:** Center 263/263 (44 yeni); 11 qəsdən pozma hər biri tutulur; real apt — Debian 12, Ubuntu 22.04, 24.04; real Docker 29.10.2 (iç-içə daemon, real compose) — 11 ssenari (A, C, D, E1–E3, F, H, I, N, L); brauzerdə real Center + saxta SSH (sətir, pəncərə, "?", uğursuzluq və təkrar, tarixçə, 390 px, kilid).
+- **Yoxlanılmayıb:** real server/VM — real systemd taymerləri, `timedatectl set-ntp`, timesyncd sinxronu, real `systemctl restart docker` (WireGuard/firewall/Postgres ilə), real NovusGate compose faylı ilə yenidən yaratma, LXC/OpenVZ; Center → Install axını real serverdə. Go və web testləri yenidən işlədilməyib (həmin qovluqlarda dəyişiklik yoxdur).
+- **Fərziyyələr:** limit `10m × 3`; avtomatik reboot açılmır; `live-restore` əlavə edilmir; Uninstall üç ayara toxunmur; Update/Reinstall host quraşdırmasını işlətmir.
+- **Açıq (stenddən qalan):** `nghs-dind` adlı dayandırılmış sınaq konteyneri və `docker:dind` image-i silinməyib (silmə əmrini təhlükəsizlik yoxlaması rədd etdi) — istifadəçi: `docker rm -v nghs-dind && docker rmi docker:dind`.
+- **Sonrakı addım:** SSH giriş idarəsi — edildi (yuxarıdakı bölmə).
+
+### 2026-12-23: nftables standartdır, Center-də keçid düyməsi (2-ci addım)
+- **Qərar (istifadəçi):** mövcud serverlər Center-dəki düymə ilə, yoxlamalardan sonra keçir; yeni quraşdırmalar birbaşa nft.
+- **Nəticə:** yeni `NovusGate Center/scripts/firewall-engine.sh` (`check` / `switch` / `confirm`; geri qaytarma skripti + systemd taymeri; keçiddən sonra serverdən yoxlama); `server.js` — `POST /api/servers/:id/firewall-engine` (SSE; təsdiq yalnız **yeni SSH girişi** ilə), status cavabında `firewallEngine`; səhifə — Resources-də "Firewall engine" sətri + "?" + pəncərə (Check only / Switch to nftables, canlı log); `install.sh` — `.env`-də `FIREWALL_ENGINE=nft`, təhvil gözlənilir, alınmasa iptables-ə qaytarılır.
+- **Stenddə tapılan iki real xəta (düzəldildi):** (1) `firewall/cutover.go` — `iptables 1.8.9` olmayan zəncir üçün "is incompatible" yazır, təhvil `DOCKER-USER` olmayan hostda dayanırdı; (2) `setup-firewall.sh` / `uninstall.sh` — `banaction` dəyişəndən sonra adi `reload` fail2ban jail-ini **hərəkətsiz** qoyurdu (ban etmirdi); indi jail-lər yenidən başladılır, `f2b.Check` `no_action` problemini göstərir. Öz skriptimdə də bir yarış tapıldı: taymer keçidin özü bitməmiş işə düşə bilirdi — indi ilk taymer keçid müddəti + 300 s-dir, keçiddən sonra 300 s-ə yenidən qurulur; geri qaytarma skripti iki dəfə işləsə ikincisi heç nə etmir.
+- **Yoxlanılıb:** Go 19 paket ok; f2b real fail2ban-a qarşı 6 test; Center 219/219 (22 skript testi əvəzləyici alətlərlə — hər uğursuzluq yolu iptables-ə qayıdır; 7 marşrut testi ssh2 serverinə qarşı, SFTP daxil); web 170/171; `setup-firewall_test.sh` OK (köhnə reload ilə 4 FAIL). **Stend (real nft 1.0.6 / iptables 1.8.9 / fail2ban 1.0.2 / control plane; systemd və docker əvəzləyici):** check OK; switch → `handed over to nftables (11 rules removed)`, kənardan 22 açıq, 5555/8080/3007 bağlı; təsdiqsiz → 45 s sonra özü iptables-ə qayıtdı (14 qayda, DROP, fail2ban `iptables-multiport`); switch + confirm → 60 s sonra hələ nft; nft rejimində `sshd` və `recidive` banı probun 22-ni real bağladı. Center səhifəsi brauzerdə saxta API ilə: sətir, "?", Check, təsdiqlənməyən və təsdiqlənən keçid, nft-dən sonra düymənin itməsi.
+- **Yoxlanılmayıb:** real server/VM (real Docker daemon və zəncirləri, WireGuard, systemd taymeri, reboot, iki SSH portu, Ubuntu 22.04/24.04); real quraşdırma axını (Center → Install) nft ilə; nft → iptables əl ilə geri keçid real serverdə.
+- **Sonrakı addım:** quraşdırma komponentləri (avtomatik təhlükəsizlik yeniləmələri, vaxt sinxronu, Docker log limiti).
+
+### 2026-12-23: dockgate ilə müqayisə və fail2ban bloku (1-ci addım)
+- **Analiz:** dockgate (github.com/Ali7Zeynalli/dockgate, commit ec70f8f) oxundu; NovusGate-də 10 boşluq tapıldı. İstifadəçinin təsdiqlədiyi sıra: **fail2ban (bu blok) → nft standart → quraşdırma komponentləri (avto yeniləmə, vaxt sinxronu, Docker log limiti) → SSH girişinin idarəsi → təhlükəsizlik icmalı və server bildirişləri**. Gətirilməyənlər: honeypot, Docker port izolyasiyası, UFW, cron, skriptlər, Swarm.
+- **Kök səbəb:** panel fail2ban ayarlarını `fail2ban-client set` ilə yalnız işləyən jail-də dəyişirdi (reload/reboot itirirdi); `recidive` söndürülmüşdü; ağ siyahı yalnız localhost idi; qorumanın işlədiyi yoxlanılmırdı; Center səhv SSH parolunu 10 saniyədən bir təkrarlayıb öz IP-sini banlatdırırdı.
+- **Nəticə:** yeni paket `internal/controlplane/f2b` (ayar modeli, yoxlama, fayl render/parse, sınaq+reload+geri qaytarma, canlı dəyərlərin oxunması, standartlar, problem yoxlaması) + `f2b/f2btest` saxta host; `api/rest/fail2ban_settings.go` (qalıcı `PUT jail/settings` və `PUT whitelist`, yeni `GET checks`, `StartFail2ban`, `banRefused`, jail adı yoxlaması); panel — Parametrlər tabı (ilk ban, cəhd, pəncərə, artan ban, ən uzun ban, canlı cümlə), «Təkrar hücum edənlər» kartı, İcmalda «Qoruma yoxlaması»; Center — `ssh_auth_failed` və yenilənmənin dayandırılması; `install.sh` sonda SSH jail-ini yoxlayır; `uninstall.sh`/`update.sh` ayar faylını log-dan əvvəl silir.
+- **Real fail2ban 1.0.2 ilə ölçülənlər (konteyner):** reload banları saxlayır; `-t` səhv dəyəri (`bantime = banana`) xəbərdarlıqla keçirir, olmayan log faylını isə rədd edir; artan ban 5 → 10 → 20 saniyə; 3 sshd ban-ından sonra `recidive` bütün portlarda (0:65535) ban edir; əl ilə unban tarixçəni silir.
+- **Yoxlanılıb:** Go 19 paket ok (Postgres ilə); f2b paketi real fail2ban-a qarşı 5 inteqrasiya testi (standartlar, ayar + banların qalması, rədd edilmiş faylın geri qaytarılması, başqa fayl/səhv port problemləri, recidive); web 171 test (170 keçdi, 1 köhnə skip), tsc/biome/vite; Center 186/186. Mutasiya: 4 server mutasiyasının hər biri test düşürür. **E2E (real panel + real API + real fail2ban):** başlanğıcda standartlar yazıldı; paneldən 4 / 15m / 2h saxlandı → fail2ban-da 4 / 900 / 7200; `banana`, `5`, ən uzun < ilk ban rədd edildi və server dəyişmədi; recidive söndürüldü/yandırıldı; ağ siyahıya 203.0.113.7 əlavə olundu; 10.99.0.2 və 127.0.0.1 ban-ı rədd edildi, 198.51.100.77 real iptables qaydası ilə ban edildi; serverdə qəsdən yaradılan 4 problem kartda en+az göründü; fail2ban tam dayandırılıb başladıldıqdan sonra ayarlar, ağ siyahı və ban yerində qaldı. Uninstall sırası real fail2ban-da: köhnə sıra ilə fail2ban başlamır, yenisi ilə işləyir.
+- **Yoxlanılmayıb:** real serverdə (nsenter ilə imtiyazlı konteynerdən) — stenddə nsenter keçid skripti idi; nft rejimi (stend iptables rejimində idi); Ubuntu 24.04-ün `backend = systemd` standartı ilə sshd jail-i (stend Debian 12 + auth.log); real quraşdırma/yeniləmə axını (Center → Install/Update).
+
+### 2026-12-23: Center-ə giriş (master parolla)
+- **Qərar (istifadəçi):** giriş mövcud master parolladır, ayrıca istifadəçi adı/parol yoxdur.
+- **Kök səbəb:** kilid Center-ə aid idi, brauzerə yox — biri açandan sonra porta çatan istənilən brauzer və ya proqram onu idarə edirdi (əvvəlki iki hesabatda "master parol giriş deyil" kimi açıq qalmışdı).
+- **Nəticə:** yeni `lib/session.js` (yaddaşda sessiyalar, token-in SHA-256-sı; `ngc_session_<port>` cookie-si `HttpOnly` + `SameSite=Strict`); `server.js` — `stateFor(req)`: sessiyasız brauzer üçün açıq Center də `locked`; `setup`/`unlock` sessiya verir, `lock`/avtomatik kilid/yenidən başlama hamısını bitirir, parol dəyişmə digərlərini; terminal `start-session` sessiya tələb edir; fəaliyyət bildirişi yalnız daxil olmuş brauzerdən sayılır. Səhifənin məntiqi dəyişmədi (hal brauzerə görə gəlir), yalnız mətnlər.
+- **Yoxlanılıb:** Center testləri node:22-də 184/184 (5 yeni; real Center + iki brauzer + terminal Socket.IO polling ilə). Mutasiya: sessiya yoxlaması, kiliddə sessiyaların silinməsi, parol dəyişmədə çıxarma, terminal yoxlaması — hər biri söndürüləndə test düşür. Brauzerdə iki ayrı kontekst: A daxil olub — cookie `HttpOnly`/`Strict`/sessiya, `document.cookie` boş; B eyni anda kilid formasını görür, `/api/servers` 423; səhv parol rədd, düzgün parolla daxil olur; B Lock basanda A 52 ms-də formaya düşür, hər ikisinin cookie-si silinir; A yenidən daxil olanda B bağlı qalır.
+- **Yoxlanılmayıb:** Center-i real başqa kompüterdən açmaq (port lokal olduğu üçün); brauzeri bağlayıb-açanda sessiyanın bitməsi (brauzerin "sessiyanı bərpa et" ayarı cookie-ni saxlaya bilər).
+- **Açıq:** ikinci faktor yoxdur; cookie `Secure` deyil (http://localhost); kilidli Center-də `reset` parolsuzdur.
+
+### 2026-12-23: Center avtomatik kilidlənir
+- **Nəticə:** yeni `lib/autolock.js` (server tərəfində, hər 5 saniyədə yoxlama; standart 15 dəq, `settings.autoLockMinutes` 0–1440, 0 = heç vaxt); `server.js` — `lockCenter` (açar + terminal soketləri), `POST /api/vault/activity`, `POST /api/vault/autolock`, `/api/vault` cavabında `autoLockMinutes`/`locksIn`/`lockedBy`; `lib/jobs.js` `anyRunning`; `lib/store.js` `settings`/`setSettings`; səhifə — aşağıda **Auto-lock** (seçim pəncərəsi + "?"), 20 saniyəlik fəaliyyət bildirişi, kilid ekranında "Locked after N without activity".
+- **Yol boyu tapılan:** əl ilə **Lock** başqa tabdakı açıq terminalı (root shell) bağlamırdı — indi hər kilid bütün terminal soketlərini ayırır. `scroll` fəaliyyət siyahısından çıxarıldı (sürüşdürülmüş panelin yenilənməsi onu özü yaradır; `wheel` ilə əvəz olundu).
+- **Yoxlanılıb:** Center testləri node:22-də 179/179 (9 yeni: saxta saatla gözləmə, iş zamanı təxir, taymer, ayar, real Center üzərində API). Real gözləmə ilə (1 dəqiqə ayarı): səhifəsiz — 62 saniyədə kilidləndi, `/api/servers` 423; brauzerdə panel açıq, toxunulmadan — 70 saniyədə pəncərə özü çıxdı ("Locked after 1 min without activity."); 5 saniyədən bir siçan hərəkəti ilə 85 saniyə açıq qaldı, hərəkət dayanandan 92 saniyə sonra kilidləndi; terminala yazı vaxtı yeniləyir (876 → 900); Lock-dan 35 ms sonra pəncərə çıxdı, hər iki terminal `io server disconnect` aldı. Sınaqda real siçan brauzer pəncərəsinə düşürdü — etibarlı hadisələr bloklanıb, fəaliyyət sintetik hadisə ilə verilib.
+- **Yoxlanılmayıb:** gedən işin (install) kilidi canlı təxirə salması (yalnız saxta saatla); sürüşdürülmüş paneldə canlı sınaq (sınaqda panel sürüşmürdü); mobil toxunuş.
+
+### 2026-12-23: Center SSH sirlərini master parolla şifrələyir
+- **Qərar (istifadəçi):** açar mənbəyi — master parol (açar faylı yox). Hər başlanğıcda səhifə parolu soruşur.
+- **Kök səbəb:** `lib/store.js` `servers.json`-u olduğu kimi yazırdı — `password`/`privateKey`/`passphrase` açıq mətn idi (yalnız 0600 icazəsi).
+- **Nəticə:** yeni `lib/vault.js` (scrypt açar, AES-256-GCM, sirr `server:<id>:<sahə>`-yə bağlı, cəhd məhdudlaşdırıcı); `lib/store.js` üç hal (`setup`/`locked`/`unlocked`), açıq sirri heç vaxt yazmır, kilidli halda tarixçə/host açarı yazıla bilir; `server.js` — `/api/vault` (setup, unlock, lock, password, reset) + `/api/servers...` üçün 423 qapısı + terminal yoxlaması; səhifə — parol qoyma/açma/unutma pəncərəsi, aşağıda **Lock** və **Master password**, hər sahədə "?"; 423 gələndə pəncərə özü çıxır.
+- **Yoxlanılıb:** Center testləri node:22-də 170/170 (20 yeni + 3 mövcud canlı test surətə keçirildi — əsl `data/`-ya toxunmur). Mutasiya: şifrələmə söndürüləndə 7, qapı açılanda 2, istənilən parol qəbul ediləndə 4 test düşür. Brauzerdə real Center + saxta SSH serveri: parol qoyma (qısa/uyğunsuz rədd), server əlavə → diskdə nə SSH, nə master parol var; Lock → siyahı təmizlənir, terminal imtina edir; səhv parol; Center yenidən başlayanda səhifə 10 saniyə ərzində özü kilid pəncərəsini göstərir; parol dəyişmə (köhnə işləmir); Forgot → `delete` rədd, `DELETE` ilə hər şey silinir; 390px-də pəncərə sığır.
+- **Yoxlanılmayıb:** istifadəçinin real mövcud `servers.json`-u ilə keçid (yalnız test faylı ilə); Docker compose ilə işə salınmış Center (konteynerdə `node server.js` ilə sınanıb); real OpenSSH serveri.
+- **Açıq:** iş logları şifrələnmir (əvvəlki qərar).
+
+### 2026-12-23: Center SSH host açarını yoxlayır
+- **Kök səbəb:** `lib/ssh.js` `sshConfig`-də `hostVerifier` yox idi — ssh2 istənilən açarı qəbul edirdi, yəni Center serverin ünvanında cavab verən hər kəsə root parolunu/açarı göndərirdi; `modules/log_service.js` isə ayrıca, passphrase-siz öz konfiqini qururdu.
+- **Nəticə:** yeni `lib/hostkey.js` (barmaq izi `SHA256:...` — `ssh-keygen -lf` formatı; `createHostKeyCheck`; `HostKeyError` `host_key_changed`). İlk qoşulmada barmaq izi `servers.json`-da `hostKey` kimi yadda saxlanılır, sonra eyni açar tələb olunur; bütün qoşulmalar (marşrutlar, log axını, terminal) yalnız `sshConfig`-dən keçir. Status 409 + hər iki barmaq izi; `DELETE /api/servers/:id/hostkey`; səhifədə Resources-də barmaq izi + "?" + **Forget**, dəyişmiş açarda xəbərdarlıq kartı (10 saniyəlik səssiz yeniləmədə də çıxır).
+- **Yoxlanılıb:** Center testləri node:20 və node:22-də 150/150 (11 yeni: vahid + real ssh2 serverinə qarşı canlı + Center-in surətində tam axın; `ssh-keygen -lf` ilə barmaq izi müqayisəsi daxil). Mutasiya: yoxlama söndürüləndə 4 test düşür. Brauzerdə real Center + saxta SSH serveri: ilk qoşulmada barmaq izi serverin açarı ilə eynidir; açar dəyişəndə kart özü çıxır, saxta server **heç bir giriş cəhdi görmür** (`[]`), terminal izahlı xəta yazır, Cancel heç nəyi dəyişmir, Forget-dən sonra yeni açar yadda saxlanılır; saxta API ilə: kart hər 10 saniyədə yenidən çəkilmir, köhnə açar qayıdanda səhifə özü bərpa olunur.
+- **Yoxlanılmayıb:** real OpenSSH serveri (yalnız ssh2-nin öz serveri ilə sınanıb); RSA/ECDSA host açarı (test ed25519 ilə).
+- **Məhdudiyyət:** ilk qoşulma yoxlanılmır (ilk istifadədə etibar) — istifadəçi barmaq izini serverdə özü müqayisə etməlidir.
+
+### 2026-12-23: təhlükəsizlik — paketlər, Center lokal, 2FA, kömək düymələri (davam edir)
+- **Blok A — paketlər və Center:** `npm audit` panel və Center-də 0 (əvvəl 8 və 9 boşluq). Panel: react-router-dom 6→7, i18next 23→27, react-i18next 15→18, vite 5→8 (+ 7 tip düzəlişi: i18next 27 `t(key, undefined)` qəbul etmir). Center: `lib/listen.js` — `npm start` ilə `127.0.0.1` (`HOST`), yalnız localhost adları və `CENTER_HOSTS` (başqa `Host` 403; DNS rebinding bağlandı). **İstifadəçi etməlidir:** `NovusGate Center/docker-compose.yml`-də port `"127.0.0.1:${PORT:-3017}:${PORT:-3017}"` (fayl deny qatındadır).
+- **Blok B — iki addımlı giriş (2FA):** TOTP `internal/shared/totp` (stdlib, RFC vektorları), miqrasiya `027_two_factor.sql` + rollback, `store/two_factor.go`, `api/rest/two_factor.go` (setup/enable/disable, admin sıfırlaması, `PUT /settings/security`, məcburilik middleware-i), login-də `code`. Panel: giriş səhifəsində kod addımı (`lib/loginStep.ts`), `TwoFactorCard`/`TwoFactorGate`/`SecurityCard`, istifadəçi siyahısında nişan və sıfırlama; kömək mətnləri, audit cümlələri, en+az. OpenAPI və `openapi.d.ts` yenidən yaradıldı (köhnə endpoint-lərin `confirm` parametri də sənədləşdi).
+- **2FA yoxlanılıb:** Go 18 paket ok (5 yeni DB testi: tam axın, təkrar kod, ehtiyat kodu, limit 429, digər sessiyaların bağlanması, admin sıfırlaması, məcburilik); web 162/163 (1 skip); brauzerdə real TOTP kodları ilə (WebCrypto, RFC vektoru `005924` ilə tutuşduruldu): açma, yanlış parol/kod (paneldən çıxarmır), QR 256×256, 10 kod, girişdə ikinci addım, işlənmiş kodun rəddi, ehtiyat kodu ilə giriş (9 qalır), məcburilik → viewer yalnız qurulmanı görür (API 403) → qurur → panel açılır, admin sıfırlaması (sessiya 401), söndürmə, audit cümlələri, az dili. **İcra olunmayıb:** real telefondakı Google Authenticator ilə skan; mövcud real bazada miqrasiya.
+- **Blok C — hər səhifə və tab üçün "?":** `components/PageHelp.tsx` (pəncərə: Nə üçündür / Nə edir / Qaydalar / Necə işlədilir), `PageHeader` `help` və `TabBar` `help` prop-ları; `helpPages.json` en+az — 12 səhifə + 28 tab (Təkmil tabın 4 alt bölməsi daxil), 320 mətn. Mətnlərdəki düymə adları panelin öz tərcümələri ilə tutuşduruldu. `tests/pageHelp.test.mjs`: hər tab id-si və hər `PageHeader` üçün tam mətn. **Yoxlanılıb:** web 166/167 (1 skip); brauzerdə 12 səhifə + 24 tab + 4 alt bölmənin hər birində pəncərə açıldı (4 başlıq, boş mətn yox, Escape bağlayır), az dili, 390px-də daşma 0.
+- **Yoxlanılıb:** Center Windows-da real işə salındı — `netstat` `127.0.0.1:3921`, `Host: evil.example` → 403, öz LAN ünvanı ilə qoşulma rədd; Center testləri 139/139; web 158/159 (1 skip); demo paneldə 13 səhifə + bütün tablar, dil dəyişmə, çıxış — konsolda xəta/xəbərdarlıq 0.
+
+### 2026-12-23: tam sistem auditi və düzəlişlər
+- **Audit:** bütün Go testləri (17 paket), panel↔server kontraktı (111 çağırış), 13 səhifə + bütün tablar canlı demo paneldə; 12 xəta və 10 UI/UX təklifi tapıldı, istifadəçi hamısının düzəldilməsini tapşırdı.
+- **Blok 1 — server yoxlamaları:** ad (trim, 1–100 simvol) və parol (8 simvol – 72 bayt) qaydaları `api/rest/names.go`; təkrar ad 409 (`store/names.go`, unikal məhdudiyyət → `ErrNetworkNameTaken`/`ErrNodeNameTaken`/`ErrUsernameTaken`); UUID olmayan id və mövcud olmayan şəbəkənin cihaz siyahısı 404; şəbəkə yaratma xətasında baza mesajı göstərilmir. `custom_roles_test.go`: məhdud rol UUID olmayan cihaz id-si üçün indi 404 alır (əvvəl lookup xətası → 403); başqa şəbəkədəki cihaz üçün 403 testə əlavə olundu.
+- **Blok 3 — naviqasiya və qarşılıqlı əlaqə (UI/UX 1, 2, 5–10):** menyu qruplarda (`lib/navigation.ts`), detal səhifəsində ana bənd seçili; yan paneldəki şəbəkə seçimi çıxarıldı — Cihazlar səhifəsində öz "Şəbəkə" filtri (silinmiş şəbəkənin id-si artıq ilk şəbəkəyə düşür), şəbəkə səhifəsindən "Cihaz yarat" / "Cihazları idarə et" keçidləri (`/nodes?network=…&create=1`); tablar ünvanda (`useTabParam`, `lib/tabs.ts`) və hamısı ortaq `TabBar`-da (Server, Fail2Ban köçürüldü); Parametrlər 3 taba bölündü; brauzerin `confirm`/`alert`-i (30 yer) panelin `ConfirmProvider` pəncərəsi ilə əvəz olundu, şəbəkə silmək adını yazdırır; cihaz səhifəsində şəbəkə adı, Sil düyməsi, "Geri" gəldiyin yerə qaytarır; səhifə adları menyu ilə eyni (Overview, Groups, Firewall, Fail2Ban); qaydalarda "Admin VPN" adı, nisbi "son görülmə"; qrup çiplərində ad–IP arası boşluq. Səhifə sərhədi `location.pathname` ilə açarlanır (əvvəl `location.key` hər `?tab=` dəyişəndə səhifəni yenidən qururdu — brauzer yoxlamasında tapıldı).
+- **Blok 4 — firewall (UI/UX 3, xəta 8):** panel köhnə host endpoint-lərinə `?confirm=true` göndərir (`legacyConfirm`, `firewall_v1_nft.go`): Server qorunmasında port açmaq da Təkmil tabdakı kimi təsdiq gözləyir; parametrsiz API çağırışı dəyişmədi. İcmaldakı "Quick Actions" və Server qorunmasındakı təkrar Export/Refresh düymələri, Təkmil tabdakı "tam tunel" bölməsi (yan panel seçiminə bağlı idi; cihaz və şəbəkə səhifəsindəki tunel rejimi qalır, `/firewall/v2/egress` API-si toxunulmayıb) çıxarıldı; Təkmil → Servislər / IP qaydaları "eyni siyahıdır" qeydi aldı (iki forma birləşdirilmədi — Təkmil formada daha çox seçim var).
+- **Brauzerdə yoxlanılıb (demo panel, real nft):** 16 maddəlik ssenari — menyu qrupları, tab ünvanı və yenilənmə, silinmiş şəbəkə id-si, cihaz səhifəsi, təsdiq pəncərələri (Escape, ad yazdırma, brauzer dialoqu 0), təkrar ad mesajı, zəif parol (forma + API 400), firewall: port aç → banner həmin tabda, Dashboard və Settings-də → təsdiq → saxlanıldı; `/no-such-page`; audit-də xam yol 0; 390px-də 7 səhifədə daşma 0; az dili.
+- **README şəkilləri yeniləndi (2026-12-23):** 16 panel şəkli yeni menyu ilə yenidən çəkildi + 2 yeni (`16.png` iki addımlı giriş, `17.png` tabın kömək pəncərəsi); eyni üsul: izolə demo stend, demo məlumat, sənədləşmə IP-ləri, qaranlıq rejim, 1440px. README(_AZ) imkanlar siyahısına 2FA və daxili kömək əlavə olundu; bələdçilərdə "Parametrlər → …" yolları yeni tablara uyğunlaşdırıldı. Center şəkilləri dəyişmədi (Center-in səhifəsi dəyişməyib).
+- **Açıq:** Server qorunması və Təkmil formalarının tam birləşdirilməsi (dizayn qərarı).
+- **Blok 2 — panel:** bütün səhifələrdə təsdiq banneri (`Layout`), olmayan ünvan üçün "Səhifə tapılmadı", şəbəkə yaratma pəncərəsi ortaq `Modal`-da, audit jurnalında 9 əməliyyatın mətni (+ hər qeydə alınan route-un mətni olduğunu yoxlayan test), qorunan portun yazısı i18n-də.
+
+### 2026-12-22: işıqlı rejimdə hover sətrində boz mətn oxunur
+- **Kök səbəb:** cihaz sətrinin işıqlı hover fonu `gray-100`-dür; `gray-500` boz mətn orada 4.39:1 (AA 4.5), `gray-400` "—"/"-" və redaktə/silmə ikonları 2.31:1 (ağ fonda da 2.54) idi.
+- **Nəticə:** `Nodes.tsx`-də `ROW_MUTED` — `gray-500`, hover sətirdə `gray-600`; qaranlıq rejim üçün `dark:[tbody_tr:hover_&]:text-gray-400` ayrıca yazılıb, çünki adi hover variantı `dark:text-*`-dən güclüdür və qaranlıqda `gray-600` qoyardı. ID, public IP, Expires, Last seen, kvota mətni, "—" və "-" bunu işlədir; ikonlar `gray-500` (öz hover rəngləri qalır, `dark:hover:` əlavə olundu). `tests/stickyColumn.test.mjs` sətir kodunda solğun boz mətni axtarır (köhnə kodda düşür).
+- **Yoxlanılıb:** demo paneldə Office (8 cihaz), real kursorla hər sətir: işıqlı hover — ən aşağı mətn 4.56, ikon 4.39, düşən yoxdur; hover-siz — 4.83; qaranlıq hover dəyişməyib (boz 4.06, mavi ↑ 4.05).
+- **Açıq (toxunulmayıb):** qaranlıq hover sətrində boz `gray-400` 4.06 və `↑` `blue-400` 4.05 (AA-dan aşağı); `Expires`-də vaxtı keçmiş cihazın `text-red-500` mətni ağ fonda 3.76, hover-də 3.42; kvota "blocked" `red-600` hover-də 4.39.
+
+### 2026-12-22: topologiyada qutular üst-üstə düşmür
+- **Kök səbəb (testlə təkrarlandı):** `lib/topology.ts` cihazları cihaz sayından asılı olmayaraq 150px radiuslu bir qövsə, şəbəkələri hub-dan sabit 280px-ə düzürdü; React Flow qutusu 150px enindədir — 7 cihazda 7 cüt qutu, 10+ şəbəkədə şəbəkələrin özü üst-üstə düşürdü.
+- **Nəticə:** cihazlar şəbəkənin ətrafında halqalara bölünür (halqalar arası və qonşu cihazlar arası ən azı `MIN_DIST` ≈ 190px, 150×52 qutu + 24px boşluq); şəbəkələrin hub-dan məsafəsi hər cüt şəbəkənin cihaz dairələri toqquşmayacaq qədər seçilir. Xəritə böyüdüyü üçün hər iki xəritədə `minZoom` 0.5 → 0.2 (əks halda sığışdırma 0.5-də dayanıb kənar qutuları kəsirdi). Yeni `web/tests/topologyOverlap.test.mjs` (1–12 şəbəkə × 0–40 cihaz).
+- **Yoxlanılıb:** yeni test köhnə kodda düşdü (7 kəsişmə), yenisində keçir; web tsc/biome/vite + 147 test (146 keçdi, 1 köhnə skip); demo paneldə (4 şəbəkə, Office-də 8 cihaz) real DOM ölçüsü: qutular 150×38–40px, `/topology`-də 21 və Office Topology tabında 13 qutudan heç biri kəsişmir və hamısı xəritə sahəsinin içindədir (zoom 0.40/0.43).
+
+### 2026-12-22: Center `npm start` ilə Install/Update
+- **Kök səbəb (təkrarlandı):** `server.js`-də `PROJECT_ROOT = '/project_root'` sabit idi — o qovluq yalnız compose konteynerində var; Windows-da Git Bash-in GNU tar-ı isə `C:\...` arxiv yolunu `host:path` kimi oxuyurdu ("Cannot connect to C:").
+- **Nəticə:** yeni `lib/projectRoot.js` — `/project_root`, yoxsa Center-in üst qovluğu (hansında `server/` + `web/` varsa); `lib/archive.js` `tar`-ı müvəqqəti qovluqda işlədir və arxivi adla verir. Yeni `test/project-root.test.js` (5 test, real arxivin tərkibi və istisnalar daxil).
+- **Yoxlanılıb:** layihənin skretç nüsxəsində `npm start` + əlçatmaz serverə Install: əvvəl "Failed to create archive", sonra "Archive created successfully" → SSH xətası (GNU tar və Windows tar ilə); Center testləri Linux-da (node:20) 134/134; Windows-da 12 shell testi əvvəl də, sonra da düşür (eyni siyahı).
+
+### 2026-12-22: işıqlı rejimdə sətrin hover rəngi seçilir
+- **Kök səbəb:** ortaq `Table` sətrinin işıqlı hover rəngi `gray-50` idi, ağ fonda demək olar görünmürdü (yalnız cihaz siyahısı `onRowClick` işlədir).
+- **Nəticə:** `ui.tsx` sətir `hover:bg-gray-100`; yapışıq sütun `gray-100`; Virtual IP və label nişanları hover sətirdə `gray-200`, kvota zolağı `gray-300`; Transfer `↓` `text-green-700 dark:text-green-400` (hover sətirdə 2.99:1-ə düşürdü, qaranlıq qarşılığı yox idi). `tests/stickyColumn.test.mjs` hər iki rejimi yoxlayır.
+- **Yoxlanılıb:** demo paneldə real kursorla 8 sətir: işıqlı hover sətirdə boz mətn 4.39:1 (əvvəl `gray-50`-də ~4.6), "—" işarəsi 2.31:1; qaranlıq rejim dəyişməyib (4.05:1).
+
+### 2026-12-22: hover sətirdə Virtual IP, label və kvota zolağı görünür
+- **Kök səbəb:** qaranlıq rejimdə hover sətri `gray-700`-dir; Virtual IP nişanı, default `Badge` (label `key=value`) və kvota zolağının fonu da `gray-700` idi, sətirdə itirdilər.
+- **Nəticə:** cihaz cədvəlində bu üçünə `dark:[tbody_tr:hover_&]:bg-gray-600`; `Badge`-ə könüllü `className` (mövcud çağıranlar dəyişmədi). `tests/stickyColumn.test.mjs` cədvəl sütunlarında və `QuotaBar`-da `dark:bg-gray-700` və variant-sız `Badge` axtarır.
+- **Yoxlanılıb:** demo paneldə real kursorla, label-li cihaz və kvotalı cihaz: qaranlıqda hover sətirdə üçü `gray-600`, qalan sətirlərdə `gray-700`; işıqlı rejim dəyişməyib.
+
+### 2026-12-22: yapışıq sütun sətrin hover rəngini alır
+- **Kök səbəb:** cihaz cədvəlində hərəkət sütununun öz fonu var (altına sürüşən sütunları gizlətmək üçün), ona görə sətrin `hover` fonu (`gray-50` / `dark:gray-700`) onun altında qalırdı.
+- **Nəticə:** `Nodes.tsx` sinfinə `[tbody_tr:hover>&]:bg-gray-50 dark:[tbody_tr:hover>&]:bg-gray-700`. Yeni `tests/stickyColumn.test.mjs` rəngləri `ui.tsx`-in sətir sinfindən oxuyur və sağa/sola yapışan hər fonlu xananı yoxlayır.
+- **Yoxlanılıb:** demo paneldə 768 və 1440 px, qaranlıq və işıqlı: sətrin üstünə gələndə sütun sətirlə eyni rəngdədir, digər sətirlər və başlıq dəyişməyib.
+
+### 2026-12-22: cihaz cədvəlində "Last seen" bükülmür
+- **Kök səbəb:** cədvəl konteynerə sığmağa çalışanda sütunlar ən uzun sözə qədər daralır; "less than a minute ago" hər sözdə bükülürdü (768 px-də 5 sətir). Qonşu Transfer və Virtual IP sütunlarında `whitespace-nowrap` var idi, bunda yox.
+- **Nəticə:** `Nodes.tsx` Last seen `whitespace-nowrap`. Cədvəl daha enlidir və dar ekranda öz qabında sürüşür.
+- **Yoxlanılıb:** demo paneldə 390/768/1024/1280/1440 px, en və az: həmişə 1 sətir.
+
+### 2026-12-22: telefonda Fail2Ban, cihaz statusu, marşrut cədvəli
+- **Yoxlanılıb əvvəl:** silmə dialoqları (cihaz silmə, reboot, paket yeniləmə) və telefon (390 px) qaranlıq rejimdə kontrast baxımından təmiz idi. Qalan silmə halları brauzerin `confirm()` pəncərəsidir.
+- **Kök səbəblər:** Fail2Ban başlığı, whitelist, tarixçə və daimi ban sətirləri bükülmürdü (390 px-də səhifə 508 px idi); cihaz cədvəlində sağa yapışıq hərəkət sütununun sərhədi yox idi, altına sürüşən sütun ("Online") kəsik görünürdü; Server → Network cədvəlləri sürüşdürmə qabında deyildi.
+- **Nəticə:** Fail2Ban sətirlərinə `flex-wrap`/`min-w-0`; telefonda status adın altında, status sütunu `sm`-dən başlayaraq; yapışıq sütunun solunda `before:` xətt (sticky xanada `box-shadow` çəkilmir) və başlıq xanası başlıq sətrinin rəngində; marşrut və interfeys cədvəlləri `overflow-x-auto` içində.
+- **Yoxlanılıb:** demo paneldə 320/360/390/768/1024 px, qaranlıq və işıqlı rejim: Fail2Ban-ın 7 tab-ı və Server → Network ekrandan enli deyil; status adın altında tam görünür.
+
+### 2026-12-21: qaranlıq rejimdə solğun boz mətn
+- **Kök səbəb:** ikinci dərəcəli mətn 244 yerdə `text-gray-500` idi, `dark:text-gray-400` qarşılığı olmadan (koddakı qayda 37 yerdə artıq var idi). `ui.tsx`-də `secondary` düymənin qaranlıq `hover` fonu yox idi, üstünə gələndə mətn oxunmurdu (1.34:1).
+- **Nəticə:** 244 yerə `dark:text-gray-400`; "?" düyməsi də bu tondadır; `secondary` düyməyə `dark:hover:bg-gray-600`. `hover:text-*` olan boz düymələrə `dark:hover:text-*` da lazımdır, çünki `dark:text-*` adi `hover:text-*`-ı örtür. `tests/darkText.test.mjs` üç qaydanı da yoxlayır.
+- **Yoxlanılıb:** izolə demo panelində səhifələr, tab-lar və əsas dialoqlar: boz mətn adi halda ≥ 4.5:1, `hover` halında ≥ 4.06:1. İşıqlı rejim dəyişməyib. Qalan yeganə yazı "React Flow" linkidir (kənar kitabxana).
+
+### 2026-12-21: qaranlıq rejimdə oxunmayan mətnlər
+- **Kök səbəb:** `body`-nin qaranlıq rejim mətn rəngi yox idi, öz rəngi olmayan mətn qara qalırdı; 41 yerdə tünd ton (`text-red-600`, `text-amber-800` və s.) `dark:` qarşılığı olmadan yazılmışdı.
+- **Nəticə:** `web/index.html` `dark:text-gray-100`; tonlar koddakı qayda ilə (`-600` → `dark:-400`, `-700/-800` → `dark:-300`). `tests/darkText.test.mjs` yeni belə hallarda uğursuz olur. İşıqlı rejim dəyişməyib.
+- **Yoxlanılıb:** izolə demo panelində bütün səhifələr, tab-lar və əsas dialoqlarda kontrast ölçüldü.
+
+### 2026-12-21: README ekran görüntüləri yeniləndi
+- **Nəticə:** 16 panel və 6 Center şəkli (`web/public/photo/`), hər birində mənalı alt mətn; "köhnə versiya" qeydi silindi. Yanvar şəkillərində real server IP-ləri vardı (git tarixçəsində qalır).
+- **Necə çəkilib:** panel — izolə konteynerlərdə real panel, control plane, PostgreSQL, WireGuard və nftables, demo məlumatla; host alətləri (`systemctl`, `fail2ban-client`, `apt`) və cihaz trafiki demo skriptlə. Center — real `index.html`, serverin bütün cavabları brauzerdə demo. IP-lər sənədləşmə aralıqlarındandır.
+- **Tapılıb:** 7 cihazlı şəbəkədə topologiya qutuları üst-üstə düşür — 2026-12-22 düzəldildi.
+
+### 2026-12-21: panel — rol adı və WebSocket qalığı
+- **Nəticə:** az mətnlərində Viewer hər yerdə "İzləyici"-dir (`settings.json`; test `roles.test.mjs`). `useWebSocket.ts`, store-dakı `recentEvents`/`addEvent`/`clearEvents`, WebSocket tipləri və `VITE_WS_URL` silindi: heç yerdə işlənmirdi, serverdə WebSocket marşrutu yoxdur.
+- **Yoxlanılıb:** tsc, vite, 131 test (1 ötürülüb), biome 0 (LF nüsxədə; CRLF checkout-da biome hər faylda format xətası verir).
+
+### 2026-12-21: Center — Prune mətni və ad yoxlaması
+- **Nəticə:** image, volume, jail adı və ban ünvanı shell-dən əvvəl `lib/validate.js`-də yoxlanır (400); Prune sualı bütün serverdəki istifadəsiz image-lərin silindiyini yazır; `<none>` tag-lı image id ilə silinir; uğursuz silmə göstərilir.
+- **Tapılıb və düzəldilib:** `server.js` `validContainerName`-i import etmirdi (656e141-dən bəri), ona görə konteyner düymələri cavabsız qalırdı. Köhnə test yalnız mətnə baxırdı; `test/name-routes.test.js` Center-i real işə salır.
+- **Yoxlanılıb:** node 20-də 130/130; səhifə müvəqqəti Center-də brauzerlə. **İcra olunmayıb:** real serverdə real silmə.
+
+### 2026-12-21: README və server bələdçiləri koda uyğunlaşdırıldı
+- **Tapşırıq:** README-ni bütün commit-lər və kodla tutuşdurmaq, sonra düzəltmək.
+- **README / README_AZ:** nftables keçidinin son addımı (`setup-firewall.sh` əl ilə; yalnız `.env` dəyişəndə Center Update onu işə salmır — `update.sh`-in yoxlama hissəsi icra edilib təsdiqləndi), portların real əhatəsi (3007 yalnız wg0, 5432 yalnız loopback), tunel rejimi şəbəkə üzrə, hub DNS, yeni konfiq tələb edən hallar, fərdi rollar və öz şəbəkələr, panel adları.
+- **server/USER_GUIDE(_AZ):** manual quraşdırma repo-nun compose faylı ilə; `wg0.conf` addımı (control plane onu yazmır, yalnız `install.sh` yazır); API yolları OpenAPI ilə tutuşduruldu (43/43).
+- **İcra olunmayıb:** manual quraşdırma və nftables addımları real serverdə.
+- **Qalan bələdçilər (ikinci commit):** server, Center və web DEVELOPER_GUIDE(_AZ), Center və web USER_GUIDE(_AZ) koda görə yenidən yazıldı; təfərrüat üçün `docs/`-a link verilir. CHANGELOG-a `[0.7.0]` və `[Unreleased]` əlavə olundu; 1.0.0/1.1.0 yalnız Center-in köhnə nömrələridir.
+- **Yoxlanılıb (skript):** API yolları OpenAPI ilə, Center marşrutları `server.js` ilə, ağaclardakı yollar, linklər, panel düymə adları locale faylları ilə, EN/AZ quruluşu.
+- **Tapılan kod məsələləri:** Center `node server.js` ilə Install/Update edə bilmirdi (`PROJECT_ROOT` sabit `/project_root`) — 2026-12-22 düzəldildi.
+
 ## Son Dəyişikliklər
 | Tarix | Dəyişiklik | Fayllar | Səbəb |
 |---|---|---|---|
-| 2026-10-20 | Öz şəbəkələri olan rol: limit, sahib, panel UI | server/…/store/{network_owner.go,migrations_sql/026_network_owner.sql}, api/rest/{custom_roles,roles,handlers}.go, web/src/{lib/roles.ts,pages/Settings/RolesCard.tsx,pages/Networks/{Networks,NetworkDetail}.tsx}, i18n | İstifadəçi: hər kəs yalnız öz şəbəkəsini görsün, limitlə |
-| 2026-10-20 | iptables rejimində hər şəbəkənin WG portu (NOVUSGATE-WG zənciri) | server/…/api/rest/firewall_handlers.go | 51820:51900 aralığı 81 şəbəkədə tavan qoyurdu |
-| 2026-10-20 | Fərdi rollar: bölmə icazələri və şəbəkə sahəsi (DB 025, server, panel) | server/internal/controlplane/{store/custom_roles.go,api/rest/{custom_roles,roles}.go}, web/src/{lib/roles.ts,pages/Settings/RolesCard.tsx,…} | İstifadəçi: rol qrupları yaradılsın |
-| 2026-10-20 | Şəbəkə səhifəsi: KPI-lar və 5 tab (cihazlar, qaydalar, qruplar/limitlər, topologiya) | web/src/{lib/networkOverview.ts,pages/Networks/{NetworkDetail,NetworkTopology}.tsx}, i18n networks | İstifadəçi: şəbəkəyə girəndə hər şey görünsün |
-| 2026-10-20 | Center: quraşdırmada server domeni; README və istifadəçi bələdçiləri yeni sistemə uyğun | NovusGate Center/{lib,scripts/install.sh,server.js,public/index.html}, README*.md, web/USER_GUIDE*.md | İstifadəçi: hamısını həll et |
-| 2026-10-20 | Xəta kodları paneldə tərcümədə; hub DNS vəziyyəti şəbəkə səhifəsində | web/src/{api/errors.ts,i18n,lib/networkDisplay.ts,components/NetworkStatus.tsx,pages/Networks/NetworkDetail.tsx}, server models.go, rest/interfaces.go | İstifadəçi: web tərəfi tam olsun |
-| 2026-10-20 | Hub DNS review: təcrid, döngü, TCP limit, SERVFAIL | server/internal/controlplane/{dnsfwd,api/rest/{dns_hub,network_dns,firewall_handlers,handlers}.go}, server/internal/netctl/nft/compile.go | Müstəqil review |
-| 2026-10-20 | Hubda DNS: konfiq hubu göstərir, server ötürür | server/internal/controlplane/{dnsfwd,api/rest/dns_hub.go,api/rest/{routes,config_handlers,firewall_handlers,interfaces,network_dns,handlers}.go}, server/internal/netctl/nft/compile.go, cmd/control-plane/main.go, web i18n helpNetworks | Server tərəfli marşrut P3 · `4e4e7be`, `ee21e40` |
-| 2026-10-19 | P1/P2 review: endpoint hovuzda, iptables hovuz DROP, Center admin konfiqi | server/internal/controlplane/api/rest/{pool,routes,firewall_handlers}.go, NovusGate Center/scripts/install.sh | Müstəqil review |
-| 2026-10-19 | Server ünvanı domen ilə (DB 024), konfiq endpoint-i bir yerdə | server/internal/controlplane/{store/vpn_settings.go,api/rest/{pool,routes,config_handlers}.go}, web/src/pages/Settings/EndpointHostCard.tsx, i18n | Server tərəfli marşrut P2 · `4d7e471` |
-| 2026-10-19 | Ünvan hovuzu: konfiq bir dəfə, şəbəkə CIDR avtomatik (DB 023) | server/internal/controlplane/{store/vpn_settings.go,api/rest/{pool,routes,handlers}.go}, NovusGate Center/scripts/install.sh, web/src/pages/{Networks,Settings}, i18n | Server tərəfli marşrut P1 · `87a1e0c` |
-| 2026-10-19 | VLAN review düzəlişləri (iptables yenidən qurma, kənar marşrut, rotate-key) | server/internal/controlplane/api/rest/{firewall_engine,firewall_handlers,handlers,routes,rotate_key}.go, web/src/api/client.ts, i18n nodes | Müstəqil review |
-| 2026-10-19 | Cihaz açarını yeniləmə (API + "Yeni açar"), Admin VPN izahı | server/internal/controlplane/{store/node_keys.go,api/rest/rotate_key.go}, web/src/{pages/Nodes/Nodes.tsx,lib/deviceActions.ts,api/client.ts}, i18n | VLAN planı M4 · `028bdb4`, `d306466` |
-| 2026-10-19 | "Kim kimi görür?" yoxlayıcısı (API + panel kartı) | server/internal/controlplane/{firewall/access_check.go,firewall/matrix.go,api/rest/firewall_matrix.go}, web/src/{pages/Firewall/AccessChecker.tsx,lib/accessCheck.ts,lib/matrixReason.ts}, i18n | VLAN planı M3 · `4646d67`, `339b6aa` |
-| 2026-10-19 | Qarşılıqlı VPN qaydası (DB 022) və 5 addımlı sadə qayda forması | server/internal/controlplane/{store,firewall,api/rest}, models.go, web/src/{lib/vpnRule.ts,pages/Firewall/{VPNRuleModal,VPNRulesTab,Firewall}.tsx,pages/Networks/NetworkDetail.tsx}, i18n | VLAN planı M2 · `f7b9c8d`, `f498d6a` |
-| 2026-10-19 | Konfiq bütün VPN şəbəkələrini marşrutlayır, iptables-də də təcrid, `config_outdated` (DB 021) | server/internal/controlplane/{store,firewall,api/rest}, models.go, web/src/pages/Nodes | VLAN planı M1 · `6487890` |
-| 2026-10-17 | WireGuard hostda (systemd unit-lər), interfeys statusu + restart, reconciler enforce | server/internal/{wireguard,controlplane/api/rest}, models.go, main.go, docker-compose.yml, web/src/{components/NetworkStatus.tsx,pages/Networks} | Ubuntu 26.04 AppArmor konteynerin wg-quick-ini bloklayırdı · `df52217`, `6e533ad` |
-| 2026-10-16 | Versiya 0.7.0; Center web rənglərində | server/internal/shared/version, web, NovusGate Center | İstifadəçi · `80c60d1`, `e2314e1` |
-| 2026-10-16 | Tunel rejimi review düzəlişləri | server/{cmd,internal/controlplane/{firewall,store,api/rest}}, web/src/{components/Tunnel.tsx,lib/tunnelMode.ts} | Müstəqil review · `fa5188f` |
-| 2026-10-16 | Şəbəkə səviyyəsində tunel rejimi (DB 020, API, panel) | server/internal/controlplane/{store,api/rest}/*, models.go, web/src/{components/Tunnel.tsx,lib/tunnelMode.ts,pages/Networks,pages/Nodes}, i18n | İstifadəçi: tam tunel şəbəkə yaradanda/siyahıda seçilsin · `18c3b8c`, `c7ac08c` |
-| 2026-10-16 | nft rejimində VPN trafiki Docker FORWARD DROP-dan keçir | server/internal/controlplane/firewall/cutover.go | Tam tunel internetə çıxmırdı · `e4b074e` |
-| 2026-10-16 | nft engine hostun nft-sini işlədir (konteynerinkini yox) | server/internal/controlplane/firewall/{host.go,host_test.go}, server/cmd/control-plane/firewall_cmd.go | Kernel 7.0-da Alpine nft 1.0.9 segfault · `61d4b40` |
-| 2026-10-16 | UX Mərhələ 1 review-unun 10 tapıntısı | web/src/{components/UserMenu.tsx, lib/{auditText,firewallV2,matrixReason,networkDisplay}.ts, pages/{Audit,Firewall,Networks,Nodes}/*}, i18n firewall.json, tests/uxReview.test.mjs | Müstəqil review · `7ea10ec` |
-| 2026-10-16 | Panel UX Mərhələ 1: layout, istifadəçi menyusu, Cihaz termini, cihaz formaları/səhifəsi, Admin VPN, Firewall 5 tab, siyasət cədvəli, topologiya, audit cümlələri | web/src/components/{Layout,UserMenu}.tsx, pages/{Nodes,Networks,Firewall,Audit,Topology}/*, lib/{appStorage,topologyFit,networkDisplay,deviceActions,firewallTabs,auditText}.ts, i18n | UX auditi (28 ekran görüntüsü) · `708b2c1` |
-| 2026-10-16 | nftables tabları iptables rejimində dərhal izah verir (təkrar sorğu yox) | web/src/lib/firewallV2.ts, api/client.ts, pages/Firewall/{EngineOff,AdvancedTab,HistoryTab,SystemRulesTab}.tsx | İstifadəçi: tablar yüklənib qalırdı · `d33992e` |
-| 2026-10-16 | Center: build-sonra-dəyiş yeniləmə; köhnə Center xəbərdarlığı; .dockerignore | NovusGate Center/scripts/update.sh, lib/selfcheck.js, server.js, public/index.html, .dockerignore | Yeniləmə zamanı panel dayanırdı; Center skriptləri image-dədir · `21bf230`, `c1a6989` |
-| 2026-10-16 | UX planı (4 mərhələ) | docs/superpowers/plans/2026-10-16-panel-ux-overhaul.md | İstifadəçi: peşəkar, başa düşülən panel · `68a0988` |
-| 2026-10-16 | README və README_AZ hazırkı sistemə uyğunlaşdırıldı (tələblər, Center sahələri, panel ünvanı https, full tunnel, yeni imkanlar, nftables keçidi, yeniləmə, rollar) | README.md, README_AZ.md | README-lər rebuild-dən əvvəlki vəziyyətdə qalmışdı |
-| 2026-10-15 | "?" kömək hər input-da (panel + Center), Center auditi düzəlişləri, iptables port aralığı, simvol sayan ad limiti | web/src/components/HelpTip.tsx, web/src/i18n/locales/*/help*.json, web/tests/help*.mjs, NovusGate Center/public/index.html + scripts, rest/firewall_handlers.go, firewall/limits.go | İstifadəçi tələbi; Center auditi; mətn yoxlaması · `656e141`..`ca5796c` |
-| 2026-10-15 | P10a: server idarəsi (step-up, allow-list komandalar, sysctl geri qaytarma, upgrade/reboot), klient DNS, Server səhifəsi; minor-lar; web strict + biome 0 | hostadmin/, api/rest/{server_admin_handlers,network_dns,openapi}.go, migrations 019, web/src/pages/Server/, lib/serverAdmin.ts | P10a planı; review minor-ları · `1b88d5d`..`3be393f` |
-| 2026-10-15 | Qalan işlər + köhnə paket review + brauzer testi: set_no, audit 429/retention, Center log, strictNullChecks, tzdata | migrations 018, store, firewall, rest, Center joblog, web, main.go | review və brauzer testi · `e8fb974`..`f65bce3` |
-| 2026-10-15 | P9c: aylıq trafik kvotası (blok/yavaşlatma, 80% xəbərdarlıq, sıfırlama) | quota/, migrations 016, store/limits.go, firewall/limits.go, netctl/nft, traffic.go, main.go, web Limits/Nodes/Settings | P9 spec · `08f8ec5`, `a434f65` |
-| 2026-10-15 | P9b: limit profilləri (nft meter/ct count/cədvəl, 015, API, Limits tabı) | netctl/nft, firewall/{limits,preview,engine,matrix}.go, store/limits.go, rest/limits_handlers.go, setup-firewall.sh, web Limits | P9 spec · `e6c4a81`..`2c1eb43` |
-| 2026-10-15 | P9a review: son admin UUID, default-deny GET, rola görə UI, Nodes qrup filtri | store/roles.go, rest/roles.go, web/src/pages/** | review · `67beb5c` + UI commit |
-| 2026-10-15 | P9a: node qrupları, panel rolları, UI | store/{groups,roles}.go, migrations 013/014, rest/{groups_handlers,roles}.go, netctl/nft, firewall/build.go, web/src/pages/Groups, Settings, Firewall | P9 spec · `8d7867b`, `1ceb721`, `6cfab62` |
-| 2026-10-15 | i18n (az/en), OpenAPI tipləri, Audit, Sessions, Network detalı, Topologiya, ErrorBoundary, Center iş log-ları | web/src/**, server/.../rest/audit_handlers.go, store/{audit,sessions}.go, NovusGate Center/lib/joblog.js | P5/P6 yenidən analiz · `ef72424`..`ad3b99d` |
-| 2026-10-15 | iptables VPN qaydaları öz zəncirində (drop/reject işləyir), create sync edir; matris backend-də; recidive və rollback düzəlişləri | firewall_handlers.go, firewall/matrix.go, api/rest/firewall_matrix.go, setup-firewall.sh, Center update/uninstall, web PolicyMatrix | ikinci review · `5ac6b9a`, `7396ddf`, `a48b55a` |
-| 2026-10-15 | Network Policies matrisi, System Rules tabı | web/src/lib/{policyMatrix,systemRules}.ts, pages/Firewall/{PolicyMatrix,SystemRulesTab,Firewall}.tsx | P3c qalığı · `2069c84` |
-| 2026-10-15 | Fail2Ban `/var/log/novusgate`-a yazır (conffile-a toxunulmur) | setup-firewall.sh (+test), compose, fail2ban_parse.go, main.go, Center uninstall/fail2ban.js | review: conffile riski · `9eedb44` |
-| 2026-10-15 | Firewall Live (counter-lər, drop olunan mənbələr, conntrack) və History (diff, restore) | netctl/nft/{compile,live}.go, netctl/conntrack, firewall/{live,history,describe,engine}.go, store/firewall_history.go + 012, api/rest/firewall_{live,history}.go, web Firewall Live/History tabları | P3c qalığı · `75f4d53`..`cf31aee` |
-| 2026-10-15 | Center: preflight, skriptlər `scripts/*.sh`-də | NovusGate Center/{lib/scripts.js,lib/run.js,scripts/,test/} | spec §4.5 · `72307f1`, `36041ec` |
-| 2026-10-15 | Fail2Ban log-u rotasiyadan sonra da oxunur (copytruncate) | setup-firewall.sh (+test), Center scripts | bildiriş məhdudiyyəti · `ba39d85` |
-| 2026-10-15 | Telegram bildirişləri: notify paketi, miqrasiya 011, `/api/v1/notifications/*`, firewall/expiry hook-ları, Settings kartı | server/internal/controlplane/{notify,store,api/rest,reconciler}, cmd/control-plane/main.go, web/src/{lib/notifications.ts,pages/Settings/*,api/client.ts,types}, docs | P8 · `8812781`, `3b64cd0` |
-| 2026-10-15 | Manual backup-lar (pg_dump + WireGuard config) | server/internal/controlplane/backup, api/rest/backup_handlers.go, Dockerfile, compose, web BackupsCard, docs | P8 · `846fd9d` |
-| 2026-10-15 | Node trafik tarixçəsi (5 dəq, 30 gün) | traffic/, store/traffic.go, miqrasiya 010, api/rest/traffic_handlers.go, web TrafficHistoryCard | P8 · `1bcae2a` |
-| 2026-10-15 | Full tunnel config-i (0.0.0.0/0 + DNS) | wireguard, api/rest | P8 · `c82b56b` |
-| 2026-10-14 | `.env` faylları git-dən çıxarıldı və ignore olundu | web/.gitignore, server/.gitignore, NovusGate Center/.gitignore | secret sızması · `3bb858c`, `5510657` |
-| 2026-10-14 | Postgres yalnız `127.0.0.1:5432` | docker-compose.yml, docs/security.md | publish olunmuş port iptables INPUT-dan keçmir · `2b374d8` |
-| 2026-10-14 | CI workflow `docs/ci/ci.yml`-də hazırlandı; `VITE_WS_URL` qeydi | docs/ci/ci.yml, web/.env.example | `.github` agentə bağlıdır · `8d4b700` |
-| 2026-10-14 | Allow IP admin/API portlarını açmır (nft guard, iptables mangle guard, API 400) | nft/compile.go, api/rest/firewall_*.go, setup-firewall.sh (+test), Center scripts.js, docs/api.md, P3 spec §6b | §6b.4 istifadəçi qərarı · `b1320ea` |
-| 2026-10-14 | `/health` detalları yalnız API key və ya sessiya ilə | api/rest/{handlers,dto_system}.go, testdata, docs/api.md | istifadəçi qərarı · `1840033` |
-| 2026-10-13 | Close Port dəqiq uyğunluq | firewall_handlers.go, firewall_portmatch_test.go | A6 lockout · `abdb7b5` |
-| 2026-10-13 | Startup-da peer bərpası, sync expired-i qaytarmır | peer_restore.go, handlers.go | A3, B11 · `1bb5700` |
-| 2026-10-13 | Konteyner restart siyasəti | docker-compose.yml | A3 · `1bbc4c2` |
-| 2026-10-13 | SSH port aşkarlanması, DROP sonda | setup-firewall.sh | A5 · `63cf05f` + `2ddf730` |
-| 2026-10-13 | Center skriptləri moduldan çıxarıldı | lib/scripts.js, server.js | test oluna bilmə · `f7efd76` |
-| 2026-10-13 | Reinstall DB/admin-vpn.conf saxlayır | lib/scripts.js | A1 · `7e1abd1` |
-| 2026-10-13 | Install guard | lib/scripts.js, server.js | A2 · `b58853c` |
-| 2026-10-13 | SSE xətası crash etmir | lib/sse.js, server.js | A4 · `dc582ea` + `8e9a449` |
-| 2026-10-13 | Binary/konteyner adı, admin-vpn.conf | lib/scripts.js, server.js, index.html | B17–B19 · `70216b9` |
-| 2026-10-13 | Shell skriptləri LF, Center test skripti | .gitattributes, package.json | LF üçün · `cde27c5` + `3fbfd54` |
-| 2026-10-13 | Arxivdə lokal `server/data` göndərilmir | server.js, test/archive.test.js | final review: dev DB prod DB-ni əzə bilərdi · `d0e50d0` |
-| 2026-10-13 | DB var, `.env` yoxdursa reinstall dayanır (exit 4) | lib/scripts.js, test/reinstall-db-guard.test.js | final review: yeni secret DB-ni kilidləyərdi · `e43fa22` |
-| 2026-10-13 | Runbook: Update yolu və DB guard yoxlaması | docs/runbooks/p1-staging-acceptance.md | final review · `322ad1d` |
-| 2026-10-13 | P3 firewall spec + P3a mühərrik planı | docs/superpowers/specs/2026-10-13-p3-firewall-design.md, docs/superpowers/plans/2026-10-13-p3a-firewall-engine.md | firewall-u tam idarə etmək · `709d1a6` |
-| 2026-10-13 | P3a firewall mühərriki: model, kompilyator, SSH qoruması, executor, təsdiqli tətbiq, DB→model, `firewall preview` | server/internal/netctl/nft/*, server/internal/controlplane/firewall/*, server/cmd/control-plane/firewall_cmd.go, Dockerfile.control-plane, server/scripts/test-in-docker.sh, .gitattributes, docs/architecture.md | P3 firewall · `76b8e1b`..Task 6 |
-| 2026-10-14 | P2d-2: OpenAPI sənədi (reflection), /api/v1/openapi.json, route coverage, kontrakt-sxem yoxlaması, /api JSON 404/405 | api/rest/{openapi,api_fallback}.go, testdata | P2d-2 planı · `ceb50b5`..`56d5462` |
-| 2026-10-14 | P2d-3: request və response DTO-ları, tipli OpenAPI, 206 sənədləşdi, host/firewall cavabları snapshot-da | api/rest/{dto_*,handlers,config_handlers,firewall_*,openapi,fail2ban_parse}.go, testdata | P2d-3 planı · `b761eef`..`8d33280` |
-| 2026-10-14 | P4a: sessions cədvəli, sessiya auth-u, logout, login limiti, parol yalnız sessiya istifadəçisi üçün (B15) | store/{sessions.go,migrations_*/007_*}, api/rest/{auth,handlers,openapi}.go, web/src/{App.tsx,api/client.ts,components/Layout.tsx}, docs/{api,security,data-model}.md | P4a planı · `d4f41fc`..`8917c80` |
-| 2026-10-14 | P4b: enrollment tokenləri, tokenli install skripti (VPN üzərindən checkin), nginx `/api` proxy-si, CORS çıxarıldı, bundle-da API açarı yoxdur | store/{enrollment.go,migrations_*/008_*}, api/rest/{enrollment,auth,handlers,config_handlers,openapi}.go, web/{nginx,Dockerfile,.dockerignore,src}, compose, docs | P4b planı · `ae025ba`..`532d37d` |
-| 2026-10-14 | P4c: node private key-ləri AES-GCM ilə ayrıca sütunda, API-də `has_config`, audit `user_id`, `MASTER_KEY` (compose, Center) | shared/secretbox, store/{node_keys.go,store.go,009_*}, api/rest/{config_handlers,firewall_handlers,auth}.go, cmd/control-plane/node_keys.go, web, Center/lib/scripts.js, docs | P4c planı · `f56afd5`..`24df425` |
-| 2026-10-14 | Təxirə salınmış kiçik məsələlərin hamısı bağlandı (A–H) və final review düzəlişləri | server, web, NovusGate Center, setup-firewall.sh, docs | cleanup planı · `a79dfc4`..`3639795` |
-| 2026-10-14 | P2d-1: vahid xəta body-si, sabit kodlar, PUT /nodes validasiyası | api/rest/*, testdata/contract | P2d-1 planı · `761dbc6`..`8325276` |
-| 2026-10-14 | P2c: Node.Active, B11 handler-ləri, ExpireNodes, reconciler (shadow/enforce), loop və /health, tək Up, logging qoruyucusu | models, api/rest/*, store, reconciler/*, main.go, compose, logging test | P2c planı · `e5d346a`..`24a499d` |
-| 2026-10-14 | P2b: slog logger, request log, panic recovery, /health yoxlamaları, runtime log-ların slog-a keçməsi | shared/logging, api/rest/{middleware,handlers}.go, cmd/control-plane/main.go, compose, 10 runtime fayl | P2b planı · `b1fda2b`..`bdbce97` |
-| 2026-10-13 | P2a: kontrakt snapshot testləri, B14/B16/B21/B22, DB parolunun maskalanması, frontend xəta helper-i | api/rest/*, store/store.go, wireguard/manager.go, cmd/control-plane/main.go, web/src/api/errors.ts + 5 səhifə, scripts/update-contracts*.sh | P2a planı · `646ce20`..`f816289` |
-| 2026-10-13 | P3b-2: hazır olma şərti, host yoxlaması, INPUT təhvili, REST minor-ları, legacy SSH qoruması, M5/M10, `setup-firewall.sh` (boot unit, fail2ban, geri qayıdış) | firewall/{engine,cutover}.go, api/rest/*, store/firewall.go, netctl/nft/{compile,validate}.go, scripts/nft-versions-*.sh, deployments/docker/setup-firewall.sh, web/src/api/client.ts | P3b-2 planı · `2854f01`..`f22aaaa` |
-| 2026-10-13 | P3b-1 review fix: retry, legacy VPN sırası, allow/block ziddiyyəti, wg0 endpoint qoruması, runbook | server/internal/controlplane/firewall/{engine,iptables_import}.go, api/rest/{firewall_engine,firewall_handlers}.go, testlər, docs/runbooks/p3b1-firewall-engine.md, docs/api.md, docs/architecture.md, spec §6b | P3b-1 final review Important 1–4 |
-
-**Final review sonrası testlər:** Center `# tests 24 · # pass 24 · # fail 0` (fix dalğasının implementer-i icra edib); Go və shell dəyişməyib (final reviewer təkrar icra etdi: yaşıl).
-
-**P3/P7 planlarına ötürülənlər:** panel-dən xüsusi SSH portu bağlana bilər (`protectedPorts` yalnız 22) → P3; `unhandledRejection` handler-i gələcək asılmaları gizlədə bilər, reinstall catch-də SSH bağlantısı sızır → P7.
+| 2026-12-30 | Docker tabı: bir konteyneri VPN-ə qoşan hazır fayllar (yeni tətbiq, mövcud `docker-compose.yml`, konfiqi yeniləmək) | web `lib/dockerConnect.ts`, `components/{DockerConnect,ServerConfigModal,CopyButton}.tsx`, locales, testlər, bələdçilər | köhnə mətnlə qoşulan konteyneri heç bir tətbiq işlətmirdi |
+| 2026-12-30 | VPN qaydasında "Bu serverdəki konteynerlər", miqrasiya 036; iptables zəncirləri hər sinxronda əvvələ qayıdır | server/internal/{netctl/nft,controlplane/{firewall,store,api/rest}}, web `pages/Firewall`, NovusGate Center uninstall/firewall-engine, sənədlər | nftables-də hub konteynerləri VPN-ə bağlı idi |
+| 2026-12-30 | Quraşdırma skripti əvvəl serverə baxır (40/41/42, `--replace`, `--ignore-routes`), Center Join VPN-də davam düymələri | server `api/rest/enrollment.go` (+test), NovusGate Center/{lib/join.js,server.js,public/index.html}, web Linux tabı, sənədlər | mövcud VPN konfiqi soruşulmadan silinirdi |
+| 2026-12-30 | Yeni quraşdırmanın ünvan hovuzu `100.64.0.0/10`, miqrasiya 035, hovuz kartında bulud xəbərdarlığı | server `store/vpn_settings.go`, `migrations_sql/035`, NovusGate Center/scripts/install.sh, web `VPNPoolCard`, sənədlər | 10.x hovuz buluddakı serverin öz şəbəkəsini kəsirdi |
+| 2026-12-30 | nftables mühərriki hub restartından sonra özü başlayır (SSH portu `ssh.socket`-dən də, təkrar cəhd) | server `netctl/nft/detect.go`, `api/rest/firewall_engine.go`, `f2b/checks.go`, `cmd/control-plane` | Ubuntu 24.04-də sshd ilk qoşulmaya qədər işləmir |
+| 2026-12-30 | Serverin bütün xətaları panelin dilində (en+az), Go kodunu oxuyan qoruyucu test | web `api/{serverTexts,errors,client}.ts`, `i18n/`, `App`, `ServerConfigModal`, `NetworkStatus`, `pages/{Firewall,Nodes,Settings}`, testlər, sənədlər | istifadəçi tapşırığı |
+| 2026-12-30 | Grafana dashboard: başlıqlar və adlar dar ekranda və telefonda kəsilmir | web `public/grafana-novusgate.json`, `tests/monitoring.test.mjs`, sənədlər | istifadəçi tapşırığı |
+| 2026-12-30 | Audit: iki addımlı girişin birinci sorğusu uğursuz giriş kimi görünmür (`code_asked`) | server/internal/controlplane/api/rest/audit_handlers.go (+test), web `lib/auditText.ts`, `AuditPage`, locales, testlər, sənədlər | istifadəçi tapşırığı |
+| 2026-12-29 | Monitorinq: serverin log-unun Loki-yə göndərilməsi, girişlər və dəyişikliklər serverin log-unda, ikinci dashboard, miqrasiya 034 | server/internal/controlplane/{logs,otlp,store,api/rest,notify,quota}, cmd/control-plane, web `LogSection`, `ServiceFields`, `MonitoringCard`, `public/grafana-novusgate-logs.json`, locales, sənədlər | istifadəçi tapşırığı |
+| 2026-12-29 | Monitorinq: rəqəmlərin OpenTelemetry ilə göndərilməsi, miqrasiya 033 | server/internal/controlplane/{otlp,store,api/rest,notify}, cmd/control-plane, web `MonitoringCard`, `MonitoringSection`, `public/grafana-novusgate.json`, locales, sənədlər | istifadəçi tapşırığı |
+| 2026-12-29 | Monitorinq modulu: Prometheus üçün `/api/v1/metrics`, Grafana dashboard, paneldə Monitoring kartı, miqrasiya 032 | server/internal/controlplane/{metrics,store,api/rest}, web `MonitoringCard`, `lib/monitoring.ts`, `public/grafana-novusgate.json`, locales, sənədlər | istifadəçi tapşırığı |
+| 2026-12-29 | WireGuard xətasında əsl səbəb: jurnaldan 10 sətir, onlardan alınmayan əmr və xətası | server/internal/wireguard/{cause,manager}.go, server/internal/controlplane/notify/health.go, web `NetworkStatus`, sənədlər | istifadəçi tapşırığı |
+| 2026-12-28 | Xarab WireGuard açarı log-da, paneldə və mesajda gizlədilir | server/internal/wireguard/{hidekeys,manager}.go, server/internal/controlplane/notify/health.go, sənədlər | real `wg` ilə yoxlama: kəsilmiş açar tanınmırdı |
+| 2026-12-28 | Veb panel dayananda mesaj, miqrasiya 031 | server/internal/controlplane/{notify,store,api/rest}, cmd/control-plane, web `NotificationsCard`, locales, sənədlər | istifadəçi tapşırığı |
+| 2026-12-28 | WireGuard dayananda mesaj və kənar siqnalın kəsilməsi, miqrasiya 030 | server/internal/controlplane/{notify,store,api/rest}, cmd/control-plane, web `NotificationsCard`, locales, sənədlər | istifadəçi tapşırığı |
+| 2026-12-28 | Kənar izləmə: hər dəqiqə "işləyirəm" siqnalı (Healthchecks.io, Uptime Kuma), miqrasiya 029 | server/internal/controlplane/{notify,store,api/rest}, cmd/control-plane, web `NotificationsCard`, `lib/notifications.ts`, locales, sənədlər | istifadəçi tapşırığı: sönmüş server özü xəbər verə bilmir |
+| 2026-12-28 | Bildirişlər: email və webhook kanalları, serverin özü haqqında hadisələr (disk, yaddaş, CPU, reboot, yeniləmələr), miqrasiya 028 | server/internal/controlplane/{notify,hostadmin,store,api/rest}, cmd/control-plane, web `NotificationsCard`, `lib/notifications.ts`, locales, bələdçilər | istifadəçi tapşırığı |
+| 2026-12-28 | Təhlükəsizlik icmalı səhifəsi: firewall (IPv4/IPv6/boot), fail2ban, SSH, yeniləmələr — bütün serverlər | NovusGate Center: `scripts/security-check.sh`, `lib/security.js`, `server.js`, `public/index.html`, testlər, bələdçilər | istifadəçi tapşırığı (təklifin son addımı) |
+| 2026-12-28 | nftables keçidində rədd edilən giriş təkrarlanmır | NovusGate Center: `server.js` | fail2ban Center-i ban edə bilərdi |
+| 2026-12-24 | SSH giriş idarəsi Center-də: parolu bağlama (taymer + yeni girişlə təsdiq), Center-in öz açarı, hesabın açarları; rədd edilən giriş təkrarlanmır | NovusGate Center/{scripts/ssh-access.sh,lib/sshaccess.js,lib/ssh.js,lib/run.js,lib/scripts.js,server.js,public/index.html,test/ssh-access*.test.js,test/sshd.js,test/helpers.js,test/scripts.test.js}, bələdçilər, README(_AZ), CHANGELOG, docs/{security.md,runbooks/ssh-access.md} | Parolla SSH girişi botların əsas hədəfidir; dəyişiklik Center-i çöldə qoymamalıdır |
+| 2026-12-24 | Host quraşdırması: avtomatik təhlükəsizlik yeniləmələri, vaxt sinxronu, Docker log limiti — quraşdırıcıda və Center-də Server setup | NovusGate Center/{scripts/host-setup.sh,scripts/host-setup-run.sh,scripts/install.sh,scripts/uninstall.sh,lib/scripts.js,lib/hostsetup.js,server.js,public/index.html,test/host-setup*.test.js,*GUIDE*.md}, README(_AZ).md, CHANGELOG.md, docs/{deployment,security}.md, docs/runbooks/host-setup.md | Server yamaqsız, səhv saatla və limitsiz loglarla qalırdı; dockgate prinsipi: aşkarla → qur → təsdiqlə |
+| 2026-12-23 | nft standartdır; Center-də yoxlamalı keçid düyməsi, avtomatik geri qaytarma | NovusGate Center/{scripts/firewall-engine.sh,scripts/install.sh,lib/scripts.js,server.js,public/index.html,test/firewall-engine*.test.js,test/sshd.js}, README(_AZ).md, bələdçilər, docs | Qoruyucu mexanizmlər yalnız nft-də idi, standart isə iptables |
+| 2026-12-23 | fail2ban mühərrik dəyişəndə ban hərəkətini itirmir; təhvil DOCKER-USER olmayan hostda bitir | server/deployments/docker/setup-firewall.sh (+test), NovusGate Center/scripts/uninstall.sh, server/internal/controlplane/{firewall/cutover.go,f2b/*}, web i18n | Stenddə real alətlərlə tapıldı: fail2ban işləyir, amma ban etmirdi |
+| 2026-12-23 | Fail2ban ayarları qalıcı; artan ban, recidive, qoruma yoxlaması, özünü banlama qoruması; Center rədd edilmiş girişi təkrarlamır | server/internal/controlplane/{f2b/**,api/rest/fail2ban_settings*.go,api/rest/handlers.go,dto_*.go,openapi.go}, web/src/pages/Fail2Ban, web/src/lib/fail2ban.ts, web i18n, NovusGate Center/{server.js,public/index.html,scripts/{install,uninstall,update}.sh}, docs | Paneldəki ayarlar reload/reboot-da itirdi, təkrar hücum edən həmişə 1 saat ban alırdı |
+| 2026-12-23 | Center-ə giriş: master parolu daxil edən brauzer sessiya alır | NovusGate Center/{lib/session.js,lib/origin.js,server.js,public/index.html,test/session.test.js,test/center.js}, Center bələdçiləri, docs/security.md, CHANGELOG.md | Açıq Center-i porta çatan hər kəs idarə edə bilirdi |
+| 2026-12-23 | Center fəaliyyət olmadıqda özü kilidlənir; hər kilid terminalları bağlayır | NovusGate Center/{lib/autolock.js,lib/jobs.js,lib/store.js,server.js,public/index.html,test/autolock.test.js,test/vault-live.test.js}, Center bələdçiləri, docs/security.md, CHANGELOG.md | Açıq qalmış Center dayandırılana qədər açıq qalırdı |
+| 2026-12-23 | Center SSH sirlərini master parolla şifrələyir; kilid ekranı, Lock, parol dəyişmə, Forgot | NovusGate Center/{lib/vault.js,lib/store.js,server.js,public/index.html,test/vault*.test.js,test/center.js,test/{hostkey-live,name-routes,listen-live}.test.js}, Center bələdçiləri, docs/security.md, CHANGELOG.md | servers.json SSH parollarını açıq mətnlə saxlayırdı |
+| 2026-12-23 | Center SSH host açarını yadda saxlayır və yoxlayır (TOFU), Forget host key | NovusGate Center/{lib/hostkey.js,lib/ssh.js,modules/log_service.js,server.js,public/index.html,test/hostkey*.test.js,test/sshd.js}, Center bələdçiləri, docs/security.md, CHANGELOG.md | Center serverin kimliyini yoxlamadan root parolunu göndərirdi |
+| 2026-12-23 | README panel şəkilləri yeni menyu ilə (0–15) + 16, 17; imkanlar siyahısı və menyu yolları | web/public/photo/web/*.png, README(_AZ).md, */USER_GUIDE(_AZ).md | Köhnə şəkillər yan paneldə şəbəkə seçimini və düz menyunu göstərirdi |
+| 2026-12-23 | Hər səhifə və hər tab üçün "?" izahı (4 hissə, en+az) | web/src/components/PageHelp.tsx, web/src/i18n/locales/*/helpPages.json, web/src/pages/**, web/tests/pageHelp.test.mjs | İstifadəçi istəyi: bölmənin nə üçün olduğu, qaydaları və necə işlədildiyi paneldə görünsün |
+| 2026-12-23 | İki addımlı giriş (TOTP + ehtiyat kodları + admin sıfırlaması + hamı üçün məcburilik) | server/internal/{shared/totp,controlplane/store/two_factor.go,controlplane/store/migrations_sql/027_two_factor.sql,controlplane/api/rest/two_factor.go}, web/src/{App.tsx,lib/loginStep.ts,pages/Settings/{TwoFactorCard,SecurityCard}.tsx} | Panel yalnız parolla qorunurdu |
+| 2026-12-23 | Paketlər yeniləndi (npm audit 0); Center yalnız lokal dinləyir və yad Host-u rədd edir | web/package(-lock).json, NovusGate Center/{package(-lock).json,lib/listen.js,server.js,test/listen*.test.js}, 4 tsx tip düzəlişi | 17 məlum boşluq; Center girişsiz bütün interfeyslərdə dinləyirdi |
+| 2026-12-23 | Menyu qrupları, Cihazlar səhifəsində şəbəkə filtri, tablar ünvanda, panelin təsdiq pəncərəsi, Parametrlər tabları, cihaz səhifəsi | web/src/{lib/navigation.ts,lib/tabs.ts,components/{Layout,Confirm,useTabParam}.tsx,pages/**}, web/tests/{navigation,tabs}.test.mjs, web/USER_GUIDE(_AZ).md | Eyni iş bir neçə yerdə fərqli idi; yan panel seçimi yalnız bir səhifəyə təsir edirdi |
+| 2026-12-23 | Firewall: panel köhnə endpoint-lərdə təsdiq addımını istəyir; təkrar düymələr çıxarıldı | server/internal/controlplane/api/rest/firewall_v1_nft.go (+test), web/src/api/client.ts, web/src/pages/Firewall/* | Port açmaq bir tabda dərhal, digərində təsdiqlə tətbiq olunurdu |
+| 2026-12-23 | Server: ad/parol yoxlaması, təkrar ad 409, səhv id 404 | server/internal/controlplane/{api/rest/names.go,api/rest/handlers.go,api/rest/config_handlers.go,store/names.go,store/store.go} + testlər, web apiErrors/helpSettings | `123` parolu qəbul olunurdu; təkrar ad 500 və baza mesajı verirdi |
+| 2026-12-23 | Panel: qlobal təsdiq banneri, 404 səhifəsi, şəbəkə pəncərəsi Modal-da, audit mətnləri | web/src/{components/Layout.tsx,App.tsx,pages/NotFound,pages/Networks,lib/auditText.ts,pages/Firewall} | Banner 4 firewall tabında və əksər səhifələrdə görünmürdü; boş səhifə; xam API yolu |
+| 2026-12-22 | İşıqlı rejimdə cihaz sətrinin hover-ində boz mətn gray-600, "—"/ikonlar gray-500 | web/src/pages/Nodes/Nodes.tsx, web/tests/stickyColumn.test.mjs | gray-500 hover-də 4.39:1, gray-400 2.31:1 |
+| 2026-12-22 | security.md: Center-in "açıq CORS" qeydi düzəldildi (origin yoxlaması, bütün interfeyslərdə dinləmə) | docs/security.md | 2026-10-15-dən CORS bağlıdır, sənəd köhnə qalmışdı |
+| 2026-12-22 | README-dəki Center Join VPN şəkli yeni mətnlə (Devices →) yenidən çəkildi | web/public/photo/installer/5.png | Şəkildə köhnə "Nodes →" görünürdü |
+| 2026-12-22 | Center Join VPN mətni panelin menyu adını işlədir: Devices → Connect → Linux | NovusGate Center/{public/index.html,lib/join.js,server.js,test/join.test.js}, docs/deployment.md | Paneldə menyu "Devices"-dir, Center "Nodes" yazırdı |
+| 2026-12-22 | Topologiyada qutular üst-üstə düşmür; xəritə 0.2-yə qədər kiçilir | web/src/lib/topology.ts, web/src/pages/Topology/TopologyPage.tsx, web/src/pages/Networks/NetworkTopology.tsx, web/tests/topologyOverlap.test.mjs | Sabit 150px cihaz qövsü, sabit 280px şəbəkə məsafəsi |
+| 2026-12-22 | Center `npm start` ilə Install/Update işləyir | NovusGate Center/{server.js,lib/projectRoot.js,lib/archive.js,test/project-root.test.js,DEVELOPER_GUIDE(_AZ).md} | Sabit `/project_root`; GNU tar `C:` yolu |
+| 2026-12-22 | İşıqlı rejimdə sətrin hover rəngi gray-100; yaşıl Transfer rəqəmi oxunaqlı | web/src/components/ui.tsx, web/src/pages/Nodes/Nodes.tsx, web/tests/stickyColumn.test.mjs | gray-50 ağ fonda görünmürdü |
+| 2026-12-22 | Hover sətirdə Virtual IP, label və kvota zolağı seçilir | web/src/components/ui.tsx, web/src/pages/Nodes/Nodes.tsx, web/tests/stickyColumn.test.mjs | Fonları hover sətri ilə eyni idi |
+| 2026-12-22 | Yapışıq hərəkət sütunu sətrin hover rəngini alır | web/src/pages/Nodes/Nodes.tsx, web/tests/stickyColumn.test.mjs | Sütunun öz fonu hover-i örtürdü |
+| 2026-12-22 | Cihaz cədvəlində "Last seen" tək sətirdə | web/src/pages/Nodes/Nodes.tsx | Dar cədvəldə hər sözdə bükülürdü |
+| 2026-12-22 | Telefon: Fail2Ban ekrana sığır, cihaz statusu adın altında, marşrut cədvəli sürüşür | web/src/pages/{Fail2Ban/Fail2Ban.tsx,Nodes/Nodes.tsx,Server/ServerTabs.tsx} | Sətirlər bükülmürdü; yapışıq sütunun sərhədi yox idi |
+| 2026-12-21 | Qaranlıq rejimdə boz mətn bir ton açıldı; `secondary` düymənin hover fonu | web/src (41 fayl), web/tests/darkText.test.mjs | `text-gray-500`-ün dark qarşılığı yox idi |
+| 2026-12-21 | Qaranlıq rejimdə oxunmayan mətnlər | web/index.html, web/src (19 fayl), web/tests/darkText.test.mjs | `body`-nin dark mətn rəngi yox idi |
+| 2026-12-21 | README ekran görüntüləri hazırkı panel və Center-dən | web/public/photo/, README.md, README_AZ.md | Yanvar şəkilləri köhnə idi, real IP-lər görünürdü |
+| 2026-12-21 | Panel: Viewer = "İzləyici"; istifadəsiz WebSocket kodu silindi | web/src/{i18n/locales/az/settings.json,store,types,hooks}, web/tests/roles.test.mjs | İki fərqli ad; ölü kod |
+| 2026-12-21 | Center: ad yoxlaması, Prune mətni, konteyner düymələri | NovusGate Center/{server.js,lib/validate.js,modules/fail2ban.js,public/index.html,test/} | Ad yoxlanmadan shell-ə gedirdi; import yox idi |
+| 2026-12-21 | Qalan bələdçilər və CHANGELOG hazırkı sistemə uyğun | server/DEVELOPER_GUIDE(_AZ).md, NovusGate Center/*_GUIDE(_AZ).md, web/*_GUIDE(_AZ).md, CHANGELOG.md | JWT, köhnə yollar, köhnə menyu və portlar yazılmışdı |
+| 2026-12-21 | README və server istifadəçi bələdçiləri hazırkı sistemə uyğun | README.md, README_AZ.md, server/USER_GUIDE.md, server/USER_GUIDE_AZ.md | Köhnə və səhv iddialar, çatışmayan rollar |

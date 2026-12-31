@@ -3,6 +3,8 @@ package quota
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/novusgate/novusgate/internal/controlplane/traffic"
@@ -166,9 +168,6 @@ func (t *Tracker) Observe(ctx context.Context, samples []traffic.Sample) error {
 func gigabytes(b int64) string { return fmt.Sprintf("%.1f GB", float64(b)/1e9) }
 
 func (t *Tracker) notify(ctx context.Context, nodeID string, p models.LimitProfile, q Profile, st State, e Event) {
-	if t.Notify == nil {
-		return
-	}
 	name := nodeID
 	if n, err := t.Store.GetNode(ctx, nodeID); err == nil && n != nil {
 		name = n.Name
@@ -194,5 +193,8 @@ func (t *Tracker) notify(ctx context.Context, nodeID string, p models.LimitProfi
 			text += " The firewall runs in iptables mode and does not enforce quotas."
 		}
 	}
-	t.Notify(key, text)
+	slog.Info("traffic quota", "node", name, "text", strings.TrimPrefix(text, "NovusGate: "))
+	if t.Notify != nil {
+		t.Notify(key, text)
+	}
 }

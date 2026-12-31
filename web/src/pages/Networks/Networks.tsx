@@ -14,10 +14,12 @@ import {
   useVPNSettings,
 } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
+import { useConfirm } from '@/components/Confirm'
 import { HelpTip } from '@/components/HelpTip'
 import { PageHeader } from '@/components/Layout'
 import { NetworkInterfaceStatus } from '@/components/NetworkStatus'
-import { FirewallPendingNotice, NetworkTunnel, TunnelChoice } from '@/components/Tunnel'
+import { NetworkTunnel, TunnelChoice } from '@/components/Tunnel'
+import { Modal } from '@/components/ui'
 import { dateFnsLocale } from '@/i18n'
 import { networkLabel, networkMatches } from '@/lib/networkDisplay'
 import { networkScope } from '@/lib/roles'
@@ -25,6 +27,7 @@ import type { CreateNetworkForm } from '@/types'
 
 export const Networks = () => {
   const { t } = useTranslation('networks')
+  const ask = useConfirm()
   // Networks are changed by operators and admins (P9a).
   const canEdit = useAllowed('networks', 'edit')
   // A role limited to listed networks cannot create or delete networks; one
@@ -61,8 +64,14 @@ export const Networks = () => {
     }
   }
 
+  const closeCreate = () => {
+    setIsCreateModalOpen(false)
+    setErrorMessage(null)
+  }
+
   const handleDelete = async (id: string, name: string) => {
-    if (confirm(t('deleteConfirm', { name }))) {
+    // Deleting a network cuts off every device in it: its name is typed first.
+    if (await ask(t('deleteConfirm', { name }), { danger: true, typed: name })) {
       try {
         await deleteMutation.mutateAsync(id)
       } catch (error) {
@@ -82,6 +91,7 @@ export const Networks = () => {
   return (
     <div>
       <PageHeader
+        help="networks.page"
         title={t('title')}
         description={t('description')}
         actions={
@@ -97,8 +107,6 @@ export const Networks = () => {
           )
         }
       />
-
-      <FirewallPendingNotice className="mb-4" />
 
       {scope.mode === 'own' && (
         <div
@@ -253,7 +261,7 @@ export const Networks = () => {
               <Plus className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
             <span className="font-medium text-gray-900 dark:text-white">{t('newCard.title')}</span>
-            <p className="text-sm text-gray-500 text-center mt-2 max-w-[200px]">
+            <p className="text-sm text-gray-500 dark:text-gray-400 text-center mt-2 max-w-[200px]">
               {t('newCard.description')}
             </p>
           </button>
@@ -261,105 +269,101 @@ export const Networks = () => {
       </div>
 
       {/* Create Modal */}
-      {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
-              {t('form.title')}
-            </h2>
-            <form onSubmit={handleCreate}>
-              <div className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="net-1"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-                  >
-                    {t('form.name')}
-                    <HelpTip k="helpNetworks:name" />
-                  </label>
-                  <input
-                    data-help="helpNetworks:name"
-                    id="net-1"
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-                    placeholder={t('form.namePlaceholder')}
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="net-2"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-                  >
-                    {t('card.cidrRange')}
-                    <HelpTip k="helpNetworks:cidr" />
-                  </label>
-                  <input
-                    data-help="helpNetworks:cidr"
-                    id="net-2"
-                    type="text"
-                    value={formData.cidr}
-                    onChange={(e) => setFormData({ ...formData, cidr: e.target.value.trim() })}
-                    className="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-                    placeholder={
-                      vpn?.next_cidr
-                        ? t('form.cidrAuto', { next: vpn.next_cidr })
-                        : t('form.cidrPlaceholder')
-                    }
-                  />
-                  <p className="mt-1 text-xs text-gray-500">
-                    {t('form.cidrHint', { pool: vpn?.pool ?? '10.0.0.0/8' })}
-                  </p>
-                </div>
+      {/* The shared Modal: Escape and a click outside close it, as everywhere else. */}
+      <Modal isOpen={isCreateModalOpen} onClose={closeCreate} title={t('form.title')}>
+        <form onSubmit={handleCreate}>
+          <div className="space-y-4">
+            <div>
+              <label
+                htmlFor="net-1"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              >
+                {t('form.name')}
+                <HelpTip k="helpNetworks:name" />
+              </label>
+              <input
+                data-help="helpNetworks:name"
+                id="net-1"
+                type="text"
+                required
+                maxLength={100}
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                placeholder={t('form.namePlaceholder')}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="net-2"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              >
+                {t('card.cidrRange')}
+                <HelpTip k="helpNetworks:cidr" />
+              </label>
+              <input
+                data-help="helpNetworks:cidr"
+                id="net-2"
+                type="text"
+                value={formData.cidr}
+                onChange={(e) => setFormData({ ...formData, cidr: e.target.value.trim() })}
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                placeholder={
+                  vpn?.next_cidr
+                    ? t('form.cidrAuto', { next: vpn.next_cidr })
+                    : t('form.cidrPlaceholder')
+                }
+              />
+              {vpn?.pool && (
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {t('form.cidrHint', { pool: vpn.pool })}
+                </p>
+              )}
+            </div>
 
-                <div>
-                  <TunnelChoice
-                    name="new-network-tunnel"
-                    value={formData.tunnel_mode ?? 'split'}
-                    onChange={(mode) => setFormData({ ...formData, tunnel_mode: mode })}
-                    fullBlocked={isAdmin ? null : t('tunnel.blockRole')}
-                  />
-                  <p className="mt-1 text-xs text-gray-500">{t('tunnel.formHint')}</p>
-                </div>
+            <div>
+              <TunnelChoice
+                name="new-network-tunnel"
+                value={formData.tunnel_mode ?? 'split'}
+                onChange={(mode) => setFormData({ ...formData, tunnel_mode: mode })}
+                fullBlocked={isAdmin ? null : t('tunnel.blockRole')}
+              />
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {t('tunnel.formHint')}
+              </p>
+            </div>
 
-                <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg flex gap-3 text-sm text-blue-800 dark:text-blue-200">
-                  <Shield className="w-5 h-5 shrink-0" />
-                  <p>{t('form.interfaceNote')}</p>
-                </div>
+            <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg flex gap-3 text-sm text-blue-800 dark:text-blue-200">
+              <Shield className="w-5 h-5 shrink-0" />
+              <p>{t('form.interfaceNote')}</p>
+            </div>
 
-                {/* Error Message */}
-                {errorMessage && (
-                  <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4 rounded-lg text-sm text-red-700 dark:text-red-300">
-                    <strong>{t('error')}</strong> {errorMessage}
-                  </div>
-                )}
+            {/* Error Message */}
+            {errorMessage && (
+              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4 rounded-lg text-sm text-red-700 dark:text-red-300">
+                <strong>{t('error')}</strong> {errorMessage}
               </div>
-
-              <div className="flex justify-end gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCreateModalOpen(false)
-                    setErrorMessage(null)
-                  }}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-                >
-                  {t('common:actions.cancel')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending}
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50"
-                >
-                  {createMutation.isPending ? t('creating') : t('create')}
-                </button>
-              </div>
-            </form>
+            )}
           </div>
-        </div>
-      )}
+
+          <div className="flex justify-end gap-3 mt-6">
+            <button
+              type="button"
+              onClick={closeCreate}
+              className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+            >
+              {t('common:actions.cancel')}
+            </button>
+            <button
+              type="submit"
+              disabled={createMutation.isPending}
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50"
+            >
+              {createMutation.isPending ? t('creating') : t('create')}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   )
 }

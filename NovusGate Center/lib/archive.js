@@ -26,12 +26,15 @@ function newArchivePath() {
   return path.join(os.tmpdir(), `novusgate-${crypto.randomBytes(8).toString('hex')}.tar.gz`);
 }
 
-// createProjectArchive packs server/ and web/ from projectRoot.
+// createProjectArchive packs server/ and web/ from projectRoot. tar runs in
+// the temp folder and gets the archive by name: GNU tar (first in PATH under
+// Git Bash) reads an archive path with a colon, such as C:\Users\..., as
+// host:path and fails with "Cannot connect to C:".
 function createProjectArchive(projectRoot) {
   const archivePath = newArchivePath();
-  const args = ['-czf', archivePath, '-C', projectRoot, ...ARCHIVE_EXCLUDES, 'server', 'web'];
+  const args = ['-czf', path.basename(archivePath), '-C', projectRoot, ...ARCHIVE_EXCLUDES, 'server', 'web'];
   return new Promise((resolve, reject) => {
-    execFile('tar', args, (error, stdout, stderr) => {
+    execFile('tar', args, { cwd: path.dirname(archivePath) }, (error, stdout, stderr) => {
       if (error) reject(new Error((stderr || error.message).trim()));
       else resolve(archivePath);
     });

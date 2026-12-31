@@ -31,7 +31,7 @@ export const BlockedIPsTab = ({ blockedIPs, onUnblock, unblockLoading }: Blocked
                   </div>
                   <div>
                     <span className="font-mono font-medium">{rule.source}</span>
-                    <div className="flex items-center gap-2 text-xs text-gray-500">
+                    <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                       <span>{t('blockedIps.chain', { chain: rule.chain })}</span>
                       <span>•</span>
                       <span>{t('blockedIps.rule', { number: rule.number })}</span>
@@ -58,7 +58,7 @@ export const BlockedIPsTab = ({ blockedIPs, onUnblock, unblockLoading }: Blocked
             ))}
           </div>
         ) : (
-          <div className="text-center py-12 text-gray-500">
+          <div className="text-center py-12 text-gray-500 dark:text-gray-400">
             <CheckCircle className="w-12 h-12 mx-auto mb-3 text-green-500" />
             <p className="font-medium">{t('blockedIps.emptyTitle')}</p>
             <p className="text-sm">{t('blockedIps.emptyHint')}</p>

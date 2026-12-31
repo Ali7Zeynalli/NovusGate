@@ -3,6 +3,8 @@
  * Provides fail2ban status and banned IPs information
  */
 
+const { validJailName, validBannedAddress } = require('../lib/validate');
+
 /**
  * Execute SSH command and return result
  */
@@ -184,6 +186,9 @@ function registerRoutes(app, loadServers, createSSHConnection) {
     
     if (!jail || !ip) {
       return res.status(400).json({ error: 'jail and ip are required' });
+    }
+    if (!validJailName(jail) || !validBannedAddress(ip)) {
+      return res.status(400).json({ error: 'A valid jail name and IP address are required' });
     }
 
     const data = loadServers();

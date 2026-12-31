@@ -1,23 +1,25 @@
-# NovusGate Web Dashboard - Developer Təlimatı
+# NovusGate Veb Panel - Developer Təlimatı
 
 ## İcmal
 
-NovusGate Web Dashboard, WireGuard mesh VPN şəbəkələrini idarə etmək üçün müasir, responsiv React tətbiqidir. Node idarəçiliyi, şəbəkə monitorinqi və istifadəçi administrasiyası üçün vizual interfeys təqdim edir.
+Veb panel React ilə yazılmış tək səhifəli tətbiqdir. O, yalnız öz origin-indəki control plane REST API-si ilə danışır. Bu təlimat panelin kodundan bəhs edir; API [server developer təlimatında](../server/DEVELOPER_GUIDE_AZ.md) və avtomatik yaradılan [OpenAPI sənədində](../server/internal/controlplane/api/rest/testdata/openapi.json) təsvir olunub.
 
 ## Texnologiya Yığını
 
 | Texnologiya | Versiya | Məqsəd |
 |-------------|---------|--------|
-| React | 18.x | UI Framework |
-| TypeScript | 5.x | Tip Təhlükəsizliyi |
-| Vite | 5.x | Build Aləti & Dev Server |
-| Tailwind CSS | 3.x | Stil (Qaranlıq Rejim dəstəyi) |
-| React Query | 5.x | Server State İdarəçiliyi |
-| Zustand | 4.x | Client State İdarəçiliyi |
-| React Router | 6.x | Marşrutlaşdırma |
-| Axios | 1.x | HTTP Client |
-| Lucide React | - | İkonlar |
-| clsx | - | Class Name Utility |
+| React | 18 | interfeys |
+| TypeScript | 5, strict | tiplər |
+| Vite | 5 | inkişaf serveri və build |
+| Tailwind CSS | 3 | görünüş |
+| TanStack React Query | 5 | server məlumatları |
+| Zustand | 4 | klient vəziyyəti |
+| React Router | 6 | marşrutlar |
+| Axios | 1 | HTTP |
+| i18next, react-i18next | 23, 15 | ingiliscə və azərbaycanca |
+| React Flow | 11 | topologiya |
+| Recharts | 2 | qrafiklər |
+| Biome | 2 | lint və format |
 
 ## Qovluq Strukturu
 
@@ -25,467 +27,174 @@ NovusGate Web Dashboard, WireGuard mesh VPN şəbəkələrini idarə etmək üç
 web/
 ├── src/
 │   ├── api/
-│   │   └── client.ts          # Axios instance, API funksiyaları, React Query hooks
-│   ├── components/
-│   │   ├── ui.tsx             # Təkrar istifadə edilən UI komponentləri
-│   │   ├── Layout.tsx         # Sidebar ilə əsas layout
-│   │   ├── CreateNodeModal.tsx    # Yeni peer yaratma formu
-│   │   ├── EditNodeModal.tsx      # Peer redaktə formu
-│   │   └── ServerConfigModal.tsx  # WireGuard config & QR kod göstəricisi
-│   ├── pages/
-│   │   ├── Dashboard.tsx      # İcmal statistikası
-│   │   ├── Networks.tsx       # Şəbəkə idarəçiliyi (CRUD)
-│   │   ├── Nodes.tsx          # Peer/Node idarəçiliyi
-│   │   └── Settings.tsx       # İstifadəçi & şifrə idarəçiliyi
-│   ├── store/
-│   │   └── index.ts           # Zustand store (auth, theme, sidebar)
-│   ├── types/
-│   │   └── index.ts           # TypeScript interfeysləri
-│   ├── App.tsx                # Router & Auth wrapper
-│   └── main.tsx               # React DOM giriş nöqtəsi
-├── public/                    # Statik aktivlər
-├── index.html                 # HTML giriş nöqtəsi
-├── nginx.conf                 # Production HTTPS konfiqurasiyası
-├── Dockerfile                 # Multi-stage Docker build
-├── vite.config.ts             # Vite konfiqurasiyası
-├── tailwind.config.js         # Tailwind CSS konfiqurasiyası
-└── tsconfig.json              # TypeScript konfiqurasiyası
+│   │   ├── client.ts          # Axios klienti, API metodları, React Query hook-ları
+│   │   ├── errors.ts          # {error:{code,message}} oxuyur, panelin dilində deyir
+│   │   ├── serverTexts.ts     # serverin ingiliscə cümlələri və mətnlərinin adları
+│   │   └── openapi.d.ts       # avtomatik yaradılır, əl ilə dəyişməyin
+│   ├── components/            # Layout, ui.tsx, HelpTip, Tunnel, modallar, ...
+│   ├── i18n/
+│   │   ├── index.ts
+│   │   └── locales/<az|en>/   # hər namespace üçün bir JSON faylı
+│   ├── lib/                   # React-siz məntiq, testlərlə örtülüb
+│   ├── pages/                 # hər səhifə üçün qovluq: Audit, Dashboard, Fail2Ban,
+│   │                          #   Firewall, Groups, Networks, Nodes, Server,
+│   │                          #   Settings, Topology
+│   ├── store/index.ts         # Zustand store
+│   ├── types/index.ts         # yaradılan API tiplərinin alias-ları
+│   ├── App.tsx                # marşrutlar, giriş səhifəsi, query client
+│   └── main.tsx
+├── tests/                     # *.test.mjs, i18nScan.mjs, helpScan.mjs
+├── nginx/default.conf.template
+├── Dockerfile
+├── biome.json
+└── vite.config.ts
 ```
 
-## Əsas Komponentlər
+## İnkişaf
 
-### API Client (`src/api/client.ts`)
-
-Axios və React Query ilə mərkəzləşdirilmiş API qatı:
-
-```typescript
-// Interceptor-larla Axios instance
-// Same origin: the panel's nginx proxies /api to the control plane and adds
-// the API key (the Vite dev server proxies /api to localhost:8080).
-const axiosInstance = axios.create({
-  baseURL: '/api/v1',
-});
-
-// Sessiya tokeninin əlavəsi
-axiosInstance.interceptors.request.use((config) => {
-  const token = localStorage.getItem('auth_token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
-
-// API Funksiyaları
-export const api = {
-  login: (username: string, password: string) => Promise<LoginResponse>,
-  getNodes: () => Promise<Node[]>,
-  createNode: (data: CreateNodeRequest) => Promise<Node>,
-  updateNode: (id: string, data: UpdateNodeRequest) => Promise<Node>,
-  deleteNode: (id: string) => Promise<void>,
-  getNodeConfig: (id: string) => Promise<string>,
-  getNodeQrCode: (id: string) => Promise<Blob>,
-  // ... digər endpoint-lər
-};
-
-// React Query Hooks
-export const useNodes = () => useQuery({ queryKey: ['nodes'], queryFn: api.getNodes });
-export const useCreateNode = () => useMutation({ mutationFn: api.createNode });
-```
-
-### State İdarəçiliyi (`src/store/index.ts`)
-
-Client-side state üçün Zustand store:
-
-```typescript
-interface AppState {
-  // Auth
-  isAuthenticated: boolean;
-  user: User | null;
-  login: (user: User, token: string) => void;
-  logout: () => void;
-  
-  // UI
-  sidebarOpen: boolean;
-  toggleSidebar: () => void;
-  theme: 'light' | 'dark';
-  setTheme: (theme: 'light' | 'dark') => void;
-}
-```
-
-### UI Komponentləri (`src/components/ui.tsx`)
-
-Təkrar istifadə edilən komponent kitabxanası:
-
-| Komponent | Props | Təsvir |
-|-----------|-------|--------|
-| `Button` | variant, size, loading, disabled | Əsas əməliyyat düyməsi |
-| `Card` | padding, className | Konteyner kartı |
-| `Badge` | variant (success/warning/danger/info) | Status nişanları |
-| `StatusIndicator` | status, showLabel | Online/offline göstəricisi |
-| `Input` | label, error, helperText | Form input |
-| `Select` | label, options, error | Dropdown seçim |
-| `Modal` | isOpen, onClose, title, size | Dialoq modalı |
-| `Table` | columns, data, onRowClick, loading | Data cədvəli |
-| `StatCard` | title, value, icon, change | Statistika kartı |
-| `EmptyState` | icon, title, description, action | Boş vəziyyət placeholder |
-
-### Səhifə Komponentləri
-
-#### Dashboard (`src/pages/Dashboard.tsx`)
-- Ümumi/online/offline node saylarını göstərir
-- Son aktivlik siyahısını göstərir
-- `StatCard` komponentlərindən istifadə edir
-
-#### Nodes (`src/pages/Nodes.tsx`)
-- Bütün peer-ləri status, IP, transfer statistikası ilə siyahılayır
-- Yaratma/Redaktə/Silmə əməliyyatları
-- Config yükləmə & QR kod generasiyası
-- Filtrasiya və axtarış
-
-#### Networks (`src/pages/Networks.tsx`)
-- Şəbəkə CRUD əməliyyatları
-- Subnet konfiqurasiyası
-- Node təyinatı
-
-#### Settings (`src/pages/Settings.tsx`)
-- Şifrə dəyişmə formu
-- İstifadəçi idarəçiliyi (yalnız admin)
-- Dashboard istifadəçilərini yaratma/silmə
-
-#### Firewall (`src/pages/Firewall.tsx`)
-
-Çoxlu tab-lı hərtərəfli firewall idarəetmə səhifəsi:
-
-**Komponent Strukturu:**
-```typescript
-// Əsas komponent
-export const Firewall: React.FC
-
-// Tab komponentləri
-const OverviewTab: React.FC<OverviewTabProps>
-const HostRulesTab: React.FC<HostRulesTabProps>
-const OpenPortsTab: React.FC<OpenPortsTabProps>
-const VPNRulesTab: React.FC<VPNRulesTabProps>
-const BlockedIPsTab: React.FC<BlockedIPsTabProps>
-
-// Modal komponent
-const VPNRuleModal: React.FC<VPNRuleModalProps>
-```
-
-**İstifadə Olunan API Hook-ları:**
-```typescript
-// Host Firewall
-useFirewallRules()      // GET /api/v1/firewall/rules
-useOpenPort()           // POST /api/v1/firewall/open-port
-useClosePort()          // POST /api/v1/firewall/close-port
-useBlockIP()            // POST /api/v1/firewall/block-ip
-useAllowIP()            // POST /api/v1/firewall/allow-ip
-useDeleteFirewallRule() // DELETE /api/v1/firewall/rules
-useResetFirewall()      // POST /api/v1/firewall/reset
-
-// VPN Firewall
-useVPNFirewallRules()       // GET /api/v1/vpn-firewall/rules
-useCreateVPNFirewallRule()  // POST /api/v1/vpn-firewall/rules
-useUpdateVPNFirewallRule()  // PUT /api/v1/vpn-firewall/rules/:id
-useDeleteVPNFirewallRule()  // DELETE /api/v1/vpn-firewall/rules/:id
-useApplyVPNFirewallRules()  // POST /api/v1/vpn-firewall/apply
-```
-
-**TypeScript İnterfeysləri:**
-```typescript
-interface FirewallRule {
-  number: number;
-  target: string;
-  protocol: string;
-  source: string;
-  destination: string;
-  port?: string;
-  in_interface?: string;
-  out_interface?: string;
-  chain: string;
-  protected: boolean;
-}
-
-interface VPNFirewallRule {
-  id: string;
-  name: string;
-  description?: string;
-  source_type: VPNEndpointType;
-  source_network_id?: string;
-  source_network_name?: string;
-  source_node_id?: string;
-  source_node_name?: string;
-  source_ip?: string;
-  dest_type: VPNEndpointType;
-  dest_network_id?: string;
-  dest_network_name?: string;
-  dest_node_id?: string;
-  dest_node_name?: string;
-  dest_ip?: string;
-  protocol: VPNFirewallProtocol;
-  port?: string;
-  action: VPNFirewallAction;
-  priority: number;
-  enabled: boolean;
-}
-
-type VPNEndpointType = 'any' | 'network' | 'node' | 'custom';
-type VPNFirewallProtocol = 'all' | 'tcp' | 'udp' | 'icmp';
-type VPNFirewallAction = 'accept' | 'drop' | 'reject';
-```
-
-**Əsas Xüsusiyyətlər:**
-- Tab əsaslı naviqasiya (Overview, Host Rules, Open Ports, VPN Rules, Blocked IPs)
-- Qorunan port aşkarlanması (SSH, WireGuard, API)
-- VPN qayda prioritet sistemi
-- VPN qaydaları dəyişdikdə avtomatik AllowedIPs sinxronizasiyası
-- Real vaxt qayda tətbiqi
-
-### Modal Komponentləri
-
-#### CreateNodeModal
-- Peer adı input
-- Bitmə vaxtı seçimləri: Daimi, 1 saat, 1 gün, 1 həftə, Xüsusi
-- Serverdə WireGuard açarlarını avtomatik generasiya edir
-
-#### EditNodeModal
-- Ad, status, bitmə vaxtını redaktə etmək
-- Cihaz metadata-sı (OS, arch, hostname)
-- Vaxt limitlərini uzatmaq və ya silmək
-
-#### ServerConfigModal
-- Multi-tab interfeys:
-  - **General**: Config mətni + QR kod
-  - **Windows**: Yükləmə linki + təlimatlar
-  - **macOS**: App Store linki + təlimatlar
-  - **Linux**: Bir sətirlik quraşdırma skripti + manual addımlar
-  - **Docker**: Docker run əmri
-
-## İnkişaf Mühitinin Qurulması
-
-### Tələblər
-- Node.js 18+
-- npm və ya yarn
-
-### Mühit Dəyişənləri
-
-Heç bir dəyişən lazım deyil. Web `/api/v1`-i öz origin-indən çağırır:
-- inkişafda Vite dev serveri `/api`-ni `http://localhost:8080`-ə proxy edir;
-- production-da panelin nginx-i bunu edir və API açarını əlavə edir.
-
-`VITE_API_URL` və `VITE_API_KEY` artıq oxunmur. İnkişafda control-plane API açarı tələb edirsə, onu `novusgate_API_KEY` olmadan başladın.
-
-### Yerli İşə Salma
+Docker image-i Node.js 20 işlədir.
 
 ```bash
-# Asılılıqları quraşdırın
 cd web
 npm install
-
-# Development server başladın
-npm run dev
+npm run dev          # http://localhost:3000
 ```
 
-Giriş: `http://localhost:3000`
+Vite `/api`-ni `http://localhost:8080`-ə ötürür, ona görə orada control plane cavab verməlidir. Panelə mühit dəyişəni lazım deyil. İnkişaf proxy-si API açarı əlavə etmir: həmin control plane-i `novusgate_API_KEY` olmadan işə salın.
 
-### API Proxy
+| Əmr | Məqsəd |
+|-----|--------|
+| `npm run dev` | inkişaf serveri |
+| `npm run build` | tip yoxlaması və `dist/`-ə produksiya build-i |
+| `npm test` | `tests/`-dəki testlər |
+| `npm run lint` | Biome yoxlaması |
+| `npm run format` | Biome formatı və təhlükəsiz düzəlişlər |
+| `npm run gen:api` | `src/api/openapi.d.ts`-i yenidən yaradır |
 
-Vite `/api` sorğularını backend-ə yönləndirir:
+Testlər Node-un `--experimental-strip-types` seçimini işlədir, ona görə `npm test` üçün bu seçimi olan Node lazımdır (22.6 və ya daha yeni).
+
+## API Qatı
+
+`src/api/client.ts`-də `baseURL: '/api/v1'` olan bir Axios nümunəsi, hər endpoint üçün metodu olan sinif və onun üzərində React Query hook-ları var.
+
+- **Token:** `localStorage.auth_token`, `Authorization: Bearer` kimi göndərilir. Bu, serverin yaratdığı sessiya token-idir, JWT deyil. 24 saat etibarlıdır.
+- **401:** token silinir və brauzer `/login`-ə keçir. Buna görə səhv *köhnə* və ya *step-up* parolu 401 yox, 400 qaytarır.
+- **API açarı:** nginx əlavə edir. JavaScript bundle-da heç vaxt olmur.
+
+### Tiplər
+
+API tipləri serverdən gəlir:
+
+```
+Go DTO-ları → update-contracts.sh → testdata/openapi.json → npm run gen:api → openapi.d.ts → types/index.ts
+```
+
+API tipini əl ilə yazmayın. Yaradılan fayl köhnə olanda `tests/openapi.test.mjs` uğursuz olur.
+
+### Hook-lar və mesajlar
 
 ```typescript
-// vite.config.ts
-server: {
-  port: 3000,
-  proxy: {
-    '/api': {
-      target: 'http://localhost:8080',
-      changeOrigin: true,
-    },
-  },
-},
+const { data: networks = [], isLoading } = useNetworks()
+const create = useCreateNetwork()
 ```
 
-## Production Build
-
-### Build Əmri
-```bash
-npm run build
-```
-
-Çıxış: statik fayllarla `dist/` qovluğu
-
-### Docker Build
-
-Multi-stage Dockerfile:
-
-```dockerfile
-# Mərhələ 1: Build
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY . .
-RUN npm run build
-
-# Mərhələ 2: Nginx ilə servis
-FROM nginx:alpine
-RUN apk add --no-cache openssl
-COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-# Öz-imzalı SSL sertifikatı generasiya et
-RUN mkdir -p /etc/nginx/ssl && \
-    openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-    -keyout /etc/nginx/ssl/key.pem \
-    -out /etc/nginx/ssl/cert.pem \
-    -subj "/C=AZ/ST=Baku/L=Baku/O=NovusGate/CN=NovusGate.local"
-
-EXPOSE 3007
-CMD ["nginx", "-g", "daemon off;"]
-```
-
-### Nginx Konfiqurasiyası
-
-```nginx
-server {
-    listen 3007 ssl;
-    server_name _;
-
-    ssl_certificate /etc/nginx/ssl/cert.pem;
-    ssl_certificate_key /etc/nginx/ssl/key.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-
-    root /usr/share/nginx/html;
-    index index.html;
-
-    # SPA marşrutlaşdırması
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-
-    gzip on;
-    gzip_types text/plain text/css application/json application/javascript;
-}
-```
-
-## TypeScript Tipləri
-
-### Əsas İnterfeysler (`src/types/index.ts`)
+Toast-lar mərkəzləşdirilib: mutation mətnlərini `meta`-da adlandırır, `App.tsx`-dəki query client onları göstərir.
 
 ```typescript
-interface Node {
-  id: string;
-  name: string;
-  public_key: string;
-  endpoint: string;
-  allowed_ips: string;
-  status: 'online' | 'offline' | 'pending' | 'expired';
-  last_handshake: string;
-  transfer_rx: number;
-  transfer_tx: number;
-  expires_at?: string;
-  node_info?: {
-    os: string;
-    arch: string;
-    hostname: string;
-  };
-  created_at: string;
-  updated_at: string;
-}
-
-interface Network {
-  id: string;
-  name: string;
-  subnet: string;
-  description?: string;
-  created_at: string;
-}
-
-interface User {
-  id: string;
-  username: string;
-  role: 'admin' | 'user';
-  created_at: string;
-}
+useMutation({
+  mutationFn: (id: string) => api.deleteNetwork(id),
+  meta: { errorTitle: 'toasts:failedToDeleteNetwork', successTitle: 'toasts:networkDeleted' },
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['networks'] }),
+})
 ```
 
-## Stil Qaydaları
+Xətanı forma özü göstərirsə, `meta.inlineError: true` verin. Mətn üçün həmişə `apiErrorMessage(err, fallback)` işlədin, `err.message` yox.
 
-### Tailwind CSS
-- Bütün stillər üçün utility class-lardan istifadə edin
-- Qaranlıq rejim: `dark:` prefiksi
-- Responsiv: `sm:`, `md:`, `lg:`, `xl:` breakpoint-ləri
+### Xəta mətnləri
 
-### Rəng Palitrası
-- Əsas: `blue-600` / `blue-500`
-- Uğur: `green-500`
-- Xəbərdarlıq: `yellow-500`
-- Təhlükə: `red-500`
-- Arxa fon: `white` / `gray-900` (qaranlıq)
+Server ingiliscə danışır və kodları dəyişmir; xətanı panel öz dilinə çevirir:
 
-### Qaranlıq Rejim
+| Harada | Nə saxlayır | Nümunə |
+|---|---|---|
+| `apiErrors:<kod>` | xəta kodunun mətni | `group_in_use` |
+| `apiErrors:<kod>_cause` | eyni mətn, sonunda serverin öz sözləri — panel onları tanımayanda (proqramın çıxışı, başqa serverin cavabı) | `firewall_rejected_cause` |
+| `src/api/serverTexts.ts` + `serverTexts:<açar>` | serverin cümlələri: bir kodun çox səhvi bildirdiyi hallar (`bad_request`, `forbidden`, `conflict` …) və səhifədə göstərilən səbəblər üçün | `port {{port}} is reserved …` |
+
+Əvvəl tanınan cümlə, sonra kodun mətni işləyir. `serverText(mətn)` adi cavabda gələn səbəbi (`interface_error`, `last_error`, xəbərdarlıqlar) tərcümə edir, qalan hər şeyi olduğu kimi saxlayır.
+
+Go kodunda yeni xəta yaradanda burada mətni də yazılmalıdır. `tests/serverTexts.test.mjs` Go mənbəyini oxuyur: kodun və ya cümlənin mətni yoxdursa, cümlə dəyişibsə və ya mətn təfərrüatı buraxıbsa, test qırılır. Xətanı panel ümumiyyətlə yarada bilmirsə, onu həmin testdə səbəbi ilə yazın.
+
+## Vəziyyət
+
+Kömək mətnləri: sahə üçün `HelpTip` (`what` / `who` / `effect`, `tests/helpTips.test.mjs` yoxlayır); səhifə və tab üçün `PageHelp` (`helpPages:<açar>.purpose` / `does` / `rules` / `how`, `tests/pageHelp.test.mjs` yoxlayır). `PageHeader` `help="<səhifə>.page"`, `TabBar` `help="<səhifə>.tabs"` alır; yeni səhifə və ya tab üçün `en` və `az` mətni lazımdır.
+
+Zustand store Cihazlar səhifəsinin göstərdiyi şəbəkəni (o səhifədə seçilir, yan paneldə yox), mobil menyunu və toast-ları saxlayır. `localStorage`-də (`novusgate-storage`) yalnız seçilmiş şəbəkə və theme sahəsi qalır. Server məlumatlarının yeri store yox, React Query-dir. Serverdə WebSocket marşrutu yoxdur; siyahıları React Query yeniləyir.
+
+## Rollar
+
+`GET /auth/me` rolu və hər bölmə üçün səviyyəni (`none`, `view`, `edit`) qaytarır. `src/lib/roles.ts`-dəki köməkçiləri işlədin:
+
+- bölmələr üçün `allowed(me, 'devices', 'edit')`;
+- adminə məxsus işlər üçün `roleAtLeast(me?.role, 'admin')`;
+- menyu üçün `navVisible(me, href)`.
+
+Düyməni gizlətmək yalnız rahatlıqdır. Qərarı server verir.
+
+## Mətnlər və Tərcümə
+
+Görünən hər mətn `src/i18n/locales`-dən gəlir. Koda birbaşa yazılmış mətn testləri uğursuz edir.
+
 ```tsx
-// Store-da keçid
-const { theme, setTheme } = useStore();
-
-// Root-a tətbiq et
-<html className={theme === 'dark' ? 'dark' : ''}>
+const { t } = useTranslation('networks')
+<h1>{t('title')}</h1>
+<span>{t('common:status.online')}</span>
 ```
 
-## Autentifikasiya Axını
+Hər iki dildə eyni açarlar olmalıdır. Yeni JSON faylı özü yüklənir. Tarix və rəqəmlər üçün `src/i18n`-dəki `formatDateTime` və `locale()` işlədilir.
 
-1. İstifadəçi login formu göndərir
-2. `api.login()` məlumatları `/api/v1/auth/login`-ə göndərir
-3. Server JWT token qaytarır
-4. Token `localStorage`-da saxlanılır
-5. Axios interceptor bütün sorğulara `Authorization: Bearer <token>` əlavə edir
-6. Zustand store `isAuthenticated` state-ni yeniləyir
-7. Router Dashboard-a yönləndirir
+### Hər sahə üçün izah
 
-## Xəta İdarəçiliyi
+Hər sahənin yanında **?** olmalıdır. Ortaq `Input` və `Select` komponentləri açarı `help="helpNetworks:form.name"` kimi qəbul edir. Adi `input`, `select` və ya `textarea` üçün `HelpTip` və `data-help` atributu lazımdır:
 
-```typescript
-// React Query xəta idarəçiliyi
-const { data, error, isLoading } = useNodes();
-
-if (error) {
-  return <div className="text-red-500">{error.message}</div>;
-}
-
-// 401 üçün Axios interceptor
-axiosInstance.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      window.location.href = '/login';
-    }
-    return Promise.reject(error);
-  }
-);
+```tsx
+<label htmlFor="net-name">
+  {t('form.name')}
+  <HelpTip k="helpNetworks:form.name" />
+</label>
+<input id="net-name" data-help="helpNetworks:form.name" />
 ```
 
-## Test
+Mətn hər iki dildə üç hissədən ibarətdir: `what` (nədir), `who` (kimə və niyə lazımdır) və `effect` (dəyişəndə nə olur). Bunu `tests/helpTips.test.mjs` yoxlayır.
 
-```bash
-# Testləri işə sal
-npm run test
+Ayrı-ayrı faylları yoxlamaq üçün: `node tests/i18nScan.mjs <fayllar>` və `node tests/helpScan.mjs <fayllar>`.
 
-# Tip yoxlaması
-npm run type-check
+## Görünüş
 
-# Linting
-npm run lint
-```
+- Tailwind sinifləri, qaranlıq rejim üçün `dark:` variantları ilə. `index.html`-dəki kiçik skript `dark` sinfini sistem parametrinə görə qoyur. Paneldə hələ keçid düyməsi yoxdur.
+- Ortaq hissələr `src/components/ui.tsx`-dədir: `Button`, `Card`, `Badge`, `StatusIndicator`, `Input`, `Select`, `Modal`, `Table`, `StatCard`, `EmptyState`.
+- Hər səhifəni telefon enində yoxlayın.
 
-## Töhfə Vermək
+## Səhifə Əlavə Etmək
 
-1. TypeScript strict mode-a əməl edin
-2. Hooks ilə funksional komponentlər istifadə edin
-3. Komponentləri kiçik və fokuslanmış saxlayın
-4. Server state üçün React Query istifadə edin
-5. Client state üçün Zustand istifadə edin
-6. Qaranlıq rejim uyğunluğunu qoruyun
-7. Responsiv dizaynı təmin edin
+1. `src/pages/`-də qovluq yaradın və marşrutu `App.tsx`-ə əlavə edin.
+2. Menyu bəndini `components/Layout.tsx`-ə, bölmələrini `lib/roles.ts`-ə əlavə edin.
+3. Mətnləri və izahları hər iki dildə yazın.
+4. Test olunmalı məntiqi `src/lib/`-ə çıxarın və `tests/`-də yoxlayın.
+5. `npm test`, `npm run lint` və `npm run build` işə salın.
+
+## Produksiya
+
+`Dockerfile` paneli Node 20 ilə yığır və nginx ilə təqdim edir. Özü imzalanmış sertifikat image yığılanda yaradılır.
+
+`nginx/default.conf.template` konteyner başlayanda doldurulur:
+
+- 3007 portunda HTTPS;
+- `/api/` və `/health` `http://127.0.0.1:8080`-ə ötürülür;
+- `/api/` üçün `X-API-Key` `NOVUSGATE_API_KEY`-dən qoyulur;
+- qalan bütün yollar `index.html`-ə düşür.
+
+Konteyner host şəbəkəsini işlədir. 3007 portu yalnız Admin VPN ilə əlçatandır, çünki serverin firewall-u onu başqa yerdən bağlayır.
 
 ## Dəstək
 
-[Ali Zeynalli](https://github.com/Ali7Zeynalli) tərəfindən hazırlanıb
+Developer: [Ali Zeynalli](https://github.com/Ali7Zeynalli)

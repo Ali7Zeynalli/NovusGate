@@ -81,8 +81,9 @@ UNIT
 # configure_fail2ban makes the sshd jail cover every SSH port and, in nft
 # mode, ban through nftables instead of iptables.
 configure_fail2ban() {
-  local engine="$1" ports
+  local engine="$1" ports file="$F2B_JAIL_DIR/novusgate.local" before=""
   [ -d "$F2B_JAIL_DIR" ] || return 0
+  if [ -f "$file" ]; then before="$(cat "$file")"; fi
   ports="$(detect_ssh_ports | paste -sd, -)"
   {
     echo "# Managed by NovusGate setup-firewall.sh"
@@ -97,9 +98,17 @@ configure_fail2ban() {
     echo "logpath = $F2B_LOG_DIR/fail2ban.log"
     # Ubuntu 24.04 sets backend = systemd for all jails, which ignores logpath.
     echo "backend = auto"
-  } > "$F2B_JAIL_DIR/novusgate.local"
+  } > "$file"
   if systemctl is-active --quiet fail2ban 2> /dev/null; then
-    systemctl reload fail2ban || echo "[FIREWALL] Warning: fail2ban reload failed; check 'fail2ban-client status'"
+    if [ "$before" = "$(cat "$file")" ]; then
+      systemctl reload fail2ban || echo "[FIREWALL] Warning: fail2ban reload failed; check 'fail2ban-client status'"
+    else
+      # After a changed ban action a plain reload leaves the jail with no
+      # action at all: it runs and bans nobody (measured on fail2ban 1.0.2,
+      # and further reloads do not repair it). Restarting the jails loads
+      # the new action; the current bans are put back through it.
+      fail2ban-client reload --restart --all > /dev/null || echo "[FIREWALL] Warning: fail2ban did not restart its jails; check 'fail2ban-client get sshd actions'"
+    fi
   fi
 }
 

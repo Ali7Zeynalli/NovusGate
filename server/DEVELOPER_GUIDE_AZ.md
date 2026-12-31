@@ -2,337 +2,232 @@
 
 ## İcmal
 
-**NovusGate Server**, WireGuard mesh şəbəkə overlay-ini idarə edən əsas komponentdir. Peer koordinasiyası, konfiqurasiya paylanması, açar idarəetməsi və dashboard üçün API girişini təmin edir. **Go** dilində yazılıb və yüksək performanslı, cloud-native dizayn edilib.
+**NovusGate Server** (control plane) WireGuard şəbəkələrini **hub-and-spoke** quruluşunda idarə edir: hər cihaz serverə (hub-a) qoşulur, kimin kimə çatacağına server qərar verir. Şəbəkələri, cihazları, istifadəçiləri və qaydaları PostgreSQL-də saxlayır, host-dakı WireGuard-ı və firewall-u idarə edir, veb panelin işlətdiyi REST API-ni təqdim edir.
 
-## Arxitektura
+Bu təlimat xəritədir. Təfərrüatlar `docs/` qovluğundadır və burada təkrarlanmır:
 
-### Texnologiya Yığını
+| Mövzu | Sənəd |
+|-------|-------|
+| Arxitektura və modullar | [docs/architecture.md](../docs/architecture.md) |
+| API endpoint-ləri | [docs/api.md](../docs/api.md) |
+| Cədvəllər və miqrasiyalar | [docs/data-model.md](../docs/data-model.md) |
+| Autentifikasiya, rollar, sirlər | [docs/security.md](../docs/security.md) |
+| Yerləşdirmə, mühit dəyişənləri, firewall keçidi | [docs/deployment.md](../docs/deployment.md) |
+| Paketlər, testlər, alətlər | [docs/dev.md](../docs/dev.md) |
+
+## Texnologiya Yığını
+
 | Komponent | Texnologiya |
 |-----------|-------------|
-| Dil | Go 1.23+ |
-| Verilənlər Bazası | PostgreSQL 16 |
-| VPN Protokolu | WireGuard (`wg-quick` və kernel modulları) |
-| API | REST/JSON HTTP üzərindən |
-| Autentifikasiya | JWT (JSON Web Tokens) + API Key |
-| Router | Gorilla Mux |
+| Dil | Go 1.23 (modul `github.com/novusgate/novusgate`) |
+| Verilənlər bazası | PostgreSQL 16 |
+| VPN | WireGuard, hər şəbəkə üçün **host-da** bir systemd unit-i: `wg-quick@wgN` |
+| Firewall | iptables (default), shadow və ya nftables mühərriki |
+| API | HTTP üzərindən REST/JSON, avtomatik yaradılan OpenAPI sənədi ilə |
+| Autentifikasiya | Sessiyalar (təsadüfi token) + API açarı |
+| Kitabxanalar | gorilla/mux (router), cobra və viper (CLI), `log/slog` (loglar) |
 
-### Qovluq Strukturu
+## Qovluq Strukturu
+
 ```
 server/
-├── cmd/
-│   └── control-plane/
-│       └── main.go           # Əsas giriş nöqtəsi (CLI əmrləri)
+├── cmd/control-plane/        # main.go (serve, migrate, init, version),
+│                             #   firewall_cmd.go, node_keys.go
 ├── internal/
 │   ├── controlplane/
-│   │   ├── api/
-│   │   │   └── rest/
-│   │   │       └── handlers.go   # REST API handler-ləri
-│   │   └── store/
-│   │       └── store.go          # PostgreSQL verilənlər bazası əməliyyatları
-│   ├── wireguard/
-│   │   ├── manager.go            # WireGuard interfeys idarəetməsi
-│   │   ├── keys.go               # Açar yaratma
-│   │   ├── config_generator.go   # Konfiqurasiya yaratma
-│   │   └── install_script.go     # Client quraşdırma skripti
-│   └── shared/
-│       └── models/
-│           └── models.go         # Data modelləri
-├── deployments/
-│   └── docker/
-│       ├── docker-compose.yml    # Orkestrasiya
-│       ├── Dockerfile.control-plane
-│       └── setup-firewall.sh     # Firewall konfiqurasiyası
-├── go.mod                        # Go modulları
-└── go.sum                        # Asılılıq hash-ləri
+│   │   ├── api/rest/         # REST API: routes.go, middleware, handler-lər, DTO-lar
+│   │   │   └── testdata/     # openapi.json və cavab snapshot-ları (contract/)
+│   │   ├── backup/           # panel ehtiyat nüsxələri (pg_dump + WireGuard konfiqləri)
+│   │   ├── dnsfwd/           # hub-ın VPN ünvanlarında DNS yönləndirici
+│   │   ├── firewall/         # mühərrik: vəziyyət, təsdiq/geri qaytarma, siyasət matrisi
+│   │   ├── hostadmin/        # Server səhifəsi: servislər, sysctl, paketlər, reboot
+│   │   ├── notify/           # Bildirişlər: Telegram, email, webhook; serverin vəziyyəti; "işləyirəm" siqnalı
+│   │   ├── quota/            # aylıq trafik kvotaları
+│   │   ├── reconciler/       # WireGuard peer-lərini baza ilə eyni saxlayır
+│   │   ├── store/            # PostgreSQL girişi, migrations_sql/
+│   │   └── traffic/          # trafik ölçmələri
+│   ├── netctl/               # nft (qayda kompilyatoru, icraçı), conntrack
+│   ├── shared/               # logging, models, secretbox, version
+│   └── wireguard/            # manager, konfiq generatoru, quraşdırma skripti, açarlar
+├── deployments/docker/       # docker-compose.yml, .env.example,
+│                             #   Dockerfile.control-plane, setup-firewall.sh
+└── scripts/                  # test və kontrakt skriptləri (bax: Testlər)
 ```
 
-## Əsas Modullar
+## Sorğunun Yolu
 
-### 1. Control Plane (`internal/controlplane`)
+`LoggingMiddleware` bütün serveri əhatə edir. Router daxilində ardıcıllıq belədir:
 
-Bu modul sistemin "beyni" rolunu oynayır.
+1. `RecoverMiddleware`: panic 500 cavabına və log sətrinə çevrilir.
+2. `APIKeyMiddleware`: `X-API-Key`-i `novusgate_API_KEY` ilə yoxlayır; boş açar yoxlamanı söndürür.
+3. `authMiddleware`: `Authorization: Bearer <token>`-i yoxlayır və sessiyanın istifadəçisini tapır.
+4. `roleMiddleware`: admin, operator, viewer və ya bölmə və şəbəkə üzrə xüsusi rol.
+5. `auditMiddleware`: uğurlu dəyişiklikləri və hər giriş cəhdini yazır.
+6. `firewallActorMiddleware` və `firewallChangeMiddleware`: firewall-u kimin dəyişdiyi və onun tarixçəsi.
 
-#### API Layer (`api/rest/handlers.go`)
-REST API endpoint-lərini təmin edir:
+Sessiyasız yalnız `GET /health`, `POST /api/v1/auth/login` və cihazın birdəfəlik token ilə qeydiyyat check-in-i əlçatandır. API CORS başlığı göndərmir: panel və API eyni origin-dədir.
 
-| Metod | Endpoint | Təsvir |
-|-------|----------|--------|
-| `POST` | `/api/v1/auth/login` | İstifadəçi girişi |
-| `PUT` | `/api/v1/auth/password` | Parol dəyişmə |
-| `GET` | `/api/v1/networks` | Şəbəkələri siyahıla |
-| `POST` | `/api/v1/networks` | Yeni şəbəkə yarat |
-| `DELETE` | `/api/v1/networks/{id}` | Şəbəkəni sil |
-| `GET` | `/api/v1/networks/{networkId}/nodes` | Node-ları siyahıla |
-| `POST` | `/api/v1/networks/{networkId}/servers` | Yeni server/peer yarat |
-| `GET` | `/api/v1/nodes/{id}` | Node məlumatı |
-| `PUT` | `/api/v1/nodes/{id}` | Node yenilə |
-| `DELETE` | `/api/v1/nodes/{id}` | Node sil |
-| `GET` | `/api/v1/nodes/{id}/config` | WireGuard konfiqurasiyası |
-| `GET` | `/api/v1/nodes/{id}/qrcode` | QR kod şəkli |
-| `GET` | `/api/v1/users` | İstifadəçiləri siyahıla |
-| `POST` | `/api/v1/users` | Yeni istifadəçi yarat |
-| `DELETE` | `/api/v1/users/{id}` | İstifadəçi sil |
-| `GET` | `/health` | Sağlamlıq yoxlaması |
+### Autentifikasiya faktları
 
-**Host Firewall Endpoint-ləri (`firewall_handlers.go`):**
+- Sessiya token-i 32 təsadüfi baytdır. Bazada yalnız onun SHA-256-sı saxlanılır. 24 saat etibarlıdır və uzadılmır.
+- Bir IP ünvanından 15 dəqiqədə 10 uğursuz girişdən sonra cavab 429 olur.
+- Server idarəetməsi parolu yenidən istəyir (`POST /auth/step-up`). Təsdiq 5 dəqiqə qüvvədədir; 15 dəqiqədə 5 səhv parol onu kilidləyir.
+- Parollar bcrypt ilə saxlanılır.
+- Cihazların özəl açarları `NOVUSGATE_MASTER_KEY` ilə möhürlənir və JSON-da heç vaxt qaytarılmır.
 
-| Metod | Endpoint | Təsvir |
-|-------|----------|--------|
-| `GET` | `/api/v1/firewall/rules` | Bütün firewall qaydalarını al |
-| `POST` | `/api/v1/firewall/open-port` | Port aç |
-| `POST` | `/api/v1/firewall/close-port` | Port bağla |
-| `POST` | `/api/v1/firewall/block-ip` | IP/CIDR blokla |
-| `POST` | `/api/v1/firewall/allow-ip` | IP/CIDR-ə icazə ver |
-| `DELETE` | `/api/v1/firewall/rules` | Qayda sil |
-| `POST` | `/api/v1/firewall/reset` | Defolta sıfırla |
-| `GET` | `/api/v1/firewall/export` | Qaydaları export et |
+### Xətalar
 
-**VPN Firewall Endpoint-ləri (`vpn_firewall_handlers.go`):**
+Bütün xətaların bir forması var. Klient mətnə yox, `code`-a baxmalıdır:
 
-| Metod | Endpoint | Təsvir |
-|-------|----------|--------|
-| `GET` | `/api/v1/vpn-firewall/rules` | VPN qaydalarını siyahıla |
-| `POST` | `/api/v1/vpn-firewall/rules` | VPN qaydası yarat |
-| `PUT` | `/api/v1/vpn-firewall/rules/{id}` | VPN qaydasını yenilə |
-| `DELETE` | `/api/v1/vpn-firewall/rules/{id}` | VPN qaydasını sil |
-| `POST` | `/api/v1/vpn-firewall/apply` | Qaydaları iptables-ə tətbiq et |
-
-#### Store Layer (`store/store.go`)
-PostgreSQL verilənlər bazası əməliyyatları:
-
-```go
-// Əsas funksiyalar
-func (s *Store) CreateNetwork(ctx, network) error
-func (s *Store) GetNetwork(ctx, id) (*Network, error)
-func (s *Store) ListNetworks(ctx) ([]*Network, error)
-func (s *Store) DeleteNetwork(ctx, id) error
-
-func (s *Store) CreateNode(ctx, node) error
-func (s *Store) GetNode(ctx, id) (*Node, error)
-func (s *Store) ListNodes(ctx, networkID) ([]*Node, error)
-func (s *Store) UpdateNode(ctx, node) error
-func (s *Store) DeleteNode(ctx, id) error
-func (s *Store) AllocateIP(ctx, networkID) (net.IP, error)
-
-func (s *Store) CreateUser(ctx, user) error
-func (s *Store) GetUserByUsername(ctx, username) (*User, error)
-func (s *Store) UpdateUserPassword(ctx, username, hash) error
+```json
+{"error": {"code": "cidr_outside_pool", "message": "..."}}
 ```
 
-### 2. WireGuard Manager (`internal/wireguard`)
+`errorResponse` və ya `errorWithCode` işlədin. Naməlum `/api` yollarına JSON 404/405 qaytarılır.
 
-WireGuard interfeyslərini idarə edir.
+Panel xətaları öz dilində göstərir. Yeni xətanın və ya dəyişdirdiyiniz cümlənin mətni orada da yazılmalıdır: `web/DEVELOPER_GUIDE_AZ.md`, "Xəta mətnləri". `web/` qovluğunda `npm test` çatışmayanı göstərir.
 
-#### manager.go
-```go
-type Manager struct {
-    InterfaceName string  // wg0, wg1, ...
-    ConfigPath    string  // /etc/wireguard/wg0.conf
-}
+## API
 
-// Əsas metodlar
-func (m *Manager) Init() error                    // wg əmrinin mövcudluğunu yoxla
-func (m *Manager) Up() error                      // wg-quick up
-func (m *Manager) Down() error                    // wg-quick down
-func (m *Manager) AddPeer(pubKey, allowedIPs)     // Peer əlavə et
-func (m *Manager) RemovePeer(pubKey)              // Peer sil
-func (m *Manager) GetPeers() map[string]PeerStatus // Peer statusları
-func (m *Manager) GetPublicKey() (string, error)  // Server public key
-```
+Tam və həmişə aktual siyahı OpenAPI sənədidir: `GET /api/v1/openapi.json`, repozitoriyada isə [testdata/openapi.json](internal/controlplane/api/rest/testdata/openapi.json). `/api/v1` altındakı əsas qruplar:
 
-#### PeerStatus strukturu
-```go
-type PeerStatus struct {
-    PublicKey           string
-    Endpoint            string
-    AllowedIPs          string
-    LatestHandshakeTime int64   // Unix timestamp
-    TransferRx          int64   // Bytes received
-    TransferTx          int64   // Bytes sent
-}
-```
+| Qrup | Yollar |
+|------|--------|
+| Sessiya | `/auth/login`, `/auth/logout`, `/auth/me`, `/auth/password`, `/auth/sessions`, `/auth/step-up` |
+| Şəbəkələr | `/networks`, `/networks/{id}`, `/networks/{id}/dns`, `/networks/{id}/tunnel`, `/networks/{id}/restart`, `/networks/{id}/owner` |
+| Cihazlar | `/networks/{networkId}/nodes`, `/networks/{networkId}/servers` (yaratma), `/nodes/{id}`, `/nodes/{id}/config`, `/nodes/{id}/qrcode`, `/nodes/{id}/install.sh`, `/nodes/{id}/rotate-key`, `/nodes/{id}/traffic`, `/nodes/{id}/tunnel` |
+| Qruplar və limitlər | `/groups`, `/groups/{id}/members`, `/limits`, `/limits/{id}/bindings` |
+| VPN qaydaları | `/firewall/vpn/rules`, `/firewall/vpn/rules/{id}`, `/firewall/vpn/apply`, `/firewall/policy-matrix`, `/firewall/access-check` |
+| Host firewall | `/firewall/host/rules`, `/firewall/host/port/open`, `/firewall/host/port/close`, `/firewall/host/ip/block`, `/firewall/host/ip/allow`, `/firewall/host/rules/delete`, `/firewall/host/export`, `/firewall/host/import`, `/firewall/host/reset` |
+| nftables mühərriki | `/firewall/v2/...` |
+| İstifadəçilər və rollar | `/users`, `/users/{id}/role`, `/roles` |
+| Parametrlər | `/settings/vpn`, `/notifications/...`, `/backups` |
+| Server | `/server/...`, `/system/info`, `/system/fail2ban/...`, `/stats/overview`, `/audit` |
 
-### 3. Data Modelləri (`internal/shared/models`)
+### Endpoint əlavə etmək və ya dəyişmək
 
-#### Network
-```go
-type Network struct {
-    ID               string    // UUID
-    Name             string    // "Admin Management", "Office VPN"
-    CIDR             string    // "10.10.0.0/24"
-    ServerPrivateKey string    // WireGuard private key (gizli)
-    ServerPublicKey  string    // WireGuard public key
-    ServerEndpoint   string    // "64.225.108.60:51820"
-    ListenPort       int       // 51820, 51821, ...
-    InterfaceName    string    // "wg0", "wg1", ...
-    CreatedAt        time.Time
-    UpdatedAt        time.Time
-}
-```
+1. Marşrutu `routes.go`-da adlandırılmış sorğu və cavab tipləri ilə (`dto_*.go`) qeydiyyatdan keçirin.
+2. Ona `routeSections`-da (`custom_roles.go`) bölmə verin və ya yalnız admin üçün edin. Bölməsi və ya OpenAPI təsviri olmayan marşrutda testlər uğursuz olur.
+3. Kontraktları yenidən yaradın: `bash server/scripts/update-contracts.sh`. `testdata/` fərqinə baxın.
+4. Panelin tiplərini yenidən yaradın: `cd web && npm run gen:api`.
+5. [docs/api.md](../docs/api.md) faylını yeniləyin.
 
-#### Node
-```go
-type Node struct {
-    ID         string            // UUID
-    NetworkID  string            // Hansı şəbəkəyə aid
-    Name       string            // "Əlinin Laptopı"
-    VirtualIP  net.IP            // 10.10.0.5
-    PublicKey  string            // Client public key
-    Labels     map[string]string // Metadata
-    Status     NodeStatus        // pending/online/offline/expired
-    LastSeen   time.Time
-    PublicIP   string            // Real IP (endpoint-dən)
-    TransferRx int64             // Download bytes
-    TransferTx int64             // Upload bytes
-    ExpiresAt  *time.Time        // Bitmə vaxtı (optional)
-    NodeInfo   *NodeInfo         // OS, arch, hostname
-    CreatedAt  time.Time
-}
-```
+## WireGuard
 
-#### NodeStatus
-```go
-const (
-    NodeStatusPending NodeStatus = "pending"   // Konfiqurasiya gözləyir
-    NodeStatusOnline  NodeStatus = "online"    // Aktiv bağlantı
-    NodeStatusOffline NodeStatus = "offline"   // Bağlantı yoxdur
-    NodeStatusExpired NodeStatus = "expired"   // Vaxtı bitib
-)
-```
+`internal/wireguard` `wg`, `wg-quick`, `ip` və `systemctl` əmrlərini konteynerin içində yox, `nsenter` ilə **host-da** icra edir. Hər şəbəkə host-un `wg-quick@wgN` unit-idir, ona görə server açılanda control plane-siz də qalxır.
 
-## CLI Əmrləri
+| Metod (`manager.go`) | Məqsəd |
+|----------------------|--------|
+| `Init` | alətlərin olduğunu yoxlayır |
+| `SetupInterface`, `Up`, `Restart`, `Down` | interfeys və onun unit-i |
+| `CreateServerConfig`, `CreateServerConfigWithKey` | `/etc/wireguard/wgN.conf` faylını yazır |
+| `AddPeer`, `UpdatePeerAllowedIPs`, `RemovePeer` | peer-lər |
+| `GetPeers` | peer vəziyyətləri (map və xəta qaytarır) |
+| `GetPublicKey` | hub-ın açıq açarı |
 
-Server `cobra` kitabxanası ilə CLI təmin edir:
+Bilmək lazımdır:
+
+- **wg0 (Admin VPN)** control plane tərəfindən yalnız bazaya yazılır. Onun `wg0.conf` faylı ilk işə salmadan əvvəl mövcud olmalıdır, çünki control plane hub-ın açarını oradan oxuyur. Faylı NovusGate Center-in quraşdırma skripti yazır; əl ilə quraşdırmada siz yazırsınız.
+- **Reconciler** hər 15 saniyədə peer-ləri baza ilə tutuşdurur: müddəti bitən cihazlar silinir, itənlər bərpa olunur. `WG_RECONCILER` rejimi seçir: `off`, `shadow` (yalnız log) və ya `enforce`.
+- **İnterfeyslər** hər 30 saniyədə yoxlanılır. API `interface_up`-ı və interfeys dayanıbsa səbəbini qaytarır.
+- **Cihaz konfiqləri** ünvan hovuzunu yönləndirir, ona görə yeni şəbəkə və ya qayda konfiqi dəyişmir. `config_outdated` konfiqi bir dəfə yenidən yükləməli olan cihazı göstərir.
+
+## Firewall
+
+Mühərriki `FIREWALL_ENGINE` seçir:
+
+| Dəyər | Mənası |
+|-------|--------|
+| `iptables` | default; control plane öz iptables zəncirlərini idarə edir |
+| `shadow` | nftables qaydalarını yaradır və yoxlayır, heç nə tətbiq etmir |
+| `nft` | nftables mühərriki: təsdiq və ya geri qaytarma, tarixçə, limitlər, kvotalar, port yönləndirmə |
+
+Bütün mühərriklərdə VPN qaydası icazə verməyənə qədər şəbəkələr bir-birindən təcrid olunub. nftables-ə keçidin host tərəfində addımları var; [server istifadəçi təlimatına](USER_GUIDE_AZ.md) və [docs/deployment.md](../docs/deployment.md) faylına əməl edin.
+
+## Verilənlər Bazası
+
+- SQL miqrasiyaları `internal/controlplane/store/migrations_sql/` qovluğundadır və binary-yə daxil edilir. Hər işə salmada və `migrate` əmri ilə icra olunur.
+- 006-dan başlayaraq miqrasiyaların `migrations_rollback/` qovluğunda qarşılığı var. Rollback-lər binary-yə daxil deyil; əl ilə icra edin.
+- Sxemi dəyişmək üçün hər iki qovluğa növbəti nömrəni əlavə edin və [docs/data-model.md](../docs/data-model.md) faylını yeniləyin.
+
+## Əmr Sətri
 
 ```bash
-# Serveri işə sal
-NovusGate-server serve --listen :8080 --grpc-listen :8443
-
-# Verilənlər bazası miqrasiyası
-NovusGate-server migrate --database "postgres://..."
-
-# Şəbəkə inisializasiyası
-NovusGate-server init --name "Admin Network" --cidr "10.99.0.0/24"
-
-# Versiya
-NovusGate-server version
+novusgate-server serve                       # control plane-i işə salır
+novusgate-server migrate                     # yalnız baza miqrasiyaları
+novusgate-server init --name "Office" --cidr "10.20.0.0/24"
+novusgate-server firewall preview --check    # nftables qaydalarını göstərir və yoxlayır
+novusgate-server keys-to-labels              # yalnız açar şifrələməsini geri qaytarmazdan əvvəl
+novusgate-server version
 ```
 
-## Middleware-lər
-
-### 1. AuthMiddleware
-JWT token yoxlaması:
-```go
-// Authorization: Bearer <token>
-// /health və /login endpoint-ləri istisnadır
-```
-
-### 2. APIKeyMiddleware
-API açar yoxlaması:
-```go
-// X-API-Key: <key>
-// Dev mode-da (boş key) atlanır
-```
-
-### 3. LoggingMiddleware
-Request logging (hazırda placeholder).
+`serve` `--listen` (default `:8080`) və `--database` qəbul edir; `--config` konfiq faylını göstərir. `--grpc-listen` hələ də var, amma həmin portda heç nə dinləmir.
 
 ## Mühit Dəyişənləri
 
-| Dəyişən | Təsvir | Default |
-|---------|--------|---------|
-| `DATABASE_URL` | PostgreSQL bağlantı string-i | Məcburi |
-| `NovusGate_LISTEN` | HTTP API portu | `:8080` |
-| `NovusGate_GRPC_LISTEN` | gRPC portu | `:8443` |
-| `JWT_SECRET` | Token imzalama açarı | Məcburi |
-| `NovusGate_API_KEY` | API açarı | Məcburi |
-| `ADMIN_USERNAME` | İlk admin istifadəçi adı | `admin` |
-| `ADMIN_PASSWORD` | İlk admin parolu | Məcburi |
-| `WG_SERVER_ENDPOINT` | Server public IP | Məcburi |
-| `ADMIN_CIDR` | Admin şəbəkə CIDR | `10.99.0.0/24` |
+| Dəyişən | Mənası |
+|---------|--------|
+| `DATABASE_URL` | PostgreSQL qoşulma sətri (məcburi) |
+| `novusgate_API_KEY` | API açarı; hərf, rəqəm və `. _ ~ -`; boş olsa yoxlama sönür |
+| `NOVUSGATE_MASTER_KEY` | 64 hex simvol; cihazların özəl açarlarını möhürləyir. Boş olsa: şifrələnmədən saxlanılır, xəbərdarlıq verilir |
+| `ADMIN_USERNAME` | ilk admin (default `admin`) |
+| `ADMIN_PASSWORD` | ilk adminin parolu (ilk işə salmada məcburi) |
+| `ADMIN_CIDR` | Admin VPN-in aralığı (məcburi) |
+| `WG_SERVER_ENDPOINT` | cihaz konfiqlərinə yazılan ictimai IP ünvanı və ya domen |
+| `FIREWALL_ENGINE` | `iptables` (default), `shadow`, `nft` |
+| `WG_RECONCILER` | `off`, `shadow`, `enforce`; compose `enforce` verir |
+| `LOG_FORMAT`, `LOG_LEVEL` | compose `json` və `info` verir |
+| `STATIC_FILES_PATH` | statik faylların qovluğu (istəyə bağlı) |
 
-## Docker Yerləşdirmə
+Compose bunları `deployments/docker/.env`-dən doldurur; hər sətri [.env.example](deployments/docker/.env.example) izah edir. `JWT_SECRET` hələ də ötürülür, amma istifadə olunmur.
 
-### docker-compose.yml strukturu
-```yaml
-services:
-  postgres:
-    image: postgres:16-alpine
-    # Verilənlər bazası
+## Docker
 
-  control-plane:
-    build: ...
-    network_mode: host      # WireGuard üçün vacib!
-    cap_add:
-      - NET_ADMIN           # Şəbəkə idarəetməsi
-      - SYS_MODULE          # Kernel modulları
-    volumes:
-      - /etc/wireguard:/etc/wireguard:rw  # Host WireGuard
+[docker-compose.yml](deployments/docker/docker-compose.yml) üç konteyner işə salır:
 
-  web:
-    build: ...
-    network_mode: host
-```
+| Konteyner | Qeyd |
+|-----------|------|
+| `novusgate-postgres` | yalnız `127.0.0.1:5432`-də açılır |
+| `novusgate-control-plane` | host şəbəkəsi, `pid: host` və `privileged`: host-un alətlərini `nsenter` ilə işlətmək üçün lazımdır |
+| `novusgate-web` | `:3007`-də panel ilə nginx; `/api`-ni ötürür və API açarını əlavə edir |
 
-### Vacib Qeydlər
-- `network_mode: host` - WireGuard trafikinin düzgün işləməsi üçün
-- `/etc/wireguard` mount - Host-un WireGuard konfiqurasiyasına giriş
-- `NET_ADMIN` capability - Şəbəkə interfeyslərini idarə etmək üçün
+## Testlər
 
-## İnkişaf
+Repozitoriyanın kökündən işə salın. Docker lazımdır, Go lazım deyil. `SERVER_DIR` `server` qovluğunun Docker-in gördüyü mütləq yoludur; onu təyin edin, çünki default müəllifin kompüterindəki yoldur.
 
-### Yerli İnkişaf
 ```bash
-cd server
-
-# Asılılıqları yüklə
-go mod download
-
-# Mühit dəyişənlərini təyin et
-export DATABASE_URL="postgres://NovusGate:password@localhost:5432/NovusGate?sslmode=disable"
-export JWT_SECRET="dev_secret"
-export NovusGate_API_KEY="dev_key"
-export ADMIN_PASSWORD="admin123"
-
-# İşə sal
-go run ./cmd/control-plane serve
+export SERVER_DIR="$PWD/server"
+bash server/scripts/test-with-postgres.sh       # gofmt, vet, build və bütün Go testləri,
+                                                #   müvəqqəti PostgreSQL və real nft ilə
+bash server/scripts/update-contracts.sh         # OpenAPI-ni və snapshot-ları yenidən yaradır
+bash server/scripts/nft-versions-check.sh       # qaydaları dəstəklənən hər host-un nft-si ilə yoxlayır
+bash server/scripts/limits-functional-check.sh  # sürət limitləri real trafik ilə
+bash server/deployments/docker/tests/setup-firewall_test.sh
 ```
 
-### Build
-```bash
-# Binary build
-go build -o NovusGate-server ./cmd/control-plane
+`test-in-docker.sh` konteynerin içində işləyən hissədir; onu `test-with-postgres.sh` çağırır.
 
-# Docker build
-docker build -f deployments/docker/Dockerfile.control-plane -t NovusGate-server .
-```
+Testlər host funksiyalarını əvəz edir, ona görə kompüterinizin WireGuard interfeyslərinə və firewall qaydalarına toxunulmur. Yalnız build: `cd server && go build ./...`.
 
-### Test
-```bash
-go test ./...
-```
-
-## Təhlükəsizlik
-
-1. **JWT Tokenləri** - Hər startup-da yeni admin token yaradılır
-2. **API Key** - Bütün API çağırışları üçün tələb olunur
-3. **Bcrypt** - Parollar hash-lənir
-4. **VPN Arxasında** - Admin panel yalnız wg0 üzərindən əlçatandır
-5. **CORS** - Bütün origin-lərə icazə (development üçün)
+`serve`-i öz iş kompüterinizdə işə salmayın: o, işlədiyi host-un WireGuard unit-lərini və firewall qaydalarını idarə edir. Virtual maşın işlədin.
 
 ## Problemlərin Həlli
 
-| Problem | Səbəb | Həll |
-|---------|-------|------|
-| "wg command not found" | WireGuard quraşdırılmayıb | `apt install wireguard-tools` |
-| "permission denied" | NET_ADMIN capability yoxdur | Docker-da `cap_add` yoxla |
-| "database connection refused" | PostgreSQL işləmir | Container statusunu yoxla |
-| "interface already exists" | wg0 artıq var | `wg-quick down wg0` |
-| Peer-lər görünmür | Manager init olmayıb | Server loglarını yoxla |
+| Əlamət | Hara baxmalı |
+|--------|--------------|
+| `ADMIN_CIDR environment variable is required` | onsuz server işə düşmür; `.env`-də təyin edin |
+| Şəbəkə "Dayanıb" göstərir | səbəb şəbəkə kartındadır; host-da `systemctl status wg-quick@wgN` və `journalctl -u wg-quick@wgN` |
+| Komponentlərin vəziyyəti | `X-API-Key` başlığı ilə `GET /health` (onsuz yalnız status və versiya) |
+| Firewall gözlənilməz davranır | `docker exec novusgate-control-plane ./novusgate-server firewall preview --check` |
+| Control plane logu | `docker logs novusgate-control-plane` (JSON sətirləri) |
 
 ## Töhfə Vermək
 
-1. **Kod Stili** - `gofmt` və Go idiomlarına əməl edin
-2. **Test** - `internal/` üçün unit testlər əlavə edin
-3. **Miqrasiya** - Sxem dəyişiklikləri SQL miqrasiya faylları kimi əlavə edilməlidir
-4. **Sənədləşdirmə** - Yeni xüsusiyyətlər üçün təlimatları yeniləyin
+1. `gofmt` işlədin; şərhləri ingiliscə yazın.
+2. Dəyişiklikdən əvvəl uğursuz, sonra uğurlu olan test əlavə edin.
+3. Hər sxem dəyişikliyini rollback ilə verin.
+4. Yuxarıdakı sənədləri kodla uyğun saxlayın.
+
+## Dəstək
+
+Developer: [Ali Zeynalli](https://github.com/Ali7Zeynalli)

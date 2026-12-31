@@ -21,3 +21,14 @@
   - `tests/i18n.test.mjs` bunları yoxlayır: iki dildə eyni açarlar, boş tərcümə yoxdur, bütün açarlar mövcuddur, `.tsx`-də hardcoded UI mətni qalmayıb.
   - Tək faylı yoxlamaq üçün: `node tests/i18nScan.mjs <fayllar>`.
   - Backend-in qaytardığı xəta mesajları İngiliscə qalır.
+
+## Fail2ban testləri (2026-12-23)
+- `internal/controlplane/f2b` testləri saxta hostla işləyir (`f2b/f2btest`, real fail2ban 1.0.2-nin ölçülmüş davranışı ilə).
+- **Real fail2ban-a qarşı testlər** (`f2b/real_test.go`) yalnız `NOVUSGATE_REAL_FAIL2BAN=1` ilə işləyir və maşının fail2ban fayllarını və banlarını dəyişir — **istifadədə olan serverdə qoşmayın**. Sınaq maşını: `golang:1.23` konteyneri (`--cap-add NET_ADMIN`), içində `apt-get install fail2ban iptables openssh-server`, installer-in yazdığı kimi `jail.local` + `jail.d/novusgate.local` + `fail2ban.d/novusgate.local`, `fail2ban-server -b`; sonra `NOVUSGATE_REAL_FAIL2BAN=1 go test ./internal/controlplane/f2b/`.
+- Yeni paket yoxdur.
+
+## Center mühit dəyişənləri və paketlər (2026-12-23)
+- `HOST` — Center-in dinlədiyi ünvan; default `npm start` ilə `127.0.0.1`, konteynerdə `0.0.0.0` (`NovusGate Center/lib/listen.js`).
+- `CENTER_HOSTS` — Center-in cavab verdiyi əlavə host adları (vergüllə); onsuz yalnız localhost adları.
+- Panel paketləri: react-router-dom ^7.18.8, i18next ^27.2.16, react-i18next ^18.0.4, vite ^8, @vitejs/plugin-react ^6. i18next 27-də `t(key, undefined)` tip xətasıdır — dəyişən yoxdursa `{}` ötürülür.
+- Yoxlama: `npm audit` (web və Center) → 0 boşluq.

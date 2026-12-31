@@ -254,3 +254,40 @@ func TestRemoveVPNThroughDocker(t *testing.T) {
 		t.Fatalf("nothing to remove: %d, %v, %v", n, err, none.calls)
 	}
 }
+
+// iptables 1.8.9 on nf_tables (Debian 12) answers "chain `X' in table
+// `filter' is incompatible, use 'nft' tool" for a chain that does not exist
+// (measured). The hand-over took that for a broken chain and never finished
+// on a host without Docker's DOCKER-USER chain.
+func TestCutoverTakesTheIncompatibleMessageOfAMissingChain(t *testing.T) {
+	const msg = "iptables v1.8.9 (nf_tables): chain `DOCKER-USER' in table `filter' is incompatible, use 'nft' tool.\n"
+	h := &hostTable{out: map[string]string{
+		"iptables -S INPUT":       "-P INPUT DROP\n",
+		"iptables -S DOCKER-USER": msg,
+		"iptables -S":             "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N f2b-sshd\n",
+	}, fail: map[string]bool{"iptables -S DOCKER-USER": true}}
+	if _, err := CutoverIptables(h); err != nil {
+		t.Fatalf("a host without the DOCKER-USER chain must hand over: %v", err)
+	}
+	for _, c := range h.calls {
+		if strings.Contains(c, "-I DOCKER-USER") {
+			t.Errorf("a rule was added to a chain that does not exist: %s", c)
+		}
+	}
+
+	// The chain is there but cannot be read: that stays an error.
+	h = &hostTable{out: map[string]string{
+		"iptables -S INPUT":       "-P INPUT DROP\n",
+		"iptables -S DOCKER-USER": msg,
+		"iptables -S":             "-P INPUT ACCEPT\n-N DOCKER-USER\n-N f2b-sshd\n",
+	}, fail: map[string]bool{"iptables -S DOCKER-USER": true}}
+	if _, err := CutoverIptables(h); err == nil || !strings.Contains(err.Error(), "read DOCKER-USER") {
+		t.Fatalf("a DOCKER-USER chain that cannot be read must stop the hand-over, got %v", err)
+	}
+	// And so does a host whose chains cannot be listed at all.
+	h = &hostTable{out: map[string]string{"iptables -S INPUT": "-P INPUT DROP\n", "iptables -S DOCKER-USER": msg},
+		fail: map[string]bool{"iptables -S DOCKER-USER": true, "iptables -S": true}}
+	if _, err := CutoverIptables(h); err == nil {
+		t.Fatal("a host whose chains cannot be listed must stop the hand-over")
+	}
+}

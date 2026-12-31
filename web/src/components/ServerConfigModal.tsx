@@ -4,8 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { api } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
+import { DockerConnect } from '@/components/DockerConnect'
 import { HelpTip } from '@/components/HelpTip'
 import { Button, Modal } from '@/components/ui'
+import { copyText } from '@/lib/clipboard'
 
 interface ServerConfigModalProps {
   isOpen: boolean
@@ -79,10 +81,12 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
     }
   }
 
+  // The name also stands in a command: letters, digits and . _ - only.
+  const scriptName = `install-${nodeName.toLowerCase().replace(/[^\p{L}\p{N}._-]+/gu, '-')}.sh`
   const handleScriptDownload = () => {
     const element = document.createElement('a')
     element.href = `data:text/x-shellscript;base64,${btoa(unescape(encodeURIComponent(installScript)))}`
-    element.download = `install-${nodeName.replace(/\s+/g, '-').toLowerCase()}.sh`
+    element.download = scriptName
     document.body.appendChild(element)
     element.click()
     document.body.removeChild(element)
@@ -104,7 +108,7 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
       }
       reader.readAsDataURL(blob)
     } catch (err) {
-      setError((err instanceof Error && err.message) || t('connect.loadError'))
+      setError(apiErrorMessage(err, t('connect.loadError')))
     } finally {
       setLoading(false)
     }
@@ -131,31 +135,8 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
   }
 
   const copyToClipboard = async (text: string, markCopied: (v: boolean) => void = setCopied) => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text)
-        markCopied(true)
-      } else {
-        // Fallback for non-secure contexts
-        const textArea = document.createElement('textarea')
-        textArea.value = text
-        textArea.style.position = 'fixed'
-        textArea.style.left = '-9999px'
-        textArea.style.top = '0'
-        document.body.appendChild(textArea)
-        textArea.focus()
-        textArea.select()
-        try {
-          document.execCommand('copy')
-          markCopied(true)
-        } catch (err) {
-          console.error('Fallback: Oops, unable to copy', err)
-        }
-        document.body.removeChild(textArea)
-      }
-    } catch (err) {
-      console.error('Failed to copy!', err)
-    }
+    if (!(await copyText(text))) return
+    markCopied(true)
     setTimeout(() => markCopied(false), 2000)
   }
 
@@ -176,7 +157,7 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
                 <button
                   type="button"
                   onClick={() => copyToClipboard(config)}
-                  className="text-xs flex items-center gap-1 text-primary-600 hover:text-primary-700"
+                  className="text-xs flex items-center gap-1 text-primary-600 dark:text-primary-400 hover:text-primary-700"
                 >
                   {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                   {copied ? t('common:actions.copied') : t('common:actions.copy')}
@@ -352,22 +333,38 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
                 </button>
               )}
               {scriptError && <p className="text-xs text-red-400 mt-2">{scriptError}</p>}
-              <p className="text-xs text-yellow-500 mt-2">{t('connect.linux.scriptHint')}</p>
+              <p className="text-xs text-yellow-500 mt-2">
+                <Trans
+                  t={t}
+                  i18nKey="connect.linux.scriptHint"
+                  values={{ file: scriptName }}
+                  components={{ code: <code className="select-all" /> }}
+                />
+              </p>
+              <p className="text-xs text-gray-400 mt-2">{t('connect.linux.scriptChecks')}</p>
             </div>
 
             <div className="space-y-4">
               <div className="p-4 bg-gray-900 text-gray-300 rounded-lg font-mono text-sm overflow-x-auto">
-                <p className="text-gray-500 mb-2"># {t('connect.linux.manualInstall')}</p>
+                <p className="text-gray-500 dark:text-gray-400 mb-2">
+                  # {t('connect.linux.manualInstall')}
+                </p>
                 <p className="mb-4 text-green-400">
                   sudo apt update && sudo apt install -y wireguard
                 </p>
 
-                <p className="text-gray-500 mb-2"># {t('connect.linux.saveConfig')}</p>
+                <p className="text-gray-500 dark:text-gray-400 mb-2">
+                  # {t('connect.linux.saveConfig')}
+                </p>
                 <p className="mb-4 text-green-400">sudo nano /etc/wireguard/wg0.conf</p>
-                <p className="text-gray-500 italic mb-4 text-xs">{t('connect.linux.pasteHint')}</p>
+                <p className="text-gray-500 dark:text-gray-400 italic mb-4 text-xs">
+                  {t('connect.linux.pasteHint')}
+                </p>
 
-                <p className="text-gray-500 mb-2"># {t('connect.linux.startVpn')}</p>
-                <p className="text-green-400">sudo wg-quick up wg0</p>
+                <p className="text-gray-500 dark:text-gray-400 mb-2">
+                  # {t('connect.linux.startVpn')}
+                </p>
+                <p className="text-green-400">sudo systemctl enable --now wg-quick@wg0</p>
               </div>
             </div>
           </div>
@@ -375,37 +372,7 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
       }
 
       case 'docker':
-        return (
-          <div className="space-y-4">
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              <Trans t={t} i18nKey="connect.docker.intro" components={{ code: <code /> }} />
-            </p>
-            <div className="p-4 bg-gray-900 text-gray-300 rounded-lg font-mono text-sm overflow-x-auto relative group">
-              <button
-                type="button"
-                onClick={() =>
-                  copyToClipboard(`docker run -d \\
-  --name=wireguard-client \\
-  --cap-add=NET_ADMIN \\
-  --cap-add=SYS_MODULE \\
-  -v /path/to/wg0.conf:/config/wg0.conf \\
-  linuxserver/wireguard`)
-                }
-                className="absolute top-2 right-2 p-1 text-gray-500 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
-              >
-                <Copy className="w-4 h-4" />
-              </button>
-              <pre>
-                {`docker run -d \\
-  --name=wireguard-client \\
-  --cap-add=NET_ADMIN \\
-  --cap-add=SYS_MODULE \\
-  -v /path/to/wg0.conf:/config/wg0.conf \\
-  linuxserver/wireguard`}
-              </pre>
-            </div>
-          </div>
-        )
+        return <DockerConnect config={config} device={nodeName} />
     }
   }
 
@@ -417,7 +384,9 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
           </div>
         ) : error ? (
-          <div className="text-red-500 p-4 bg-red-50 rounded-lg">{error}</div>
+          <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
+            {error}
+          </div>
         ) : (
           <>
             {/* Tabs */}

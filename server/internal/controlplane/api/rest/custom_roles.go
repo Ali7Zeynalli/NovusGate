@@ -118,6 +118,7 @@ var routeSections = map[string]string{
 	"GET /api/v1/firewall/v2/state":   "host_firewall",
 
 	"GET /api/v1/system/fail2ban/ban-history":    "fail2ban",
+	"GET /api/v1/system/fail2ban/checks":         "fail2ban",
 	"GET /api/v1/system/fail2ban/jail/settings":  "fail2ban",
 	"GET /api/v1/system/fail2ban/logs":           "fail2ban",
 	"GET /api/v1/system/fail2ban/permanent-bans": "fail2ban",

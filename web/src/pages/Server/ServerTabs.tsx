@@ -13,6 +13,7 @@ import {
   useUpgradeJob,
 } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
+import { useConfirm } from '@/components/Confirm'
 import { HelpTip } from '@/components/HelpTip'
 import { Badge, Button, Card, Input, Select } from '@/components/ui'
 import { dateFnsLocale } from '@/i18n'
@@ -37,11 +38,14 @@ const Loading = ({
   error?: unknown
 }) => {
   const { t } = useTranslation('server')
-  if (isLoading) return <p className="p-6 text-sm text-gray-500">{t('common:state.loading')}</p>
+  if (isLoading)
+    return (
+      <p className="p-6 text-sm text-gray-500 dark:text-gray-400">{t('common:state.loading')}</p>
+    )
   if (isError) {
     const reason = apiErrorMessage(error, '')
     return (
-      <div className="p-6 text-sm text-red-600">
+      <div className="p-6 text-sm text-red-600 dark:text-red-400">
         <p>{t('loadError')}</p>
         {reason && <p className="mt-1 text-xs break-words">{t('loadErrorReason', { reason })}</p>}
       </div>
@@ -53,6 +57,7 @@ const Loading = ({
 // ServicesTab: docker, fail2ban and the wg-quick units, with restart.
 export const ServicesTab = ({ step }: { step: Step }) => {
   const { t } = useTranslation('server')
+  const ask = useConfirm()
   const { data, isLoading, isError, error } = useServerServices()
   const restart = useServerChange<void>('toasts:failedToRestartService', 'toasts:serviceRestarted')
   const [restarting, setRestarting] = useState('')
@@ -72,8 +77,11 @@ export const ServicesTab = ({ step }: { step: Step }) => {
                 variant="secondary"
                 loading={restart.isPending && restarting === s.name}
                 disabled={restart.isPending}
-                onClick={() => {
-                  if (!confirm(t('services.restartConfirm', { name: s.name }))) return
+                onClick={async () => {
+                  if (
+                    !(await ask(t('services.restartConfirm', { name: s.name }), { danger: true }))
+                  )
+                    return
                   setRestarting(s.name)
                   restart.mutate(() => step(() => api.restartServerService(s.name)))
                 }}
@@ -85,7 +93,7 @@ export const ServicesTab = ({ step }: { step: Step }) => {
           ))}
         </ul>
       )}
-      <p className="border-t border-gray-100 p-4 text-xs text-gray-500 dark:border-gray-700">
+      <p className="border-t border-gray-100 p-4 text-xs text-gray-500 dark:text-gray-400 dark:border-gray-700">
         {t('services.hint')}
       </p>
     </Card>
@@ -98,7 +106,7 @@ export const NetworkTab = () => {
   const { data, isLoading, isError, error } = useHostNetwork()
   const links = addressRows(data?.addresses)
   const routes = routeRows(data?.routes)
-  const th = 'px-4 py-2 text-left text-xs font-medium uppercase text-gray-500'
+  const th = 'px-4 py-2 text-left text-xs font-medium uppercase text-gray-500 dark:text-gray-400'
   const td = 'px-4 py-2 font-mono text-sm text-gray-900 dark:text-white'
   return (
     <div className="space-y-6">
@@ -109,47 +117,51 @@ export const NetworkTab = () => {
             <h2 className="p-4 font-medium text-gray-900 dark:text-white">
               {t('network.interfaces')}
             </h2>
-            <table className="w-full">
-              <thead>
-                <tr>
-                  <th className={th}>{t('network.name')}</th>
-                  <th className={th}>{t('network.state')}</th>
-                  <th className={th}>{t('network.addresses')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {links.map((l) => (
-                  <tr key={l.name}>
-                    <td className={td}>{l.name}</td>
-                    <td className={td}>{l.state}</td>
-                    <td className={td}>{l.addresses.join(', ') || '—'}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr>
+                    <th className={th}>{t('network.name')}</th>
+                    <th className={th}>{t('network.state')}</th>
+                    <th className={th}>{t('network.addresses')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                  {links.map((l) => (
+                    <tr key={l.name}>
+                      <td className={td}>{l.name}</td>
+                      <td className={td}>{l.state}</td>
+                      <td className={td}>{l.addresses.join(', ') || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </Card>
           <Card padding="none">
             <h2 className="p-4 font-medium text-gray-900 dark:text-white">{t('network.routes')}</h2>
-            <table className="w-full">
-              <thead>
-                <tr>
-                  <th className={th}>{t('network.destination')}</th>
-                  <th className={th}>{t('network.gateway')}</th>
-                  <th className={th}>{t('network.device')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {routes.map((r) => (
-                  <tr key={`${r.dst}-${r.dev}-${r.gateway}`}>
-                    <td className={td}>{r.dst}</td>
-                    <td className={td}>{r.gateway || '—'}</td>
-                    <td className={td}>{r.dev}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr>
+                    <th className={th}>{t('network.destination')}</th>
+                    <th className={th}>{t('network.gateway')}</th>
+                    <th className={th}>{t('network.device')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                  {routes.map((r) => (
+                    <tr key={`${r.dst}-${r.dev}-${r.gateway}`}>
+                      <td className={td}>{r.dst}</td>
+                      <td className={td}>{r.gateway || '—'}</td>
+                      <td className={td}>{r.dev}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </Card>
-          <p className="text-xs text-gray-500">{t('network.readOnly')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('network.readOnly')}</p>
         </>
       )}
     </div>
@@ -220,7 +232,7 @@ export const KernelTab = ({ step }: { step: Step }) => {
               onChange={(v) => setDraft((d) => ({ ...d, [key]: v }))}
             />
           ))}
-          <p className="text-xs text-gray-500">{t('kernel.hint')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('kernel.hint')}</p>
           <div className="flex justify-end gap-2">
             <Button
               variant="secondary"
@@ -326,15 +338,15 @@ export const SystemTab = ({ step }: { step: Step }) => {
           <div className="space-y-6">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-gray-500">{t('system.os')}</dt>
+                <dt className="text-gray-500 dark:text-gray-400">{t('system.os')}</dt>
                 <dd className="text-gray-900 dark:text-white">{data.os || '—'}</dd>
               </div>
               <div>
-                <dt className="text-gray-500">{t('system.kernel')}</dt>
+                <dt className="text-gray-500 dark:text-gray-400">{t('system.kernel')}</dt>
                 <dd className="font-mono text-gray-900 dark:text-white">{data.kernel || '—'}</dd>
               </div>
               <div>
-                <dt className="text-gray-500">{t('system.clock')}</dt>
+                <dt className="text-gray-500 dark:text-gray-400">{t('system.clock')}</dt>
                 <dd className="text-gray-900 dark:text-white">
                   {data.ntp_synchronized ? t('system.synced') : t('system.notSynced')}
                 </dd>
@@ -424,7 +436,7 @@ export const SystemTab = ({ step }: { step: Step }) => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-medium text-gray-900 dark:text-white">{t('reboot.title')}</h2>
-            <p className="text-sm text-gray-500">{t('reboot.hint')}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('reboot.hint')}</p>
           </div>
           <Button variant="danger" loading={reboot.isPending} onClick={() => setRebootOpen(true)}>
             <Power className="mr-1 h-4 w-4" aria-hidden="true" />
@@ -470,7 +482,7 @@ const PackagesCard = ({ step }: { step: Step }) => {
         <div>
           <h2 className="font-medium text-gray-900 dark:text-white">{t('packages.title')}</h2>
           {data && (
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-gray-500 dark:text-gray-400">
               {t('packages.count', { count: data.length, security })}
             </p>
           )}
@@ -497,7 +509,7 @@ const PackagesCard = ({ step }: { step: Step }) => {
           {data.map((p) => (
             <li key={p.name} className="flex items-center justify-between gap-3 py-2">
               <span className="font-mono text-gray-900 dark:text-white">{p.name}</span>
-              <span className="flex items-center gap-2 font-mono text-xs text-gray-500">
+              <span className="flex items-center gap-2 font-mono text-xs text-gray-500 dark:text-gray-400">
                 {p.from} → {p.version}
                 {p.security && <Badge variant="warning">{t('packages.security')}</Badge>}
               </span>

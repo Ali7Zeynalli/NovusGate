@@ -1,0 +1,286 @@
+{
+  "button": "About {{title}}",
+  "title": "About: {{title}}",
+  "parts": {
+    "purpose": "What it is for",
+    "does": "What it does",
+    "rules": "Rules",
+    "how": "How to use it"
+  },
+  "dashboard": {
+    "page": {
+      "purpose": "A quick look at the whole system: is the server healthy and are the devices connected.",
+      "does": "Shows the server's CPU, memory, disk and uptime, how many networks and devices there are, how many are online, offline, pending or expired, the total traffic, and every network with its own numbers.",
+      "rules": "Nothing is changed here. The numbers refresh by themselves; traffic is counted since the WireGuard counters started.",
+      "how": "Look for red or offline numbers first.\nClick a network to open its page.\nUse the menu on the left for everything else."
+    }
+  },
+  "networks": {
+    "page": {
+      "purpose": "VPN networks are separate rooms: devices of one network do not see another network until a rule allows it.",
+      "does": "Lists every network with its address range, WireGuard interface, port, server address and tunnel mode, and lets you create or delete one.",
+      "rules": "A name is used once (1 to 100 characters). An empty address range takes the next free /24 of the address pool. The Admin VPN is the network the panel opens from and cannot be deleted. Deleting a network disconnects all its devices and cannot be undone.",
+      "how": "Click Create Network, type a name and choose the tunnel mode.\nOpen a network to see its devices, rules, groups and map.\nTo delete one, click the bin and type the network's name."
+    }
+  },
+  "network": {
+    "page": {
+      "purpose": "Everything about one network in one place.",
+      "does": "The numbers at the top show devices online, traffic, tunnel mode, rules and what needs attention. The tabs show the network's settings, its devices, who may reach it, its groups and limits, and a map.",
+      "rules": "What you may change depends on your role. Changes to tunnel mode make the affected devices need their config once more.",
+      "how": "Read the top row first.\nChoose a tab; the address keeps the tab, so a reload stays on it.\nUse the ? beside the tabs to read about the open tab."
+    },
+    "tabs": {
+      "overview": {
+        "purpose": "The network's own settings and its busiest devices.",
+        "does": "Shows the address range, interface, port, server address and public key, whether the interface runs, the tunnel mode, the DNS servers devices use, the owner, and the devices with the most traffic.",
+        "rules": "Up to three IPv4 DNS servers; devices ask the hub and the hub forwards, so a DNS change needs no new config. Full tunnel sends all IPv4 traffic of the devices through the server and only an admin can choose it.",
+        "how": "Click Change to switch between VPN (split) and full tunnel.\nType DNS servers and click Save.\nChoose an owner when a role is limited to its own networks."
+      },
+      "devices": {
+        "purpose": "The devices that belong to this network.",
+        "does": "Lists each device with its status, when it was last seen, traffic, tunnel mode, groups and limits.",
+        "rules": "This list is for reading. Creating, editing and deleting happens on the Devices page, which the two links open on this network.",
+        "how": "Click a device name to open its page.\nClick Create device to add one to this network.\nClick Manage devices for the full list with edit and delete."
+      },
+      "access": {
+        "purpose": "Who may reach this network and whom it may reach.",
+        "does": "Shows, for every other network, whether traffic passes in each direction (allow, deny or partly), and every VPN rule that names this network, one of its devices or a group with members here.",
+        "rules": "Networks are apart by default. Only a rule opens a way. Rules are made on Firewall → Between networks, not here.",
+        "how": "Read the two directions for each network.\nClick Manage rules to add or change a rule.\nClick a network's name to open that network."
+      },
+      "groups": {
+        "purpose": "Which groups and limit profiles touch the devices of this network.",
+        "does": "Lists the groups that have members here (how many here and in all) and the limit profiles bound to these devices, with their speeds and quota.",
+        "rules": "Groups may hold devices of several networks. A device's own limit profile wins over the profile of its group.",
+        "how": "Click a group to manage its members on the Groups page.\nClick a profile to change it on Firewall → Limits."
+      },
+      "topology": {
+        "purpose": "A picture of this network and its neighbours.",
+        "does": "Draws the hub, this network with its devices, and the other networks. A green arrow means traffic is allowed, an amber one partly allowed. Online devices are green.",
+        "rules": "The map only shows; it changes nothing.",
+        "how": "Click a device or another network to open it.\nUse the + and − buttons to zoom."
+      }
+    }
+  },
+  "nodes": {
+    "page": {
+      "purpose": "Devices are the phones, computers and servers that connect to a VPN network.",
+      "does": "Lists the devices of the network chosen in the Network field, with status, address, traffic, expiry, groups and quota, and lets you create, edit and delete them and get their configs.",
+      "rules": "A device name is used once per network (1 to 100 characters). The config holds the device's private key: give it only to the device's owner. A device in the Admin VPN can open the panel. An expired device stops connecting until its expiry is extended.",
+      "how": "Choose the network at the top.\nClick Create device, type a name and an expiry; the Connect window gives the config, a QR code and steps for each system.\nUse the buttons at the right of a row for the config, edit and delete; click the row for the device's page."
+    }
+  },
+  "node": {
+    "page": {
+      "purpose": "Everything about one device.",
+      "does": "Shows whether it is connected, when it was last seen, its expiry, addresses, traffic and traffic history, tunnel mode, labels, limit profile and quota, and its system information.",
+      "rules": "New key makes the old config stop at once; do not use it for the device you are connected through. Deleting disconnects the device at once and cannot be undone. A tunnel mode chosen here wins over the network's.",
+      "how": "Use Download config, QR code or Linux script to connect the device again.\nClick Restore connection first when it does not connect.\nUse Edit device for the name and expiry, and For this device for its tunnel mode."
+    }
+  },
+  "topology": {
+    "page": {
+      "purpose": "A map of the whole VPN: the server, the networks and their devices.",
+      "does": "Draws the hub in the middle, the networks around it and each network's devices around the network. Arrows between networks show where rules let traffic pass: green allowed, amber partly.",
+      "rules": "The map only shows. Moving boxes changes the picture on your screen, nothing on the server.",
+      "how": "Drag a box to arrange the map.\nClick a network or a device to open it.\nUse the buttons at the bottom left to zoom or fit the map."
+    }
+  },
+  "groups": {
+    "page": {
+      "purpose": "A group is a named set of devices, so one rule or limit covers all of them.",
+      "does": "Lists the groups with their members, and lets you create, rename and delete groups and choose their members from any network.",
+      "rules": "A group name is used once. A group that a VPN rule uses cannot be deleted; remove or change the rule first. Deleting a group does not delete its devices.",
+      "how": "Click New group and give it a name.\nClick Members and tick the devices.\nUse the group as source or destination of a VPN rule, or bind a limit profile to it."
+    }
+  },
+  "firewall": {
+    "page": {
+      "purpose": "The firewall decides what reaches the server and what passes between the VPN networks.",
+      "does": "Five tabs: a summary, the protection of the server itself, the rules between networks, speed and traffic limits, and the advanced pages of the nftables engine.",
+      "rules": "With the nftables engine every change is applied and then waits for Confirm change; without it the previous rules come back after the countdown. This saves you if a change cuts your own connection. Host firewall changes are for admins. After installation the server uses iptables: rules work, limits and Advanced need nftables.",
+      "how": "Make a change, then click Confirm change in the bar at the top if the panel still answers.\nExport saves the rules to a file; Reset returns to NovusGate's default rules.\nUse the ? beside the tabs to read about each tab."
+    },
+    "tabs": {
+      "overview": {
+        "purpose": "The firewall in three sentences.",
+        "does": "Shows how many ports the server opens and how many addresses it blocks, how many rules there are between networks, and which engine runs.",
+        "rules": "Nothing is changed here.",
+        "how": "Click Open on a card to go to its tab."
+      },
+      "server": {
+        "purpose": "Who may reach the server itself from the internet.",
+        "does": "Lists the open ports and the blocked addresses, and lets you open a port, block an address or allow an address. Technical details shows the raw rules.",
+        "rules": "Protected ports (SSH, WireGuard, the panel, the API and the database) cannot be closed, so that you do not lock yourself out. Your own address cannot be blocked. Only admins change this. It is the same list as Advanced → Services and IP rules.",
+        "how": "Click Open Port, type the port and protocol.\nClick Block IP for an address that attacks; Allow IP for one that must always get in.\nConfirm the change in the bar at the top."
+      },
+      "networks": {
+        "purpose": "Which VPN network, device or group may reach which.",
+        "does": "Three parts: a checker that answers 'can A reach B and which rule decides', a table of networks against networks (allow, deny, partly), and the list of VPN rules.",
+        "rules": "Networks do not see each other until a rule allows it; devices of the same network always do. Rules are read from the lowest priority number up, and the first that matches decides. A rule works at once and in both directions of a connection; no device needs a new config. Source and destination can be a network, a group, one device, an address range or anyone.",
+        "how": "Click VPN Rule, choose source, destination, protocol, port and accept or drop.\nOr click a Deny cell in the table: the form opens filled in for that pair.\nUse Who can reach whom to check the result."
+      },
+      "limits": {
+        "purpose": "Limits keep one device from using up the connection.",
+        "does": "A limit profile can set download and upload speed, the number of open connections, the hours the VPN may be used, and a monthly traffic quota after which the device is blocked or slowed.",
+        "rules": "Every bound device gets the limits for itself; they are not shared. A device's own profile wins over its group's. Limits are enforced only with the nftables engine; with iptables profiles can be made but do nothing.",
+        "how": "Click New profile and fill in what you need; leave the rest empty.\nClick Bind and choose devices or groups.\nA device's page shows its quota and lets an operator reset it."
+      },
+      "advanced": {
+        "purpose": "The pages of the nftables engine, for people who want every option.",
+        "does": "Four sections: services and port forwarding, live counters, the history of changes, and the rules NovusGate manages itself.",
+        "rules": "Needs the nftables engine; with iptables the tab is locked and explains how an admin turns nftables on. Every change waits for confirmation.",
+        "how": "Choose a section below the tabs.\nUse the ? beside the sections to read about the open one."
+      }
+    },
+    "advanced": {
+      "nft": {
+        "purpose": "Open ports, address rules and port forwarding with every option.",
+        "does": "Services opens a port or a port range, also only for given sources or one interface. IP rules blocks or allows an address, also until a date. Port forwarding publishes a port of a VPN device on the server's public address. Ruleset preview shows what the engine will load.",
+        "rules": "The panel, database and API ports are never opened to the internet by an allow rule. A port forward cannot take a port WireGuard listens on. Services and IP rules are the same list as Server protection.",
+        "how": "Fill in a row and click its button.\nConfirm the change in the bar at the top.\nClick Show under Ruleset preview to read the rules."
+      },
+      "live": {
+        "purpose": "What the firewall is doing right now.",
+        "does": "Shows how often each counting rule matched, the addresses whose packets were dropped in the last hour, and how full the connection table is.",
+        "rules": "Read only. The list of refused addresses holds a limited number; a full list only stops recording new ones.",
+        "how": "Look at the refused addresses to find who knocks on closed ports.\nBlock one on Server protection if it keeps trying."
+      },
+      "history": {
+        "purpose": "A record of every firewall change, with a way back.",
+        "does": "Lists each applied change with its time and who made it, and lets an admin restore an earlier state.",
+        "rules": "Restore puts the whole firewall back as it was then; it waits for confirmation like any change. It cannot run while another change waits.",
+        "how": "Find the state you want and click Restore.\nConfirm the change in the bar at the top."
+      },
+      "system-rules": {
+        "purpose": "The rules NovusGate needs for itself.",
+        "does": "Shows the rules that keep SSH, WireGuard, the panel and the VPN networks working.",
+        "rules": "Read only: these rules are protected and come back with every apply.",
+        "how": "Read them to understand why a port is open or closed."
+      }
+    }
+  },
+  "fail2ban": {
+    "page": {
+      "purpose": "Fail2Ban bans addresses that keep failing to log in over SSH.",
+      "does": "Shows whether Fail2Ban runs, its jails (one per protected service), who is banned now, and lets you ban, unban and change the settings.",
+      "rules": "The Jail field chooses which service the tabs show. A ban ends by itself after the ban time; a permanent ban does not. Changes are for admins.",
+      "how": "Choose the jail at the top.\nUse Ban IP for an address you want out now.\nUse the ? beside the tabs to read about each tab."
+    },
+    "tabs": {
+      "overview": {
+        "purpose": "The numbers of the chosen jail and a list of all jails.",
+        "does": "Starts with the protection check: what, if anything, keeps Fail2Ban from protecting the server. Then how many addresses are banned now, the failed attempts, the total bans, the permanent bans, the jail's first ban, attempts and counting time, and every jail with its counts.",
+        "rules": "Read only.",
+        "how": "Read the protection check first: a red line is a gap in the protection, with what to do.\nClick a jail in the list to look at it."
+      },
+      "banned": {
+        "purpose": "The addresses the chosen jail bans right now.",
+        "does": "Lists them and lets you lift a ban.",
+        "rules": "An unbanned address can be banned again if it keeps failing.",
+        "how": "Click Unban beside an address, for example your own after too many wrong passwords."
+      },
+      "whitelist": {
+        "purpose": "Addresses that are never banned.",
+        "does": "Lists them and lets you add or remove one.",
+        "rules": "The list is for every jail and is saved on the server. Add only addresses you trust fully, such as your office: an address here is not protected against password guessing. The admin VPN network is on it from the start.",
+        "how": "Type an address or range and click Add.\nClick the bin to remove one."
+      },
+      "settings": {
+        "purpose": "How strict the chosen jail is.",
+        "does": "Sets how many failed attempts lead to a ban, the time in which they are counted, the first ban, and whether every further ban of an address is longer. Below it, Repeat offenders bans an address that keeps coming back for much longer, on every port.",
+        "rules": "Everything here is saved on the server and stays after a reboot. Fail2Ban tests a change first; a change it refuses is undone and the old settings stay. Fewer attempts and shorter counting times ban sooner, also people who mistype. Bans that already run keep their length.",
+        "how": "Change the values, read the sentence under the form (it says what they do) and click Save Settings.\nUse Switch on / Switch off for Repeat offenders."
+      },
+      "permanent": {
+        "purpose": "Addresses that stay out until you let them in.",
+        "does": "Lists the permanent bans and lets you add or lift one.",
+        "rules": "A permanent ban is a firewall rule; it does not end by itself and survives a restart.",
+        "how": "Use Ban IP at the top and choose permanent, or click Unblock to lift one."
+      },
+      "history": {
+        "purpose": "Who was banned before.",
+        "does": "Lists past bans with the jail, the address and the time.",
+        "rules": "Read only.",
+        "how": "Look for addresses that come back again and again; a permanent ban may fit them."
+      },
+      "logs": {
+        "purpose": "Fail2Ban's own log.",
+        "does": "Shows the latest lines: found attempts, bans and unbans.",
+        "rules": "Read only.",
+        "how": "Click refresh to load the newest lines."
+      }
+    }
+  },
+  "audit": {
+    "page": {
+      "purpose": "A record of who did what in the panel.",
+      "does": "Lists every change made through the panel or the API and every login attempt, with the time, the user, the result and the address it came from.",
+      "rules": "Read only; entries cannot be changed or deleted here. They are kept for 180 days. Logins refused for too many attempts are not recorded. With two-step login the right password has an entry of its own, “Code required”: if no successful login follows it, somebody else may know the password, so change it.",
+      "how": "Filter by user or kind of action, or type in Search.\nClick the arrow of a row to see its details."
+    }
+  },
+  "server": {
+    "page": {
+      "purpose": "The computer the VPN server runs on.",
+      "does": "Four tabs: its services, its network, its kernel settings, and the system (name, time zone, updates, restart).",
+      "rules": "Admins only. Every change asks for your password again and then stays unlocked for five minutes.",
+      "how": "Choose a tab.\nUse the ? beside the tabs to read about each one."
+    },
+    "tabs": {
+      "services": {
+        "purpose": "The programs the VPN depends on.",
+        "does": "Shows whether Docker, Fail2Ban and each WireGuard interface run, and lets you restart one.",
+        "rules": "Only these services can be restarted here. Restarting a WireGuard interface disconnects its devices for a moment; restarting Docker restarts the panel itself.",
+        "how": "Click Restart beside a service that is not active or misbehaves."
+      },
+      "network": {
+        "purpose": "The server's own network.",
+        "does": "Shows its interfaces with their addresses and the routing table.",
+        "rules": "Read only.",
+        "how": "Check here that every WireGuard interface (wg0, wg1 …) is up and has its address."
+      },
+      "kernel": {
+        "purpose": "A few kernel settings that matter for a VPN server.",
+        "does": "Shows and changes them: packet forwarding and the sizes of connection tables and buffers.",
+        "rules": "Only the listed settings, within safe values. A change must be confirmed, otherwise it is rolled back. Turning forwarding off stops the VPN from passing traffic.",
+        "how": "Change a value and click Apply, then Keep the change once the panel still works."
+      },
+      "system": {
+        "purpose": "The server's name, clock, updates and restart.",
+        "does": "Shows and changes the host name and time zone, lists waiting package updates and installs them, and restarts the server.",
+        "rules": "A restart disconnects every device until the server is back; it asks you to type a word first. Updates can take minutes; do not close them halfway.",
+        "how": "Change the name or time zone and click Save.\nClick the update button to install waiting updates.\nRestart only when an update asks for it."
+      }
+    }
+  },
+  "settings": {
+    "page": {
+      "purpose": "Your own account and, for admins, the users and the panel's system settings.",
+      "does": "Three tabs: My account, Users and roles, and System. The last two are for admins.",
+      "rules": "Each tab says what it changes. Some changes sign other sessions out or make devices need their config again; the panel says so before.",
+      "how": "Choose a tab.\nUse the ? beside the tabs to read about each one."
+    },
+    "tabs": {
+      "account": {
+        "purpose": "What belongs to you: your password, your second login step and your sessions.",
+        "does": "Change password sets a new password. Two-step login adds a code from an authenticator app after the password. Active sessions lists the browsers that are signed in and ends one.",
+        "rules": "A password has at least 8 characters. Changing it, or turning two-step login on, signs your other sessions out. The recovery codes of two-step login are shown once.",
+        "how": "Type the current and the new password and click Update Password.\nClick Turn on under Two-step login and follow the three steps.\nClick End beside a session you do not recognise."
+      },
+      "users": {
+        "purpose": "Who may use the panel and what each person may do.",
+        "does": "Users lists the accounts with their roles, adds and deletes accounts, and turns two-step login off for someone who lost the phone. Roles makes your own roles: for each section hidden, view or change, and the networks the role is limited to.",
+        "rules": "Admin does everything, Operator manages networks and devices, Viewer only reads. The last admin cannot be deleted or demoted. A role that users still have cannot be deleted. A user's password can only be changed by that user.",
+        "how": "Click Add User, type a name and a first password, choose a role.\nChange a role in the list beside the user.\nClick New role to build a role, then give it to users."
+      },
+      "system": {
+        "purpose": "Settings of the whole installation.",
+        "does": "Login security can require two-step login of everyone. VPN address pool is the block every device config routes. Server address is the name or address devices reach the server by. Backups saves the database and the WireGuard keys. Notifications sends events of devices and of the server to Telegram, email or a webhook, and lets an outside service tell you when the server or the whole VPN is down. Monitoring gives the server's numbers and its log to your own monitoring system: Prometheus reads the numbers or the server sends them by OpenTelemetry, and the log goes to Loki.",
+        "rules": "Changing the address pool or the server address makes every device need its config again. Backups contain private keys: keep downloads safe. Admins only.",
+        "how": "Tick Require two-step login after turning it on for yourself.\nClick Backup now before a risky change.\nEnter the bot token and chat ID, choose the events and click Send test message."
+      }
+    }
+  }
+}

@@ -11,7 +11,7 @@ export const ProgressBar = ({ value, max, color, label }: ProgressBarProps) => {
     <div>
       {label && (
         <div className="flex justify-between text-xs mb-1">
-          <span className="text-gray-500">{label}</span>
+          <span className="text-gray-500 dark:text-gray-400">{label}</span>
           <span className="text-gray-700 dark:text-gray-300">{percentage.toFixed(1)}%</span>
         </div>
       )}

@@ -9,18 +9,25 @@
       "what": "Panel hesabınızın parolu.",
       "who": "Daxil olan hər kəs.",
       "effect": "Bir IP ünvanından (IPv6 üçün bir /64 şəbəkədən) 15 dəqiqə ərzində 10 uğursuz girişdən sonra həmin müddət keçənə qədər yeni cəhdlər rədd edilir. Giriş 24 saat qüvvədə qalır və istifadə ilə uzanmır; sonra yenidən daxil olmalısınız."
+    },
+    "code": {
+      "what": "Authenticator proqramındakı altı rəqəm və ya ehtiyat kodu.",
+      "who": "İki addımlı girişi açan istifadəçilər.",
+      "effect": "Düzgün kod sizi içəri buraxır. Kod bir dəfə işləyir və hər 30 saniyədən bir dəyişir; beş yanlış kod 15 dəqiqə gözləmə deməkdir."
     }
   },
   "layout": {
-    "network": {
-      "what": "Cihazlar səhifəsinin və firewall-un tam tunel bölməsinin hansı VPN şəbəkəsinin cihazlarını göstərəcəyini seçir.",
-      "who": "Birdən çox şəbəkəsi olan operatorlar.",
-      "effect": "Yeni cihazlar seçilmiş şəbəkədə yaradılır. Seçim yalnız bu brauzerdə saxlanır; serverdə heç nə dəyişmir."
-    },
     "language": {
       "what": "Panelin dili: Azərbaycanca və ya English.",
       "who": "Hər istifadəçi.",
       "effect": "Yalnız panelin mətnlərini dəyişir. Seçim bu brauzerdə saxlanır; digər istifadəçilərə və serverə təsir etmir."
+    }
+  },
+  "confirmDialog": {
+    "typed": {
+      "what": "Silinəcək şeyin adı, göstərildiyi kimi dəqiq yazılır.",
+      "who": "Geri qaytarılmayan bir şeyi silən hər kəs, məsələn bütün cihazları ilə birlikdə şəbəkəni.",
+      "effect": "Düymə yalnız mətn uyğun gələndə işləyir. Adı yazmaq düzgün şeyin silindiyini göstərir; düymə basılana qədər heç nə baş vermir."
     }
   }
 }

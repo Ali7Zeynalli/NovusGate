@@ -75,9 +75,11 @@ func (w *PeerWatcher) RunOnce(ctx context.Context) {
 			continue
 		}
 		if is {
+			slog.Info("device online", "node", n.Name, "network", n.Network)
 			w.Notifier.Deliver(ctx, Event{Kind: NodeOffline, Key: n.ID + "|up",
 				Text: fmt.Sprintf("✅ NovusGate: node %s (%s) is back online", n.Name, n.Network)})
 		} else {
+			slog.Info("device offline", "node", n.Name, "network", n.Network)
 			w.Notifier.Deliver(ctx, Event{Kind: NodeOffline, Key: n.ID + "|down",
 				Text: fmt.Sprintf("⚠️ NovusGate: node %s (%s) is offline (no handshake for %s)", n.Name, n.Network, offlineAfter)})
 		}
@@ -131,6 +133,7 @@ func (w *Fail2BanWatcher) RunOnce(ctx context.Context) {
 		}
 		w.offset += int64(len(line))
 		if m := banRe.FindStringSubmatch(line); m != nil {
+			slog.Info("fail2ban ban", "ip", m[2], "jail", m[1])
 			w.Notifier.Deliver(ctx, Event{Kind: Fail2BanBan, Key: m[1] + "|" + m[2],
 				Text: fmt.Sprintf("🚫 NovusGate: Fail2Ban banned %s (jail %s)", m[2], m[1])})
 		}

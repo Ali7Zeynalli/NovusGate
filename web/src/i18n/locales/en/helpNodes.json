@@ -65,11 +65,28 @@
       "what": "Shows only the devices that belong to the chosen group.",
       "who": "Operators with many devices sorted into groups.",
       "effect": "Only changes what this list shows; nothing is saved or changed on the server. Groups are managed on the Groups page."
+    },
+    "networkFilter": {
+      "what": "Chooses the VPN network whose devices this page lists.",
+      "who": "Operators with more than one network.",
+      "effect": "Only changes what this list shows; new devices start with this network in the form. The choice is saved in this browser only; nothing changes on the server."
     }
   },
   "tunnel": {
     "what": "This device’s tunnel mode: follow its network, or its own VPN (split) or full tunnel.",
     "who": "Admins who want one device to differ from its network, e.g. a single laptop browsing through the server.",
     "effect": "The server applies it at once (with confirmation in nftables mode), but the device switches only after its config is downloaded again."
+  },
+  "docker": {
+    "case": {
+      "what": "How the application runs now: it is new, it already has a docker-compose.yml, or it is in the VPN already.",
+      "who": "Whoever sets up the container on its server.",
+      "effect": "Only changes the text below. New makes a folder of its own; the second choice shows what to add to your own file; the third replaces the VPN config, for example after New key or when the panel says Config outdated."
+    },
+    "image": {
+      "what": "The Docker image the application is started from, written as in docker run, for example nginx:alpine or ghcr.io/company/app:1.4.",
+      "who": "Whoever starts a new application in the VPN.",
+      "effect": "It goes into the docker-compose.yml below; the panel does not save it. Add the environment and volumes the application needs to that file yourself."
+    }
   }
 }

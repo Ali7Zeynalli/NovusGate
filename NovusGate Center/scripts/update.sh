@@ -47,6 +47,8 @@ rollback() {
   if ! grep -q /var/log/novusgate "$INSTALL_DIR/server/deployments/docker/docker-compose.yml" 2>/dev/null; then
     rm -f /etc/fail2ban/fail2ban.d/novusgate.local
     rm -f /etc/logrotate.d/novusgate-fail2ban
+    # ... and the panel's fail2ban settings, which name the moved log for recidive.
+    rm -f /etc/fail2ban/jail.d/novusgate-settings.local
     [ -f /etc/fail2ban/jail.d/novusgate.local ] && sed -i '/^\[recidive\]/,$d' /etc/fail2ban/jail.d/novusgate.local
     if systemctl is-active --quiet fail2ban 2>/dev/null; then
       fail2ban-client set logtarget /var/log/fail2ban.log > /dev/null 2>&1 || true

@@ -46,10 +46,9 @@ i18n.use(initReactI18next).init({
 })
 document.documentElement.lang = i18n.language
 
-// Known API error codes are shown in the panel's language (apiErrors).
-setErrorTranslator((code) =>
-  i18n.exists(`apiErrors:${code}`) ? i18n.t(`apiErrors:${code}`) : undefined
-)
+// What the server says about an error is shown in the panel's language
+// (api/errors.ts).
+setErrorTranslator((key, params) => (i18n.exists(key) ? i18n.t(key, params ?? {}) : undefined))
 
 export function setLanguage(code: string) {
   i18n.changeLanguage(code)

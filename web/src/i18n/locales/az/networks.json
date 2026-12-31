@@ -66,6 +66,8 @@
     "any": "istənilən",
     "network": "şəbəkə",
     "node": "cihaz",
+    "group": "qrup",
+    "containers": "bu serverdəki konteynerlər",
     "custom": "xüsusi"
   },
   "admin": {
@@ -169,7 +171,11 @@
     "limitUp": "↑ {{v}} kbit/s",
     "limitQuota": "kvota {{v}} MB",
     "limitOther": "bağlantı sayı və ya cədvəl",
-    "topologyHint": "Bu şəbəkə və cihazları; oxlar trafikin digər şəbəkələrə və onlardan gələ bildiyi yerləri göstərir (yaşıl: icazə, sarı: qismən). Açmaq üçün cihaza və ya şəbəkəyə klikləyin."
+    "topologyHint": "Bu şəbəkə və cihazları; oxlar trafikin digər şəbəkələrə və onlardan gələ bildiyi yerləri göstərir (yaşıl: icazə, sarı: qismən). Açmaq üçün cihaza və ya şəbəkəyə klikləyin.",
+    "devices": {
+      "manage": "Cihazları idarə et",
+      "create": "Cihaz yarat"
+    }
   },
   "ownLimit": "Sizin şəbəkələriniz: {{max}} şəbəkədən {{count}}.",
   "ownLimitNote": "Rolunuz yalnız sizin yaratdığınız şəbəkələri göstərir.",

@@ -32,6 +32,7 @@ const explanations: [RegExp, string][] = [
   [/admin VPN to docker-published postgres/, 'systemRules.explain.adminVpnPostgres'],
   [/docker-published postgres/, 'systemRules.explain.dockerPostgres'],
   [/jump vpn_policy/, 'systemRules.explain.vpnPolicy'],
+  [/jump container_policy/, 'systemRules.explain.containerPolicy'],
   [/oifname "wg\*" ct status dnat accept/, 'systemRules.explain.forwardsToNodes'],
   [/oifname "wg\*" counter drop/, 'systemRules.explain.vpnInboundDrop'],
   [/iifname "([^"]+)" oifname "\1" accept/, 'systemRules.explain.sameNetwork'],

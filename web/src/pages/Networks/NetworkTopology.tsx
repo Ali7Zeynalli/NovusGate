@@ -11,6 +11,10 @@ interface Props {
   cells?: TopoCells
 }
 
+// A network with many devices is larger than the screen at React Flow's
+// default minimum zoom (0.5); a lower one lets the fit show the whole map.
+const MIN_ZOOM = 0.2
+
 const style = (kind: string, status?: string, self?: boolean): React.CSSProperties => {
   if (kind === 'hub')
     return { background: '#2563eb', color: '#fff', fontWeight: 600, border: 'none' }
@@ -66,6 +70,7 @@ export const NetworkTopology = ({ network, others, devices, cells }: Props) => {
         edges={edges}
         fitView
         fitViewOptions={{ padding: 0.15 }}
+        minZoom={MIN_ZOOM}
         nodesDraggable={false}
         onNodeClick={(_, n) => {
           if (n.id.startsWith('peer:')) navigate(`/nodes/${n.id.slice(5)}`)

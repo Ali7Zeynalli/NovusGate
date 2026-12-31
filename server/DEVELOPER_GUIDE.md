@@ -2,337 +2,232 @@
 
 ## Overview
 
-**NovusGate Server** is the core component responsible for managing the WireGuard mesh network overlay. It handles peer coordination, configuration distribution, key management, and API access for the dashboard. Written in **Go**, it's designed to be high-performance and cloud-native.
+**NovusGate Server** (the control plane) manages WireGuard networks in a **hub-and-spoke** layout: every device connects to the server (the hub), and the server decides who reaches whom. It keeps networks, devices, users and rules in PostgreSQL, drives WireGuard and the firewall on the host, and serves the REST API that the web panel uses.
 
-## Architecture
+This guide is the map. The details live in `docs/` (in Azerbaijani) and are not repeated here:
 
-### Tech Stack
+| Topic | Document |
+|-------|----------|
+| Architecture and modules | [docs/architecture.md](../docs/architecture.md) |
+| API endpoints | [docs/api.md](../docs/api.md) |
+| Tables and migrations | [docs/data-model.md](../docs/data-model.md) |
+| Authentication, roles, secrets | [docs/security.md](../docs/security.md) |
+| Deployment, environment, firewall switch | [docs/deployment.md](../docs/deployment.md) |
+| Packages, tests, tooling | [docs/dev.md](../docs/dev.md) |
+
+## Tech Stack
+
 | Component | Technology |
 |-----------|------------|
-| Language | Go 1.23+ |
+| Language | Go 1.23 (module `github.com/novusgate/novusgate`) |
 | Database | PostgreSQL 16 |
-| VPN Protocol | WireGuard (`wg-quick` and kernel modules) |
-| API | REST/JSON over HTTP |
-| Authentication | JWT (JSON Web Tokens) + API Key |
-| Router | Gorilla Mux |
+| VPN | WireGuard, one systemd unit `wg-quick@wgN` per network **on the host** |
+| Firewall | iptables (default), shadow or nftables engine |
+| API | REST/JSON over HTTP, described by a generated OpenAPI document |
+| Authentication | Sessions (random token) + API key |
+| Libraries | gorilla/mux (router), cobra and viper (CLI), `log/slog` (logs) |
 
-### Directory Structure
+## Directory Structure
+
 ```
 server/
-├── cmd/
-│   └── control-plane/
-│       └── main.go           # Main entry point (CLI commands)
+├── cmd/control-plane/        # main.go (serve, migrate, init, version),
+│                             #   firewall_cmd.go, node_keys.go
 ├── internal/
 │   ├── controlplane/
-│   │   ├── api/
-│   │   │   └── rest/
-│   │   │       └── handlers.go   # REST API handlers
-│   │   └── store/
-│   │       └── store.go          # PostgreSQL database operations
-│   ├── wireguard/
-│   │   ├── manager.go            # WireGuard interface management
-│   │   ├── keys.go               # Key generation
-│   │   ├── config_generator.go   # Configuration generation
-│   │   └── install_script.go     # Client install script
-│   └── shared/
-│       └── models/
-│           └── models.go         # Data models
-├── deployments/
-│   └── docker/
-│       ├── docker-compose.yml    # Orchestration
-│       ├── Dockerfile.control-plane
-│       └── setup-firewall.sh     # Firewall configuration
-├── go.mod                        # Go modules
-└── go.sum                        # Dependency hashes
+│   │   ├── api/rest/         # REST API: routes.go, middleware, handlers, DTOs
+│   │   │   └── testdata/     # openapi.json and response snapshots (contract/)
+│   │   ├── backup/           # panel backups (pg_dump + WireGuard configs)
+│   │   ├── dnsfwd/           # DNS forwarder on the hub's VPN addresses
+│   │   ├── firewall/         # engine: state, confirm/rollback, policy matrix
+│   │   ├── hostadmin/        # Server page: services, sysctl, packages, reboot
+│   │   ├── notify/           # Notifications: Telegram, email, webhook; server health; sign of life
+│   │   ├── quota/            # monthly traffic quotas
+│   │   ├── reconciler/       # keeps WireGuard peers equal to the database
+│   │   ├── store/            # PostgreSQL access, migrations_sql/
+│   │   └── traffic/          # traffic samples
+│   ├── netctl/               # nft (ruleset compiler, executor), conntrack
+│   ├── shared/               # logging, models, secretbox, version
+│   └── wireguard/            # manager, config generator, install script, keys
+├── deployments/docker/       # docker-compose.yml, .env.example,
+│                             #   Dockerfile.control-plane, setup-firewall.sh
+└── scripts/                  # test and contract scripts (see Tests)
 ```
 
-## Core Modules
+## Request Path
 
-### 1. Control Plane (`internal/controlplane`)
+`LoggingMiddleware` wraps the whole server. Inside the router the order is:
 
-This module acts as the system's "brain".
+1. `RecoverMiddleware`: a panic becomes a 500 and a log line.
+2. `APIKeyMiddleware`: checks `X-API-Key` against `novusgate_API_KEY`; an empty key turns the check off.
+3. `authMiddleware`: checks `Authorization: Bearer <token>` and loads the session's user.
+4. `roleMiddleware`: admin, operator, viewer, or a custom role by section and network.
+5. `auditMiddleware`: records successful changes and every login attempt.
+6. `firewallActorMiddleware` and `firewallChangeMiddleware`: who changed the firewall, and its history.
 
-#### API Layer (`api/rest/handlers.go`)
-Provides REST API endpoints:
+Without a session only `GET /health`, `POST /api/v1/auth/login` and a device's enrollment check-in with its one-time token are reachable. The API sends no CORS headers: the panel and the API share one origin.
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/v1/auth/login` | User login |
-| `PUT` | `/api/v1/auth/password` | Change password |
-| `GET` | `/api/v1/networks` | List networks |
-| `POST` | `/api/v1/networks` | Create new network |
-| `DELETE` | `/api/v1/networks/{id}` | Delete network |
-| `GET` | `/api/v1/networks/{networkId}/nodes` | List nodes |
-| `POST` | `/api/v1/networks/{networkId}/servers` | Create new server/peer |
-| `GET` | `/api/v1/nodes/{id}` | Get node details |
-| `PUT` | `/api/v1/nodes/{id}` | Update node |
-| `DELETE` | `/api/v1/nodes/{id}` | Delete node |
-| `GET` | `/api/v1/nodes/{id}/config` | WireGuard configuration |
-| `GET` | `/api/v1/nodes/{id}/qrcode` | QR code image |
-| `GET` | `/api/v1/users` | List users |
-| `POST` | `/api/v1/users` | Create new user |
-| `DELETE` | `/api/v1/users/{id}` | Delete user |
-| `GET` | `/health` | Health check |
+### Authentication facts
 
-**Host Firewall Endpoints (`firewall_handlers.go`):**
+- The session token is 32 random bytes. The database stores only its SHA-256. It is valid for 24 hours and is not extended.
+- 10 failed logins in 15 minutes from one IP address are answered with 429.
+- Server administration needs the password again (`POST /auth/step-up`). That lasts 5 minutes; 5 wrong passwords in 15 minutes lock it.
+- Passwords are stored with bcrypt.
+- Device private keys are sealed with `NOVUSGATE_MASTER_KEY` and never returned in JSON.
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/v1/firewall/rules` | Get all firewall rules |
-| `POST` | `/api/v1/firewall/open-port` | Open a port |
-| `POST` | `/api/v1/firewall/close-port` | Close a port |
-| `POST` | `/api/v1/firewall/block-ip` | Block an IP/CIDR |
-| `POST` | `/api/v1/firewall/allow-ip` | Allow an IP/CIDR |
-| `DELETE` | `/api/v1/firewall/rules` | Delete a rule |
-| `POST` | `/api/v1/firewall/reset` | Reset to defaults |
-| `GET` | `/api/v1/firewall/export` | Export rules |
+### Errors
 
-**VPN Firewall Endpoints (`vpn_firewall_handlers.go`):**
+Every error has one shape. Clients should react to `code`, not to the text:
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/v1/vpn-firewall/rules` | List VPN rules |
-| `POST` | `/api/v1/vpn-firewall/rules` | Create VPN rule |
-| `PUT` | `/api/v1/vpn-firewall/rules/{id}` | Update VPN rule |
-| `DELETE` | `/api/v1/vpn-firewall/rules/{id}` | Delete VPN rule |
-| `POST` | `/api/v1/vpn-firewall/apply` | Apply rules to iptables |
-
-#### Store Layer (`store/store.go`)
-PostgreSQL database operations:
-
-```go
-// Core functions
-func (s *Store) CreateNetwork(ctx, network) error
-func (s *Store) GetNetwork(ctx, id) (*Network, error)
-func (s *Store) ListNetworks(ctx) ([]*Network, error)
-func (s *Store) DeleteNetwork(ctx, id) error
-
-func (s *Store) CreateNode(ctx, node) error
-func (s *Store) GetNode(ctx, id) (*Node, error)
-func (s *Store) ListNodes(ctx, networkID) ([]*Node, error)
-func (s *Store) UpdateNode(ctx, node) error
-func (s *Store) DeleteNode(ctx, id) error
-func (s *Store) AllocateIP(ctx, networkID) (net.IP, error)
-
-func (s *Store) CreateUser(ctx, user) error
-func (s *Store) GetUserByUsername(ctx, username) (*User, error)
-func (s *Store) UpdateUserPassword(ctx, username, hash) error
+```json
+{"error": {"code": "cidr_outside_pool", "message": "..."}}
 ```
 
-### 2. WireGuard Manager (`internal/wireguard`)
+Use `errorResponse` or `errorWithCode`. Unknown `/api` paths are answered with JSON 404/405.
 
-Manages WireGuard interfaces.
+The panel shows errors in its own language. A new error, or a sentence you reword, needs its text there as well: see "Error texts" in `web/DEVELOPER_GUIDE.md`. `npm test` in `web/` names what is missing.
 
-#### manager.go
-```go
-type Manager struct {
-    InterfaceName string  // wg0, wg1, ...
-    ConfigPath    string  // /etc/wireguard/wg0.conf
-}
+## API
 
-// Core methods
-func (m *Manager) Init() error                    // Verify wg command exists
-func (m *Manager) Up() error                      // wg-quick up
-func (m *Manager) Down() error                    // wg-quick down
-func (m *Manager) AddPeer(pubKey, allowedIPs)     // Add peer
-func (m *Manager) RemovePeer(pubKey)              // Remove peer
-func (m *Manager) GetPeers() map[string]PeerStatus // Get peer statuses
-func (m *Manager) GetPublicKey() (string, error)  // Server public key
-```
+The full, always current list is the OpenAPI document: `GET /api/v1/openapi.json`, or [testdata/openapi.json](internal/controlplane/api/rest/testdata/openapi.json) in the repository. The main groups under `/api/v1`:
 
-#### PeerStatus struct
-```go
-type PeerStatus struct {
-    PublicKey           string
-    Endpoint            string
-    AllowedIPs          string
-    LatestHandshakeTime int64   // Unix timestamp
-    TransferRx          int64   // Bytes received
-    TransferTx          int64   // Bytes sent
-}
-```
+| Group | Paths |
+|-------|-------|
+| Session | `/auth/login`, `/auth/logout`, `/auth/me`, `/auth/password`, `/auth/sessions`, `/auth/step-up` |
+| Networks | `/networks`, `/networks/{id}`, `/networks/{id}/dns`, `/networks/{id}/tunnel`, `/networks/{id}/restart`, `/networks/{id}/owner` |
+| Devices | `/networks/{networkId}/nodes`, `/networks/{networkId}/servers` (create), `/nodes/{id}`, `/nodes/{id}/config`, `/nodes/{id}/qrcode`, `/nodes/{id}/install.sh`, `/nodes/{id}/rotate-key`, `/nodes/{id}/traffic`, `/nodes/{id}/tunnel` |
+| Groups and limits | `/groups`, `/groups/{id}/members`, `/limits`, `/limits/{id}/bindings` |
+| VPN rules | `/firewall/vpn/rules`, `/firewall/vpn/rules/{id}`, `/firewall/vpn/apply`, `/firewall/policy-matrix`, `/firewall/access-check` |
+| Host firewall | `/firewall/host/rules`, `/firewall/host/port/open`, `/firewall/host/port/close`, `/firewall/host/ip/block`, `/firewall/host/ip/allow`, `/firewall/host/rules/delete`, `/firewall/host/export`, `/firewall/host/import`, `/firewall/host/reset` |
+| nftables engine | `/firewall/v2/...` |
+| Users and roles | `/users`, `/users/{id}/role`, `/roles` |
+| Settings | `/settings/vpn`, `/notifications/...`, `/backups` |
+| Server | `/server/...`, `/system/info`, `/system/fail2ban/...`, `/stats/overview`, `/audit` |
 
-### 3. Data Models (`internal/shared/models`)
+### Adding or changing an endpoint
 
-#### Network
-```go
-type Network struct {
-    ID               string    // UUID
-    Name             string    // "Admin Management", "Office VPN"
-    CIDR             string    // "10.10.0.0/24"
-    ServerPrivateKey string    // WireGuard private key (hidden)
-    ServerPublicKey  string    // WireGuard public key
-    ServerEndpoint   string    // "64.225.108.60:51820"
-    ListenPort       int       // 51820, 51821, ...
-    InterfaceName    string    // "wg0", "wg1", ...
-    CreatedAt        time.Time
-    UpdatedAt        time.Time
-}
-```
+1. Register the route in `routes.go` with named request and response types (`dto_*.go`).
+2. Give it a section in `routeSections` (`custom_roles.go`), or make it admin-only. Tests fail for a route without a section or without OpenAPI documentation.
+3. Regenerate the contracts: `bash server/scripts/update-contracts.sh`. Review the diff of `testdata/`.
+4. Regenerate the panel's types: `cd web && npm run gen:api`.
+5. Update [docs/api.md](../docs/api.md).
 
-#### Node
-```go
-type Node struct {
-    ID         string            // UUID
-    NetworkID  string            // Which network it belongs to
-    Name       string            // "Ali's Laptop"
-    VirtualIP  net.IP            // 10.10.0.5
-    PublicKey  string            // Client public key
-    Labels     map[string]string // Metadata
-    Status     NodeStatus        // pending/online/offline/expired
-    LastSeen   time.Time
-    PublicIP   string            // Real IP (from endpoint)
-    TransferRx int64             // Download bytes
-    TransferTx int64             // Upload bytes
-    ExpiresAt  *time.Time        // Expiration time (optional)
-    NodeInfo   *NodeInfo         // OS, arch, hostname
-    CreatedAt  time.Time
-}
-```
+## WireGuard
 
-#### NodeStatus
-```go
-const (
-    NodeStatusPending NodeStatus = "pending"   // Awaiting configuration
-    NodeStatusOnline  NodeStatus = "online"    // Active connection
-    NodeStatusOffline NodeStatus = "offline"   // No connection
-    NodeStatusExpired NodeStatus = "expired"   // Time expired
-)
-```
+`internal/wireguard` runs `wg`, `wg-quick`, `ip` and `systemctl` **on the host** through `nsenter`, not inside the container. Each network is the host's unit `wg-quick@wgN`, so it starts at boot without the control plane.
 
-## CLI Commands
+| Method (`manager.go`) | Purpose |
+|-----------------------|---------|
+| `Init` | checks that the tools exist |
+| `SetupInterface`, `Up`, `Restart`, `Down` | the interface and its unit |
+| `CreateServerConfig`, `CreateServerConfigWithKey` | writes `/etc/wireguard/wgN.conf` |
+| `AddPeer`, `UpdatePeerAllowedIPs`, `RemovePeer` | peers |
+| `GetPeers` | peer states (returns the map and an error) |
+| `GetPublicKey` | the hub's public key |
 
-Server provides CLI via `cobra` library:
+Things to know:
+
+- **wg0 (Admin VPN)** is only recorded in the database by the control plane. Its `wg0.conf` must exist before the first start, because the control plane reads the hub's key from it. NovusGate Center's install script writes it; in a manual installation you write it by hand.
+- **The reconciler** compares the peers with the database every 15 seconds: expired devices are removed, lost ones restored. `WG_RECONCILER` chooses `off`, `shadow` (log only) or `enforce`.
+- **Interfaces** are checked every 30 seconds. The API reports `interface_up` and the reason when one is down.
+- **Device configs** route the address pool, so a new network or rule changes no config. `config_outdated` marks a device that needs its config once more.
+
+## Firewall
+
+`FIREWALL_ENGINE` selects the engine:
+
+| Value | Meaning |
+|-------|---------|
+| `iptables` | default; the control plane keeps its own iptables chains |
+| `shadow` | compiles and checks the nftables ruleset, applies nothing |
+| `nft` | nftables engine: confirm-or-rollback, history, limits, quotas, port forwards |
+
+In every engine networks are isolated from each other until a VPN rule allows traffic. The switch to nftables has host steps; follow the [server user guide](USER_GUIDE.md) and [docs/deployment.md](../docs/deployment.md).
+
+## Database
+
+- SQL migrations are in `internal/controlplane/store/migrations_sql/` and are embedded in the binary. They run at every start, and with `migrate`.
+- Migrations from 006 on have a counterpart in `migrations_rollback/`. Rollbacks are not embedded; run them by hand.
+- To change the schema, add the next number in both folders and update [docs/data-model.md](../docs/data-model.md).
+
+## Command Line
 
 ```bash
-# Start server
-NovusGate-server serve --listen :8080 --grpc-listen :8443
-
-# Database migration
-NovusGate-server migrate --database "postgres://..."
-
-# Network initialization
-NovusGate-server init --name "Admin Network" --cidr "10.99.0.0/24"
-
-# Version
-NovusGate-server version
+novusgate-server serve                       # start the control plane
+novusgate-server migrate                     # run database migrations only
+novusgate-server init --name "Office" --cidr "10.20.0.0/24"
+novusgate-server firewall preview --check    # print and check the nftables ruleset
+novusgate-server keys-to-labels              # only before rolling back node key encryption
+novusgate-server version
 ```
 
-## Middlewares
-
-### 1. AuthMiddleware
-JWT token validation:
-```go
-// Authorization: Bearer <token>
-// /health and /login endpoints are exempt
-```
-
-### 2. APIKeyMiddleware
-API key validation:
-```go
-// X-API-Key: <key>
-// Skipped in dev mode (empty key)
-```
-
-### 3. LoggingMiddleware
-Request logging (currently placeholder).
+`serve` takes `--listen` (default `:8080`) and `--database`; `--config` names a config file. `--grpc-listen` still exists, but nothing listens on that port.
 
 ## Environment Variables
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `DATABASE_URL` | PostgreSQL connection string | Required |
-| `NovusGate_LISTEN` | HTTP API port | `:8080` |
-| `NovusGate_GRPC_LISTEN` | gRPC port | `:8443` |
-| `JWT_SECRET` | Token signing key | Required |
-| `NovusGate_API_KEY` | API key | Required |
-| `ADMIN_USERNAME` | Initial admin username | `admin` |
-| `ADMIN_PASSWORD` | Initial admin password | Required |
-| `WG_SERVER_ENDPOINT` | Server public IP | Required |
-| `ADMIN_CIDR` | Admin network CIDR | `10.99.0.0/24` |
+| Variable | Meaning |
+|----------|---------|
+| `DATABASE_URL` | PostgreSQL connection string (required) |
+| `novusgate_API_KEY` | API key; letters, digits and `. _ ~ -`; empty turns the check off |
+| `NOVUSGATE_MASTER_KEY` | 64 hex characters; seals device private keys. Empty: stored unencrypted, with a warning |
+| `ADMIN_USERNAME` | first admin (default `admin`) |
+| `ADMIN_PASSWORD` | first admin's password (required at first start) |
+| `ADMIN_CIDR` | range of the Admin VPN (required) |
+| `WG_SERVER_ENDPOINT` | public IP address or domain put into device configs |
+| `FIREWALL_ENGINE` | `iptables` (default), `shadow`, `nft` |
+| `WG_RECONCILER` | `off`, `shadow`, `enforce`; compose sets `enforce` |
+| `LOG_FORMAT`, `LOG_LEVEL` | compose sets `json` and `info` |
+| `STATIC_FILES_PATH` | optional folder of static files |
 
-## Docker Deployment
+Compose fills these from `deployments/docker/.env`; [.env.example](deployments/docker/.env.example) explains each line. `JWT_SECRET` is still passed but not used.
 
-### docker-compose.yml structure
-```yaml
-services:
-  postgres:
-    image: postgres:16-alpine
-    # Database
+## Docker
 
-  control-plane:
-    build: ...
-    network_mode: host      # Critical for WireGuard!
-    cap_add:
-      - NET_ADMIN           # Network management
-      - SYS_MODULE          # Kernel modules
-    volumes:
-      - /etc/wireguard:/etc/wireguard:rw  # Host WireGuard
+[docker-compose.yml](deployments/docker/docker-compose.yml) starts three containers:
 
-  web:
-    build: ...
-    network_mode: host
-```
+| Container | Notes |
+|-----------|-------|
+| `novusgate-postgres` | published on `127.0.0.1:5432` only |
+| `novusgate-control-plane` | host network, `pid: host` and `privileged`: needed to run the host's tools with `nsenter` |
+| `novusgate-web` | nginx with the panel on `:3007`, proxies `/api` and adds the API key |
 
-### Important Notes
-- `network_mode: host` - Required for WireGuard traffic to work properly
-- `/etc/wireguard` mount - Access to host's WireGuard configuration
-- `NET_ADMIN` capability - Required to manage network interfaces
+## Tests
 
-## Development
+Run from the repository root. Docker is needed; Go is not. `SERVER_DIR` is the absolute path of the `server` folder as Docker sees it; set it, because the default is the path on the author's machine.
 
-### Local Development
 ```bash
-cd server
-
-# Download dependencies
-go mod download
-
-# Set environment variables
-export DATABASE_URL="postgres://NovusGate:password@localhost:5432/NovusGate?sslmode=disable"
-export JWT_SECRET="dev_secret"
-export NovusGate_API_KEY="dev_key"
-export ADMIN_PASSWORD="admin123"
-
-# Run
-go run ./cmd/control-plane serve
+export SERVER_DIR="$PWD/server"
+bash server/scripts/test-with-postgres.sh       # gofmt, vet, build and all Go tests,
+                                                #   with a disposable PostgreSQL and a real nft
+bash server/scripts/update-contracts.sh         # regenerate OpenAPI and snapshots
+bash server/scripts/nft-versions-check.sh       # rulesets against the nft of every supported host
+bash server/scripts/limits-functional-check.sh  # speed limits with real traffic
+bash server/deployments/docker/tests/setup-firewall_test.sh
 ```
 
-### Build
-```bash
-# Binary build
-go build -o NovusGate-server ./cmd/control-plane
+`test-in-docker.sh` is the part that runs inside the container; `test-with-postgres.sh` calls it.
 
-# Docker build
-docker build -f deployments/docker/Dockerfile.control-plane -t NovusGate-server .
-```
+The suites replace the host functions, so no WireGuard interface or firewall rule of your machine is touched. A build alone: `cd server && go build ./...`.
 
-### Test
-```bash
-go test ./...
-```
-
-## Security
-
-1. **JWT Tokens** - New admin token generated on each startup
-2. **API Key** - Required for all API calls
-3. **Bcrypt** - Passwords are hashed
-4. **Behind VPN** - Admin panel only accessible via wg0
-5. **CORS** - All origins allowed (for development)
+Do not start `serve` on your own workstation: it manages the WireGuard units and firewall rules of the host it runs on. Use a virtual machine.
 
 ## Troubleshooting
 
-| Problem | Cause | Solution |
-|---------|-------|----------|
-| "wg command not found" | WireGuard not installed | `apt install wireguard-tools` |
-| "permission denied" | Missing NET_ADMIN capability | Check `cap_add` in Docker |
-| "database connection refused" | PostgreSQL not running | Check container status |
-| "interface already exists" | wg0 already exists | `wg-quick down wg0` |
-| Peers not visible | Manager not initialized | Check server logs |
+| Symptom | Where to look |
+|---------|---------------|
+| `ADMIN_CIDR environment variable is required` | the server does not start without it; set it in `.env` |
+| A network shows "Down" | the reason on the network card; `systemctl status wg-quick@wgN` and `journalctl -u wg-quick@wgN` on the host |
+| Component states | `GET /health` with the `X-API-Key` header (without it only status and version) |
+| Firewall behaves unexpectedly | `docker exec novusgate-control-plane ./novusgate-server firewall preview --check` |
+| Control plane log | `docker logs novusgate-control-plane` (JSON lines) |
 
 ## Contributing
 
-1. **Code Style** - Follow `gofmt` and Go idioms
-2. **Testing** - Add unit tests for `internal/`
-3. **Migration** - Schema changes must be added as SQL migration files
-4. **Documentation** - Update guides for new features
+1. Run `gofmt`; write comments in English.
+2. Add a test that fails before your change and passes after it.
+3. Ship every schema change with a rollback.
+4. Keep the documents above in step with the code.
+
+## Support
+
+Developed by [Ali Zeynalli](https://github.com/Ali7Zeynalli)

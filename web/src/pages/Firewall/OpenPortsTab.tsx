@@ -2,6 +2,7 @@ import { AlertTriangle, Globe, Lock, XCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCan } from '@/api/client'
 import { Badge, Button, Card } from '@/components/ui'
+import { useAppStore } from '@/store'
 import type { FirewallRule } from '@/types'
 
 interface OpenPortsTabProps {
@@ -25,7 +26,7 @@ export const OpenPortsTab = ({ openPorts, onClosePort, closeLoading }: OpenPorts
   const handleClosePortClick = (rule: FirewallRule) => {
     const port = parsePort(rule.port)
     if (port === 0) {
-      alert(t('alerts.invalidPort'))
+      useAppStore.getState().addNotification({ type: 'warning', title: t('alerts.invalidPort') })
       return
     }
     // Ensure protocol is lowercase and valid for close port operation
@@ -46,22 +47,22 @@ export const OpenPortsTab = ({ openPorts, onClosePort, closeLoading }: OpenPorts
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-800">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.port')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.protocol')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.source')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.interface')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.status')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.actions')}
                   </th>
                 </tr>
@@ -85,7 +86,9 @@ export const OpenPortsTab = ({ openPorts, onClosePort, closeLoading }: OpenPorts
                     </td>
                     <td className="px-4 py-3 text-sm font-mono">
                       {rule.source === 'anywhere' || rule.source === '0.0.0.0/0' ? (
-                        <span className="text-gray-500">{t('common:state.any')}</span>
+                        <span className="text-gray-500 dark:text-gray-400">
+                          {t('common:state.any')}
+                        </span>
                       ) : (
                         rule.source
                       )}
@@ -105,7 +108,7 @@ export const OpenPortsTab = ({ openPorts, onClosePort, closeLoading }: OpenPorts
                     <td className="px-4 py-3">
                       {rule.protected ? (
                         <span className="flex items-center gap-1 text-xs text-yellow-600 dark:text-yellow-400">
-                          <Lock className="w-3 h-3" /> SSH/WireGuard/API
+                          <Lock className="w-3 h-3" /> {t('openPorts.cannotClose')}
                         </span>
                       ) : (
                         isAdmin && (
@@ -126,7 +129,7 @@ export const OpenPortsTab = ({ openPorts, onClosePort, closeLoading }: OpenPorts
             </table>
           </div>
         ) : (
-          <div className="text-center py-12 text-gray-500">
+          <div className="text-center py-12 text-gray-500 dark:text-gray-400">
             <Globe className="w-12 h-12 mx-auto mb-3 text-gray-400" />
             <p className="font-medium">{t('openPorts.emptyTitle')}</p>
             <p className="text-sm">{t('openPorts.emptyHint')}</p>

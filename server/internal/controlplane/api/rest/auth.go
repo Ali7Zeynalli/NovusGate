@@ -45,7 +45,8 @@ func newSessionToken() (string, error) {
 }
 
 // publicPaths skip authentication; exact matches only.
-var publicPaths = map[string]bool{"/health": true, "/api/v1/auth/login": true}
+var publicPaths = map[string]bool{"/health": true, "/api/v1/auth/login": true,
+	metricsPath: true} // its handler checks the Prometheus module's own token
 
 // sessionFrom returns the authenticated user and the session's token hash.
 func sessionFrom(r *http.Request) (*models.User, string) {

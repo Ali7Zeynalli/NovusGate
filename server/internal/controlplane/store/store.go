@@ -71,11 +71,14 @@ func insertNetwork(ctx context.Context, db execer, network *models.Network) erro
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 	`, network.ID, network.Name, network.CIDR, network.ServerPrivateKey, network.ServerPublicKey, network.ServerEndpoint, network.ListenPort, network.InterfaceName, network.ClientDNS, network.TunnelMode, network.CreatedAt, network.UpdatedAt, network.OwnerUserID)
 
-	return err
+	return nameTaken(err, "networks_name_key", ErrNetworkNameTaken)
 }
 
 // GetNetwork retrieves a network by ID
 func (s *Store) GetNetwork(ctx context.Context, id string) (*models.Network, error) {
+	if !knownID(id) {
+		return nil, nil
+	}
 	var network models.Network
 	var serverPrivateKey, serverPublicKey, serverEndpoint sql.NullString
 	err := s.db.QueryRowContext(ctx, `
@@ -196,11 +199,14 @@ func (s *Store) insertNode(ctx context.Context, node *models.Node, sealedKey *st
 	`, node.ID, node.NetworkID, node.Name, node.VirtualIP.String(), node.PublicKey,
 		labelsJSON, node.Status, nodeInfoJSON, node.ExpiresAt, node.CreatedAt, sealedKey, node.TunnelOverride)
 
-	return err
+	return nameTaken(err, "nodes_network_id_name_key", ErrNodeNameTaken)
 }
 
 // GetNode retrieves a node by ID
 func (s *Store) GetNode(ctx context.Context, id string) (*models.Node, error) {
+	if !knownID(id) {
+		return nil, nil
+	}
 	var node models.Node
 	var virtualIP string
 	var labelsJSON, nodeInfoJSON []byte
@@ -313,7 +319,7 @@ func (s *Store) UpdateNode(ctx context.Context, node *models.Node) error {
 		WHERE id = $1
 	`, node.ID, node.Name, labelsJSON, node.Status, nodeInfoJSON, node.ExpiresAt)
 
-	return err
+	return nameTaken(err, "nodes_network_id_name_key", ErrNodeNameTaken)
 }
 
 // UpdateNodeEndpoints updates node endpoints
@@ -390,9 +396,9 @@ func (s *Store) AllocateIP(ctx context.Context, networkID string) (net.IP, error
 func (s *Store) GetUserByUsername(ctx context.Context, username string) (*models.User, error) {
 	var user models.User
 	err := s.db.QueryRowContext(ctx, `
-		SELECT id, username, password_hash, role, role_id, created_at
+		SELECT id, username, password_hash, role, role_id, created_at, totp_enabled_at IS NOT NULL
 		FROM users WHERE username = $1
-	`, username).Scan(&user.ID, &user.Username, &user.PasswordHash, &user.Role, &user.RoleID, &user.CreatedAt)
+	`, username).Scan(&user.ID, &user.Username, &user.PasswordHash, &user.Role, &user.RoleID, &user.CreatedAt, &user.TwoFactor)
 
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -418,7 +424,7 @@ func (s *Store) CreateUser(ctx context.Context, user *models.User) error {
 		VALUES ($1, $2, $3, $4, $5)
 	`, user.ID, user.Username, user.PasswordHash, user.Role, user.CreatedAt)
 
-	return err
+	return nameTaken(err, "users_username_key", ErrUsernameTaken)
 }
 
 // UpdateUserPassword updates a user's password
@@ -444,7 +450,7 @@ func (s *Store) UpdateUserPassword(ctx context.Context, username, passwordHash s
 // ListUsers lists all users
 func (s *Store) ListUsers(ctx context.Context) ([]*models.User, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, username, role, role_id, created_at FROM users ORDER BY username
+		SELECT id, username, role, role_id, created_at, totp_enabled_at IS NOT NULL FROM users ORDER BY username
 	`)
 	if err != nil {
 		return nil, err
@@ -454,7 +460,7 @@ func (s *Store) ListUsers(ctx context.Context) ([]*models.User, error) {
 	users := []*models.User{}
 	for rows.Next() {
 		var user models.User
-		if err := rows.Scan(&user.ID, &user.Username, &user.Role, &user.RoleID, &user.CreatedAt); err != nil {
+		if err := rows.Scan(&user.ID, &user.Username, &user.Role, &user.RoleID, &user.CreatedAt, &user.TwoFactor); err != nil {
 			return nil, err
 		}
 		users = append(users, &user)

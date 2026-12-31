@@ -37,7 +37,11 @@
       "admin": "Hər şey, o cümlədən istifadəçilər, ehtiyat nüsxələr və host firewall.",
       "operator": "Şəbəkələr, cihazlar, qruplar və VPN qaydaları; istifadəçilər və host firewall yox.",
       "viewer": "Yalnız baxış; yalnız öz parolunu dəyişə bilər."
-    }
+    },
+    "twoFactorOn": "2 addım",
+    "resetTwoFactor": "İki addımlı girişi söndür",
+    "resetTwoFactorFor": "{{username}} üçün iki addımlı girişi söndür",
+    "resetTwoFactorConfirm": "«{{username}}» üçün iki addımlı giriş söndürülsün?\n\nTelefonunu və ehtiyat kodlarını itirən üçündür. Onun sessiyaları bağlanır və növbəti giriş yalnız parol istəyir."
   },
   "backups": {
     "title": "Ehtiyat nüsxələr",
@@ -50,26 +54,119 @@
     "deleteConfirm": "{{name}} ehtiyat nüsxəsi silinsin?"
   },
   "notifications": {
-    "title": "Telegram bildirişləri",
-    "description": "@BotFather ilə bot yaradın, onu çatınıza əlavə edin, sonra bot tokenini və chat ID-ni daxil edin.",
-    "enabled": "Bildiriş göndər",
+    "title": "Bildirişlər",
+    "description": "Cihazlar və serverin özü haqqında mesajlar. Onları qəbul etmək üçün bir və ya bir neçə yolu açın, sonra nəyin bildiriləcəyini seçin.",
+    "channels": {
+      "telegram": {
+        "title": "Telegram",
+        "description": "Öz botunuzdan çata və ya qrupa mesaj.",
+        "enabled": "Telegram-a göndər"
+      },
+      "email": {
+        "title": "Email",
+        "description": "Öz poçt serveriniz (SMTP) ilə məktub.",
+        "enabled": "Email ilə göndər"
+      },
+      "webhook": {
+        "title": "Webhook",
+        "description": "Veb ünvana sorğu: Slack, Discord, Mattermost və ya öz proqramınız.",
+        "enabled": "Webhook-a göndər"
+      },
+      "heartbeat": {
+        "title": "Server və ya VPN tam dayananda",
+        "description": "Sönmüş server heç nə göndərə bilmir. Onu kənar xidmət izləyir və sizə xəbər verir.",
+        "enabled": "Hər dəqiqə \"işləyirəm\" siqnalı göndər"
+      }
+    },
+    "state": {
+      "on": "Açıq",
+      "off": "Bağlı",
+      "failed": "Çatmadı",
+      "failed_heartbeat": "Siqnal getmir"
+    },
+    "lastError": "Son mesaj çatmadı ({{time}}): {{error}}",
+    "lastError_heartbeat": "Siqnal getmədi ({{time}}): {{error}}",
+    "lastSent": "Son mesaj çatdı: {{time}}",
+    "lastSent_heartbeat": "Son siqnal: {{time}}",
+    "saveFirst": "Əvvəlcə dəyişiklikləri yadda saxlayın: test saxlanılmış ayarlarla gedir.",
+    "saveFirst_heartbeat": "Əvvəlcə dəyişiklikləri yadda saxlayın: yoxlama saxlanılmış ünvanla gedir.",
+    "fillFirst": "Yoxlamaq üçün bu kanalı doldurub yadda saxlayın.",
+    "fillFirst_heartbeat": "Yoxlamaq üçün ünvanı yazıb yadda saxlayın.",
     "chatId": "Chat ID",
     "chatIdPlaceholder": "-1001234567890 və ya @kanal",
     "botToken": "Bot tokeni",
     "tokenStored": "Saxlanılıb — saxlamaq üçün boş buraxın",
-    "notifyWhen": "Nə zaman bildirilsin",
+    "urlStored": "Saxlanılıb ({{host}}) — saxlamaq üçün boş buraxın",
+    "optional": "İstəyə bağlı",
+    "smtpHost": "Poçt serveri",
+    "smtpSecurity": "Şifrələmə",
+    "smtpPort": "Port",
+    "smtpUsername": "İstifadəçi adı",
+    "smtpPassword": "Parol",
+    "emailFrom": "Göndərən ünvan",
+    "emailTo": "Alıcılar",
+    "security": {
+      "starttls": "STARTTLS (adi seçim, port 587)",
+      "tls": "TLS (port 465)",
+      "none": "Yoxdur (girişsiz)"
+    },
+    "webhookUrl": "Webhook ünvanı",
+    "webhookFormat": "Format",
+    "format": {
+      "json": "JSON (öz proqramınız)",
+      "slack": "Slack, Mattermost",
+      "discord": "Discord"
+    },
+    "webhookSecret": "İmza sirri",
+    "webhookSecretRemove": "Saxlanılmış imza sirrini sil",
+    "heartbeatUrl": "Kənar xidmətin verdiyi ünvan",
+    "heartbeatSteps": {
+      "service": "Kənar xidmətdə yoxlama yaradın: Healthchecks.io (period 1 dəqiqə, grace time 5 dəqiqə) və ya başqa serverdəki öz Uptime Kuma-nızda \"Push\" tipli monitor (heartbeat interval 300 saniyə).",
+      "address": "Onun verdiyi ünvanı aşağıdakı sahəyə köçürün, açarı qoşun və yadda saxlayın.",
+      "alert": "Sizə necə xəbər verəcəyini həmin xidmətdə seçin: email, Telegram, telefon. NovusGate həmin mesajda iştirak etmir."
+    },
+    "notifyWhen": "Cihazlar və təhlükəsizlik",
+    "serverEvents": "Serverin özü",
     "events": {
       "node_offline": "Cihaz oflayn olur və ya geri qayıdır",
       "node_expired": "Cihazın giriş müddəti bitir",
       "fail2ban_ban": "Fail2Ban ünvanı bloklayır",
       "firewall_change": "Firewall dəyişdirilir",
-      "quota_exceeded": "Cihaz trafik kvotasının 80%-ni və ya hamısını istifadə edir"
+      "quota_exceeded": "Cihaz trafik kvotasının 80%-ni və ya hamısını istifadə edir",
+      "wireguard_down": "Şəbəkənin WireGuard-ı dayanır",
+      "web_down": "Bu veb panel işləmir",
+      "disk_full": "Disk bu həddə dolur:",
+      "memory_high": "Yaddaş istifadəsi bu həddə qalır:",
+      "cpu_high": "CPU istifadəsi bu həddə qalır:",
+      "reboot_required": "Yeniləmə serverin yenidən başladılmasını gözləyir",
+      "security_updates": "Təhlükəsizlik yeniləmələri 2 gündür quraşdırılmır"
+    },
+    "thresholds": {
+      "disk_threshold": "Disk həddi, faizlə",
+      "memory_threshold": "Yaddaş həddi, faizlə",
+      "cpu_threshold": "CPU həddi, faizlə"
     },
     "errors": {
       "chatIdRequired": "Bildirişləri aktivləşdirmək üçün chat ID-ni daxil edin.",
-      "botTokenRequired": "Bildirişləri aktivləşdirmək üçün bot tokenini daxil edin."
+      "botTokenRequired": "Bildirişləri aktivləşdirmək üçün bot tokenini daxil edin.",
+      "smtpHostRequired": "Email göndərmək üçün poçt serverini yazın.",
+      "port": "Port 1 ilə 65535 arasında ədəddir.",
+      "fromRequired": "Göndərən ünvanı yazın.",
+      "toRequired": "Ən azı bir alıcı yazın.",
+      "usernameRequired": "Parol üçün istifadəçi adı lazımdır.",
+      "loginUnencrypted": "Parol şifrələnməmiş bağlantı ilə göndərilmir. STARTTLS və ya TLS seçin, yaxud istifadəçi adını boş buraxın.",
+      "passwordRequired": "Bu poçt serverinin parolunu yazın.",
+      "webhookUrlRequired": "Webhook ünvanını yazın.",
+      "heartbeatUrlRequired": "Kənar xidmətin verdiyi ünvanı yazın.",
+      "threshold": "Hədlər 50 ilə 99 arasında tam ədədlərdir."
     },
-    "sendTest": "Test mesajı göndər"
+    "sendTest": "Test mesajı göndər",
+    "sendTest_heartbeat": "İndi siqnal göndər",
+    "examples": {
+      "smtpHost": "smtp.example.com",
+      "emailFrom": "vpn@example.com",
+      "emailTo": "admin@example.com, ops@example.com"
+    }
   },
   "sessions": {
     "title": "Aktiv sessiyalar",
@@ -87,8 +184,10 @@
     "label": "Ünvan hovuzu",
     "save": "Hovuzu saxla",
     "next": "Növbəti şəbəkə {{next}} alacaq.",
-    "warning": "Bir dəfə seçin. Sonradan dəyişmək bütün cihazların konfiqi yenidən yükləməsi deməkdir.",
-    "confirm": "Ünvan hovuzu {{pool}} olsun? Bütün cihazlar konfiqini bir dəfə yenidən yükləməli olacaq."
+    "warning": "Cihaz əlavə etməzdən əvvəl seçin. Dəyişəndən sonra cihazlardakı konfiqlər indiki şəbəkələr üçün işləməyə davam edir; yeni hovuzda yaradılan şəbəkəyə isə yalnız yenidən yüklənmiş konfiqlə çatmaq olur.",
+    "confirm": "Ünvan hovuzu {{pool}} olsun? Cihazlardakı konfiqlər indiki şəbəkələr üçün işləməyə davam edir. Bundan sonra yaradılan şəbəkələrə çatmaq üçün cihaza konfiq bir dəfə də lazımdır.",
+    "cloud": "Buludda olan server qoşursunuz (Azure, AWS, Google Cloud)? Onların öz özəl şəbəkəsi də çox vaxt 10.x-dir. Bu hovuzla belə server VPN-ə qoşulanda öz şəbəkəsinin qalan hissəsini itirir. {{pool}} ilə bu olmur. Dəyişəndən sonra həmin serverlərdə quraşdırma skriptini bir dəfə də işə salın.",
+    "useCloud": "{{pool}} yaz"
   },
   "endpointHost": {
     "title": "Server ünvanı (domen)",
@@ -108,13 +207,13 @@
     "edit": "Rolu redaktə et",
     "delete": "Rolu sil",
     "deleteConfirm": "«{{name}}» rolu silinsin?",
-    "empty": "Hələ fərdi rol yoxdur. Admin, Operator və Baxışçı həmişə var.",
+    "empty": "Hələ fərdi rol yoxdur. Admin, Operator və İzləyici həmişə var.",
     "custom": "Fərdi rollar",
     "name": "Ad",
     "namePlaceholder": "məs. Ofis meneceri",
     "description": "Təsvir",
     "startFrom": "Başlanğıc:",
-    "likeViewer": "Baxışçı kimi",
+    "likeViewer": "İzləyici kimi",
     "likeOperator": "Operator kimi",
     "section": "Bölmə",
     "levels": {
@@ -165,5 +264,139 @@
     },
     "maxNetworks": "Hər istifadəçinin yarada biləcəyi şəbəkə sayı",
     "ownNetworks": "öz şəbəkələri, hər biri ən çox {{max}}"
+  },
+  "tabs": {
+    "label": "Parametr bölmələri",
+    "account": "Hesabım",
+    "users": "İstifadəçilər və rollar",
+    "system": "Sistem"
+  },
+  "twoFactor": {
+    "title": "İki addımlı giriş",
+    "description": "Paroldan sonra panel telefonunuzdakı authenticator proqramından kod soruşur (Google Authenticator, Microsoft Authenticator, Authy və başqaları). Onda oğurlanmış parol tək başına heç nə açmır.",
+    "on": "Açıq",
+    "off": "Bağlı",
+    "turnOn": "Aç",
+    "turnOff": "Söndür",
+    "continue": "Davam et",
+    "confirm": "Aç",
+    "done": "Hazırdır",
+    "password": "Parolunuz",
+    "code": "Proqramdakı kod",
+    "codeOrRecovery": "Proqramdakı kod və ya ehtiyat kodu",
+    "step1": "Telefonunuzda authenticator proqramı yoxdursa, quraşdırın.",
+    "step2": "Proqramda «hesab əlavə et» seçin və bu QR kodu skan edin.",
+    "step3": "Proqramın NovusGate üçün göstərdiyi altı rəqəmi yazın.",
+    "manual": "Skan edə bilmirsiniz? Bu açarı proqrama əl ilə yazın:",
+    "qrAlt": "Authenticator proqramı üçün QR kod",
+    "nowOn": "İki addımlı giriş açıldı. Digər sessiyalarınız bağlandı.",
+    "codesTitle": "Ehtiyat kodları",
+    "codesHint": "Hər kod proqramdakı kodun yerinə bir dəfə işləyir: telefon itəndə və ya xarab olanda. Onlar yalnız indi göstərilir: təhlükəsiz yerdə saxlayın, eyni telefonda yox.",
+    "codesFile": "NovusGate ehtiyat kodları",
+    "savedCheck": "Bu kodları saxladım",
+    "codesLeft_one": "{{count}} ehtiyat kodu qalıb.",
+    "codesLeft_other": "{{count}} ehtiyat kodu qalıb.",
+    "codesLow": "On yeni kod almaq üçün iki addımlı girişi söndürüb yenidən açın.",
+    "turnOffHint": "Bundan sonra yenə təkcə parolla daxil olacaqsınız.",
+    "requiredNote": "Admin bütün istifadəçilərdən iki addımlı giriş tələb edir. Paneli işlətmək üçün onu açın.",
+    "requiredOn": "İki addımlı giriş bütün istifadəçilərdən tələb olunur, ona görə burada söndürülə bilməz.",
+    "failed": "Alınmadı. Yenidən cəhd edin.",
+    "gateTitle": "İki addımlı girişi qurun",
+    "gateText": "Admin bunu bütün istifadəçilərdən tələb edir. O açılan kimi panel açılacaq; təxminən bir dəqiqə çəkir."
+  },
+  "security": {
+    "title": "Giriş təhlükəsizliyi",
+    "description": "Panelə daxil olan hər kəs üçün qaydalar.",
+    "require": "Bütün istifadəçilərdən iki addımlı giriş tələb et",
+    "requireConfirm": "Bütün istifadəçilərdən iki addımlı giriş tələb olunsun?\n\nOnu qurmayan istifadəçilər paneli növbəti dəfə işlədəndə yalnız onun qurulmasını görəcək və açılana qədər başqa heç nə edə bilməyəcək.",
+    "ownFirst": "Əvvəlcə öz hesabınız üçün iki addımlı girişi açın (Parametrlər → Hesabım)."
+  },
+  "monitoring": {
+    "title": "Monitorinq",
+    "description": "Bu serverin rəqəmləri (şəbəkələr, cihazlar, trafik, Fail2Ban) və log-u öz monitorinq sisteminizdə, bir və ya bir neçə serverdən. Sisteminizin qəbul etdiyini açın: modullar bir-birindən asılı deyil.",
+    "prometheus": {
+      "title": "Prometheus rəqəmləri oxuyur",
+      "description": "Öz Prometheus-unuz hər dəqiqə VPN-dən gəlib oxuyur, Grafana tarixçəni qrafikdə göstərir."
+    },
+    "otlp": {
+      "title": "Rəqəmləri göndər (OpenTelemetry)",
+      "description": "Server onları hər dəqiqə OpenTelemetry qəbul edən xidmətə özü göndərir: Grafana Cloud, New Relic və ya öz kollektorunuz.",
+      "enabled": "Bu serverin rəqəmlərini hər dəqiqə göndər",
+      "url": "Xidmətin ünvanı (HTTP üzərindən OTLP)",
+      "urlPlaceholder": "https://otlp.example.com/v1/metrics",
+      "hint": "Bu server orada «{{name}}» adı ilə görünür. Datadog sayğacları bu formada xəta vermədən atır: araya OpenTelemetry Collector qoyun.",
+      "status": {
+        "waiting": "Server proqramı başlayandan və ya bu ayarlar dəyişəndən bəri hələ heç nə göndərilməyib. Hər dəqiqə göndərilir.",
+        "sending": "Son göndərilmə: {{time}}.",
+        "failed": "Göndərilmədi ({{time}}): {{error}}"
+      },
+      "test": "İndi göndər"
+    },
+    "logs": {
+      "title": "Log-u göndər (Loki)",
+      "description": "Server log sətirlərini bir neçə saniyə içində Grafana Loki-yə və ya OpenTelemetry qəbul edən başqa xidmətə özü göndərir: girişlər, dəyişikliklər, banlar, qoşulub-ayrılan cihazlar, problemlər.",
+      "enabled": "Bu serverin log-unu göndər",
+      "url": "Loki-nin və ya başqa log xidmətinin ünvanı",
+      "urlPlaceholder": "http://10.10.0.5:3100",
+      "hint": "Loki-də sətirlər {service_name=\"novusgate\"} ilə tapılır, bu server orada «{{name}}» adı ilə görünür (service_instance_id). Loki onları 3.0 versiyasından qəbul edir.",
+      "status": {
+        "waiting": "Server proqramı başlayandan və ya bu ayarlar dəyişəndən bəri hələ heç nə göndərilməyib. Yeni sətirlər bir neçə saniyəyə göndərilir.",
+        "sending": "Son göndərilmə: {{time}}.",
+        "failed": "Göndərilmədi ({{time}}): {{error}}"
+      },
+      "waiting_one": "{{count}} sətir gözləyir, xidmət yenidən qəbul edəndə göndəriləcək.",
+      "waiting_other": "{{count}} sətir gözləyir, xidmət yenidən qəbul edəndə göndəriləcək.",
+      "lost_one": "{{count}} sətir çatmayıb.",
+      "lost_other": "Ən çoxu {{count}} sətir çatmayıb.",
+      "test": "Sınaq sətri göndər",
+      "dashboardHint": "Grafana-da: Connections → Data sources bölməsində Loki-ni ünvanı ilə əlavə edin. Sonra Dashboards → New → Import, faylı seçin və səhifənin yuxarısında öz Loki-nizi."
+    },
+    "service": {
+      "state": {
+        "off": "Bağlı",
+        "waiting": "Hələ göndərilməyib",
+        "sending": "Göndərilir",
+        "failed": "Qəbul edilmədi"
+      },
+      "headers": "Xidmətin açarı olan başlıqlar",
+      "headersPlaceholder": "Authorization: Basic …\napi-key: …",
+      "headersStored": "Saxlanılıb ({{names}}). Qalması üçün boş buraxın.",
+      "headersRemove": "Saxlanılmış başlıqları sil",
+      "saveFirst": "Əvvəlcə ünvanı yadda saxlayın: saxlanılmış ayarlar işlədilir."
+    },
+    "state": {
+      "off": "Bağlı",
+      "waiting": "Hələ oxuyan yoxdur",
+      "reading": "Oxunur",
+      "silent": "Oxunma dayanıb",
+      "refused": "Oxunma rədd edilib",
+      "failed": "Rəqəmlər alınmadı"
+    },
+    "enabled": "Prometheus bu serverin rəqəmlərini oxuya bilsin",
+    "devices": "Hər cihazın rəqəmlərini də adı ilə ver",
+    "save": "Yadda saxla",
+    "status": {
+      "waiting": "Server proqramı başlayandan bəri heç kim oxumayıb. Aşağıdakı addımları izləyin.",
+      "reading": "Son oxunma: {{time}}, ünvan {{from}}.",
+      "silent": "Son oxunma {{time}} olub, ünvan {{from}}. Prometheus hər dəqiqə oxumalıdır, deməli dayanıb: işlədiyini və VPN bağlantısını yoxlayın.",
+      "failed": "Rəqəmləri toplamaq alınmadı ({{time}}): {{error}}"
+    },
+    "refused": {
+      "not_vpn": "{{from}} ünvanından oxunma rədd edildi ({{time}}): bu ünvan VPN-də deyil. Prometheus serverə onun şəbəkələrindən biri ilə çatmalıdır.",
+      "token": "{{from}} ünvanından oxunma rədd edildi ({{time}}): token yoxdur və ya köhnədir. Yeni token yaradıb konfiqurasiyanı yenidən yapışdırın."
+    },
+    "steps": {
+      "connect": "Prometheus-u VPN-ə qoşun",
+      "connectHint": "Prometheus işləyən kompüteri şəbəkələrdən birinə cihaz kimi əlavə edin. O, bu serverdən başqa kompüter olmalıdır: sönmüş server öz sönməsini xəbər verə bilmir.",
+      "config": "Bunu prometheus.yml faylına yapışdırın və Prometheus-u yenidən başladın",
+      "dashboard": "Hazır paneli Grafana-ya əlavə edin",
+      "dashboardHint": "Grafana-da: Dashboards → New → Import, faylı seçin, sonra səhifənin yuxarısında öz Prometheus-unuzu."
+    },
+    "network": "Prometheus-un qoşulduğu şəbəkə",
+    "tokenOnce": "Token yalnız indi göstərilir. Səhifədən çıxmazdan əvvəl mətni kopyalayın.",
+    "tokenHidden": "Token {{time}} yaradılıb və bir daha göstərilə bilməz, aşağıda yerində <token> yazılıb. Əlinizdə yoxdursa, yenisini yaradın.",
+    "newToken": "Yeni token",
+    "replaceConfirm": "Yeni token yaradılsın?\n\nYeni konfiqurasiyanı yapışdırana qədər Prometheus köhnə tokenlə oxuya bilməyəcək.",
+    "dashboard": "Hazır paneli yüklə"
   }
 }

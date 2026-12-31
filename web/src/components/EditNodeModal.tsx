@@ -187,7 +187,7 @@ export const EditNodeModal = ({
 
         {formError && (
           <div
-            className="text-sm text-red-700 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg"
+            className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg"
             role="alert"
           >
             {t(formError)}
@@ -202,7 +202,7 @@ export const EditNodeModal = ({
         )}
 
         {expiryType !== 'keep' && expiryType !== 'forever' && expiryType !== 'custom' && (
-          <div className="flex items-center gap-2 text-xs text-blue-600 bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
+          <div className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
             <Clock className="w-4 h-4" />
             <span>{t('edit.extendHint')}</span>
           </div>

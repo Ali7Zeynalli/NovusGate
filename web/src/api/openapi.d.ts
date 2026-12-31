@@ -21,6 +21,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/2fa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn two-step login off for the own account: password and a code (409 two_factor_not_enabled, two_factor_is_required) */
+        post: operations["post_auth_2fa_disable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm the setup with a code from the app; returns the recovery codes once and ends the user's other sessions (400 invalid_two_factor_code; 409 two_factor_not_started) */
+        post: operations["post_auth_2fa_enable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start two-step login for the own account: a secret and its QR code (400 invalid_password; 409 two_factor_already_enabled) */
+        post: operations["post_auth_2fa_setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -30,7 +81,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Log in */
+        /** Log in (401 invalid_credentials; with two-step login: 401 two_factor_required without a code, 401 invalid_two_factor_code) */
         post: operations["post_auth_login"];
         delete?: never;
         options?: never;
@@ -761,6 +812,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The server's numbers in the Prometheus text format. Needs no session and no API key but the module's token (Authorization: Bearer), from an address in the VPN; 404 monitoring_disabled while the module is off */
+        get: operations["get_metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/logs/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test line to the saved log service (admin; on or off; 502 logs_failed with the reason) */
+        post: operations["post_monitoring_logs_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/otlp/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the numbers once to the saved OpenTelemetry service (admin; on or off; 502 otlp_failed with the reason) */
+        post: operations["post_monitoring_otlp_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/prometheus/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or replace the token Prometheus reads with (admin); shown once, the old one stops working */
+        post: operations["post_monitoring_prometheus_token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monitoring modules and how the last reads went (admin) */
+        get: operations["get_monitoring_settings"];
+        /** Change the monitoring settings (admin; 400 monitoring_token_required before a token exists, otlp_url_required, invalid_otlp_url, invalid_otlp_headers, otlp_headers_required when the service changed, and the same for logs) */
+        put: operations["put_monitoring_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/networks": {
         parameters: {
             query?: never;
@@ -1079,10 +1216,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Telegram notification settings (the bot token is never returned) */
+        /** Notification channels and events (stored secrets are never returned) */
         get: operations["get_notifications_settings"];
-        /** Update the Telegram notification settings; an empty bot_token keeps the stored one */
+        /** Replace the notification settings; a secret that is left out keeps its stored value */
         put: operations["put_notifications_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the last deliveries of each channel went, since the control plane started */
+        get: operations["get_notifications_status"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1099,7 +1253,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a test message to the configured chat */
+        /** Send a test message through one saved channel, on or off */
         post: operations["post_notifications_test"];
         delete?: never;
         options?: never;
@@ -1349,6 +1503,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Require two-step login of every user, or lift that (admin; 409 two_factor_needed_first) */
+        put: operations["put_settings_security"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/vpn": {
         parameters: {
             query?: never;
@@ -1418,6 +1589,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/fail2ban/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What keeps fail2ban from protecting the server */
+        get: operations["get_system_fail2ban_checks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/fail2ban/jail/control": {
         parameters: {
             query?: never;
@@ -1444,7 +1632,7 @@ export interface paths {
         };
         /** Jail settings */
         get: operations["get_system_fail2ban_jail_settings"];
-        /** Update jail settings; 206 when only some were applied */
+        /** Save jail settings: written to NovusGate's fail2ban file, tested and reloaded; refused as a whole (409 fail2ban_rejected) when fail2ban does not take them */
         put: operations["put_system_fail2ban_jail_settings"];
         post?: never;
         delete?: never;
@@ -1565,7 +1753,7 @@ export interface paths {
         };
         /** Ignored IPs of a jail */
         get: operations["get_system_fail2ban_whitelist"];
-        /** Add or remove an ignored IP */
+        /** Add or remove an address that is never banned (every jail); saved like the jail settings */
         put: operations["put_system_fail2ban_whitelist"];
         post?: never;
         delete?: never;
@@ -1621,6 +1809,23 @@ export interface paths {
         post?: never;
         /** Delete a user */
         delete: operations["delete_users_by_id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Turn two-step login off for a user who lost the phone (admin); ends the user's sessions */
+        delete: operations["delete_users_by_id_2fa"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1706,6 +1911,14 @@ export interface components {
             name: string;
             policy: string;
             rules: components["schemas"]["FirewallRule"][] | null;
+        };
+        ChannelStatus: {
+            channel: string;
+            last_error: string;
+            /** Format: date-time */
+            last_error_at: string | null;
+            /** Format: date-time */
+            last_sent_at: string | null;
         };
         ClientDNSRequest: {
             client_dns?: string;
@@ -1807,6 +2020,9 @@ export interface components {
             status: string;
             type: string;
         };
+        Fail2BanChecksResponse: {
+            problems: components["schemas"]["Fail2BanProblem"][] | null;
+        };
         Fail2BanHistoryEntry: {
             action: string;
             ip?: string;
@@ -1841,16 +2057,24 @@ export interface components {
         };
         Fail2BanJailSettingsRequest: {
             bantime?: string;
+            enabled?: boolean | null;
             findtime?: string;
+            increment?: boolean | null;
             jail?: string;
             maxretry?: string;
+            maxtime?: string;
         };
         Fail2BanJailSettingsResponse: {
+            ban_sequence?: number[] | null;
             bantime?: string | null;
+            enabled?: boolean | null;
             findtime?: string | null;
             ignoreip?: string | null;
+            increment?: boolean | null;
             jail: string;
             maxretry?: string | null;
+            maxtime?: string | null;
+            saved: boolean;
         };
         Fail2BanLogEntry: {
             action?: string;
@@ -1866,6 +2090,13 @@ export interface components {
             alive: boolean;
             error?: string;
             message: string;
+        };
+        Fail2BanProblem: {
+            code: string;
+            level: string;
+            params?: {
+                [key: string]: string;
+            } | null;
         };
         Fail2BanReloadResponse: {
             message: string;
@@ -2021,6 +2252,7 @@ export interface components {
             quota_states: components["schemas"]["NodeQuotaState"][] | null;
         };
         LoginRequest: {
+            code?: string;
             password?: string;
             username?: string;
         };
@@ -2058,11 +2290,62 @@ export interface components {
             permissions: {
                 [key: string]: string;
             } | null;
+            recovery_codes_left: number;
             role: string;
             role_id?: string;
             role_name?: string;
             scope_mode?: string;
+            two_factor_enabled: boolean;
+            two_factor_required: boolean;
             username: string;
+        };
+        MonitoringRequest: {
+            device_metrics?: boolean;
+            logs_enabled?: boolean;
+            logs_headers?: string | null;
+            logs_url?: string;
+            otlp_enabled?: boolean;
+            otlp_headers?: string | null;
+            otlp_url?: string;
+            prometheus_enabled?: boolean;
+        };
+        MonitoringResponse: {
+            device_metrics: boolean;
+            /** Format: date-time */
+            last_failed_at?: string | null;
+            last_failure?: string;
+            /** Format: date-time */
+            last_read_at?: string | null;
+            last_read_from?: string;
+            last_refused?: string;
+            /** Format: date-time */
+            last_refused_at?: string | null;
+            logs_enabled: boolean;
+            logs_header_names: string[] | null;
+            logs_headers_set: boolean;
+            /** Format: date-time */
+            logs_last_failed_at?: string | null;
+            logs_last_failure?: string;
+            /** Format: date-time */
+            logs_last_sent_at?: string | null;
+            logs_lost: number;
+            logs_url: string;
+            logs_waiting: number;
+            otlp_enabled: boolean;
+            otlp_header_names: string[] | null;
+            otlp_headers_set: boolean;
+            /** Format: date-time */
+            otlp_last_failed_at?: string | null;
+            otlp_last_failure?: string;
+            /** Format: date-time */
+            otlp_last_sent_at?: string | null;
+            otlp_url: string;
+            prometheus_enabled: boolean;
+            /** Format: date-time */
+            prometheus_token_at?: string | null;
+            prometheus_token_set: boolean;
+            refused_from?: string;
+            server_name: string;
         };
         Network: {
             cidr: string;
@@ -2227,23 +2510,74 @@ export interface components {
         };
         NotificationSettings: {
             chat_id: string;
+            cpu_high: boolean;
+            cpu_threshold: number;
+            disk_full: boolean;
+            disk_threshold: number;
+            email_enabled: boolean;
+            email_from: string;
+            email_to: string[];
             enabled: boolean;
             fail2ban_ban: boolean;
             firewall_change: boolean;
+            heartbeat_enabled: boolean;
+            heartbeat_host: string;
+            memory_high: boolean;
+            memory_threshold: number;
             node_expired: boolean;
             node_offline: boolean;
             quota_exceeded: boolean;
+            reboot_required: boolean;
+            security_updates: boolean;
+            smtp_host: string;
+            smtp_password_set: boolean;
+            smtp_port: number;
+            smtp_security: string;
+            smtp_username: string;
             token_set: boolean;
+            web_down: boolean;
+            webhook_enabled: boolean;
+            webhook_format: string;
+            webhook_host: string;
+            webhook_secret_set: boolean;
+            wireguard_down: boolean;
         };
         NotificationSettingsRequest: {
             bot_token?: string;
             chat_id?: string;
+            cpu_high?: boolean;
+            cpu_threshold?: number;
+            disk_full?: boolean;
+            disk_threshold?: number;
+            email_enabled?: boolean;
+            email_from?: string;
+            email_to?: string[];
             enabled?: boolean;
             fail2ban_ban?: boolean;
             firewall_change?: boolean;
+            heartbeat_enabled?: boolean;
+            heartbeat_url?: string;
+            memory_high?: boolean;
+            memory_threshold?: number;
             node_expired?: boolean;
             node_offline?: boolean;
             quota_exceeded?: boolean;
+            reboot_required?: boolean;
+            security_updates?: boolean;
+            smtp_host?: string;
+            smtp_password?: string;
+            smtp_port?: number;
+            smtp_security?: string;
+            smtp_username?: string;
+            web_down?: boolean;
+            webhook_enabled?: boolean;
+            webhook_format?: string;
+            webhook_secret?: string;
+            webhook_url?: string;
+            wireguard_down?: boolean;
+        };
+        NotificationTestRequest: {
+            channel?: string;
         };
         OKCheck: {
             ok: boolean;
@@ -2289,6 +2623,9 @@ export interface components {
             /** Format: date-time */
             t: string;
             tx: number;
+        };
+        PrometheusTokenResponse: {
+            token: string;
         };
         ReconcilerCheck: {
             last_run: string | null;
@@ -2347,6 +2684,12 @@ export interface components {
             days?: number[] | null;
             from?: string;
             to?: string;
+        };
+        SecuritySettings: {
+            require_two_factor: boolean;
+        };
+        SecuritySettingsInput: {
+            require_two_factor?: boolean;
         };
         ServiceStatus: {
             name: string;
@@ -2462,6 +2805,24 @@ export interface components {
             ntp?: boolean;
             timezone?: string;
         };
+        TwoFactorDisableRequest: {
+            code?: string;
+            password?: string;
+        };
+        TwoFactorEnableRequest: {
+            code?: string;
+        };
+        TwoFactorEnableResponse: {
+            recovery_codes: string[] | null;
+        };
+        TwoFactorSetupRequest: {
+            password?: string;
+        };
+        TwoFactorSetupResponse: {
+            otpauth_url: string;
+            qr_png: string;
+            secret: string;
+        };
         UpdateNodeRequest: {
             expires_at?: string | null;
             name?: string | null;
@@ -2488,6 +2849,7 @@ export interface components {
             id: string;
             role: string;
             role_id?: string | null;
+            two_factor_enabled: boolean;
             username: string;
         };
         V2ChangeResponse: {
@@ -2653,6 +3015,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditLogResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_auth_2fa_disable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorDisableRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_auth_2fa_enable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorEnableRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorEnableResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_auth_2fa_setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetupResponse"];
                 };
             };
             /** @description Error */
@@ -3119,7 +3578,10 @@ export interface operations {
     };
     post_firewall_host_ip_allow: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once */
+                confirm?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3152,7 +3614,10 @@ export interface operations {
     };
     post_firewall_host_ip_block: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once */
+                confirm?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3185,7 +3650,10 @@ export interface operations {
     };
     post_firewall_host_port_close: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once */
+                confirm?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3218,7 +3686,10 @@ export interface operations {
     };
     post_firewall_host_port_open: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once */
+                confirm?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3251,7 +3722,10 @@ export interface operations {
     };
     post_firewall_host_reset: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once */
+                confirm?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3312,7 +3786,10 @@ export interface operations {
     };
     post_firewall_host_rules_delete: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description true makes the change wait for POST /firewall/v2/confirm/{id} (nft engine); without it the change applies at once */
+                confirm?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4311,6 +4788,184 @@ export interface operations {
             };
         };
     };
+    get_metrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_monitoring_logs_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusMessageResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_monitoring_otlp_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusMessageResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_monitoring_prometheus_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrometheusTokenResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    get_monitoring_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    put_monitoring_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonitoringRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     get_networks: {
         parameters: {
             query?: never;
@@ -5123,7 +5778,7 @@ export interface operations {
             };
         };
     };
-    post_notifications_test: {
+    get_notifications_status: {
         parameters: {
             query?: never;
             header?: never;
@@ -5131,6 +5786,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelStatus"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_notifications_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationTestRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -5698,6 +6386,39 @@ export interface operations {
             };
         };
     };
+    put_settings_security: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecuritySettingsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     get_settings_vpn: {
         parameters: {
             query?: never;
@@ -5856,6 +6577,35 @@ export interface operations {
             };
         };
     };
+    get_system_fail2ban_checks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fail2BanChecksResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     post_system_fail2ban_jail_control: {
         parameters: {
             query?: never;
@@ -5936,15 +6686,6 @@ export interface operations {
         responses: {
             /** @description OK */
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Fail2BanUpdateSettingsResponse"];
-                };
-            };
-            /** @description Partial Content */
-            206: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6337,6 +7078,35 @@ export interface operations {
         };
     };
     delete_users_by_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    delete_users_by_id_2fa: {
         parameters: {
             query?: never;
             header?: never;

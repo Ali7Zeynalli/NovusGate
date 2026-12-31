@@ -51,19 +51,42 @@ Node-ların trafik tarixçəsi. Control-plane hər 5 dəqiqədən bir hər node-
 - Sayğac interfeys yenidən qalxanda sıfırlanır; API azalmanı sıfırdan başlayan say kimi hesablayır.
 - Rollback: `migrations_rollback/010_node_traffic_samples.down.sql`.
 
-## `notification_settings` (011, P8)
-Telegram bildiriş ayarları. Cədvəldə tək sətir var (`id = 1`, `CHECK`).
+## `notification_settings` (011, P8; 028)
+Bildiriş ayarları. Cədvəldə tək sətir var (`id = 1`, `CHECK`).
 
 | Sütun | Tip | Qeyd |
 |---|---|---|
-| `enabled` | BOOLEAN | default `false` |
+| `enabled` | BOOLEAN | default `false`; Telegram kanalının açarı |
 | `chat_id` | TEXT | default `''` |
 | `bot_token_enc` | TEXT NULL | `NOVUSGATE_MASTER_KEY` ilə möhürlənir, kontekst `notification_settings.bot_token`. Master açar yoxdursa `plain:` prefiksi ilə saxlanılır. |
 | `node_offline`, `node_expired`, `fail2ban_ban`, `firewall_change` | BOOLEAN | default `true` |
 | `updated_at` | TIMESTAMPTZ | |
 
 - Sətir yoxdursa API default-ları qaytarır: söndürülüb, bütün hadisələr açıqdır, token yoxdur.
-- Rollback: `migrations_rollback/011_notification_settings.down.sql`.
+- **028 (2026-12-28)** əlavə edir:
+  - email: `email_enabled`, `smtp_host`, `smtp_port` (587), `smtp_security` (`starttls`/`tls`/`none`), `smtp_username`, `smtp_password_enc`, `email_from`, `email_to` (vergüllə);
+  - webhook: `webhook_enabled`, `webhook_url_enc`, `webhook_secret_enc`, `webhook_format` (`json`/`slack`/`discord`);
+  - hadisələr: `disk_full`, `memory_high`, `cpu_high`, `reboot_required`, `security_updates` (default `true`) və `disk_threshold` (85), `memory_threshold`, `cpu_threshold` (90), `CHECK` 50–99.
+  - `_enc` sütunları token kimi möhürlənir, hər birinin konteksti öz sütunudur (`notification_settings.smtp_password` və s.).
+- **029 (2026-12-28)** kənar izləmə üçün `heartbeat_enabled` (default `false`) və `heartbeat_url_enc` (kontekst `notification_settings.heartbeat_url`) əlavə edir.
+- **030 (2026-12-28)** `wireguard_down` hadisəsini əlavə edir (default `true`).
+- **031 (2026-12-28)** `web_down` hadisəsini əlavə edir (default `true`).
+- Rollback: `migrations_rollback/031_web_down.down.sql`, `migrations_rollback/030_wireguard_down.down.sql`, `migrations_rollback/029_heartbeat.down.sql` (ünvan itir), `migrations_rollback/028_notification_channels.down.sql` (email və webhook sirləri itir, Telegram qalır), `migrations_rollback/011_notification_settings.down.sql`.
+
+## `monitoring_settings` (032, 2026-12-29)
+Monitorinq modulları. Cədvəldə tək sətir var (`id = 1`, `CHECK`); sətir yoxdursa hər şey sönülüdür.
+
+| Sütun | Tip | Qeyd |
+|---|---|---|
+| `prometheus_enabled` | BOOLEAN | default `false` |
+| `prometheus_token_hash` | TEXT | tokenin SHA-256-sı, `''` token yoxdur; tokenin özü saxlanılmır |
+| `prometheus_token_at` | TIMESTAMPTZ NULL | token nə vaxt yaradılıb |
+| `device_metrics` | BOOLEAN | default `false`; cihaz üzrə rəqəmlər, adları ilə |
+| `updated_at` | TIMESTAMPTZ | |
+
+- **033 (2026-12-29)** OpenTelemetry modulu üçün `otlp_enabled` (default `false`), `otlp_url` (default `''`, sirr deyil) və `otlp_headers_enc` (TEXT NULL; `NOVUSGATE_MASTER_KEY` ilə möhürlənir, kontekst `monitoring_settings.otlp_headers`) əlavə edir. Rollback: `migrations_rollback/033_monitoring_otlp.down.sql` (ünvan və açarlar itir, Prometheus modulu qalır).
+- **034 (2026-12-29)** log modulu üçün eyni üç sütun: `logs_enabled` (default `false`), `logs_url` (default `''`) və `logs_headers_enc` (kontekst `monitoring_settings.logs_headers`). Sətirlərin özü bazaya yazılmır. Rollback: `migrations_rollback/034_monitoring_logs.down.sql` (ünvan və açarlar itir, qalan modullar qalır).
+- Rollback: `migrations_rollback/032_monitoring.down.sql` ayarları və tokeni silir, boş cədvəl qalır (köhnə versiya ondan istifadə etmir).
 
 ## `fw_history` (012, P3c)
 Firewall dəyişiklik tarixçəsi. Hər tətbiq olunmuş dəyişiklikdən sonrakı engine vəziyyəti bir sətirdə saxlanılır.
@@ -89,6 +112,7 @@ Firewall dəyişiklik tarixçəsi. Hər tətbiq olunmuş dəyişiklikdən sonrak
 
 - `firewall_rules.source_group_id` / `dest_group_id` → `node_groups(id)` `ON DELETE RESTRICT`: qayda istifadə etdiyi qrupu silməyə imkan vermir.
 - `source_type`/`dest_type` CHECK-ə `group` əlavə olunub.
+- **036 (2026-12-30):** eyni CHECK-lərə `containers` (bu serverdəki Docker konteynerləri) əlavə olunub; ayrıca sütun yoxdur. Rollback: `migrations_rollback/036_container_rules.down.sql` (belə qaydaları **silir**, köhnə sxem onları saxlaya bilmir).
 - Rollback: `migrations_rollback/013_node_groups.down.sql`.
 
 ## `users.role` (014, P9a)
@@ -142,6 +166,7 @@ Firewall dəyişiklik tarixçəsi. Hər tətbiq olunmuş dəyişiklikdən sonrak
 ## 023: VPN ünvan hovuzu (2026-10-19, server tərəfli marşrut P1)
 - `vpn_settings` (tək sətir, `id = 1`): `pool` TEXT NOT NULL DEFAULT `10.0.0.0/8`, `updated_at`. Hər cihaz konfiqi `AllowedIPs`-də bu bloku marşrutlayır (tam tunel: `0.0.0.0/0`); hovuzdan kənar köhnə şəbəkələr və qaydaların kənar aralıqları əlavə yazılır.
 - Rollback: `migrations_rollback/023_vpn_settings.down.sql` (konfiqlər yenidən hər şəbəkəni adla yazır; cihazlar bir dəfə yükləməlidir).
+- **035 (2026-12-30):** `pool` default-u `100.64.0.0/10` oldu: buludların özəl şəbəkələri əsasən 10.x-dir. Heç bir şəbəkəsi olmayan (yeni) quraşdırmada saxlanılmış `10.0.0.0/8` də ona dəyişir; şəbəkəsi olan quraşdırma hovuzunu saxlayır. Rollback: `migrations_rollback/035_pool_new_installs.down.sql` (yalnız default qayıdır, işlənən hovuz qalır).
 
 ## 024: server ünvanı (2026-10-19, P2)
 - `vpn_settings.endpoint_host` TEXT NOT NULL DEFAULT `''`: konfiqlərin `Endpoint`-də işlətdiyi domen və ya IPv4 (port şəbəkədən). Boş: şəbəkənin saxlanmış endpoint-i. `nodes.config_routes` indi `<AllowedIPs> @ <Endpoint>` saxlayır — endpoint dəyişəndə də "konfiq köhnədir".
@@ -157,3 +182,9 @@ Firewall dəyişiklik tarixçəsi. Hər tətbiq olunmuş dəyişiklikdən sonrak
 - `roles.scope_mode` TEXT NOT NULL DEFAULT `all`, CHECK `all|listed|own`; mövcud `network_ids` dolu rollar `listed` olur.
 - `roles.max_networks` INTEGER NOT NULL DEFAULT 0, CHECK 0–1000: `own` rolunda hər istifadəçinin yarada biləcəyi şəbəkə sayı.
 - Rollback: `migrations_rollback/026_network_owner.down.sql` (əvvəl `own` rolların icazələri sıfırlanır: sütunsuz boş `network_ids` "hamısı" deməkdir).
+
+## İki addımlı giriş (027, 2026-12-23)
+- **`users`** yeni sütunlar: `totp_secret_enc TEXT NULL` (möhürlənmiş sirr), `totp_pending_enc TEXT NULL` (göstərilmiş, hələ təsdiqlənməmiş sirr), `totp_enabled_at TIMESTAMPTZ NULL` (NULL = bağlı), `totp_last_step BIGINT NOT NULL DEFAULT 0` (qəbul olunmuş son 30 saniyəlik dövr).
+- **`user_recovery_codes`**: `user_id UUID` → `users(id) ON DELETE CASCADE`, `code_hash TEXT` (SHA-256), `used_at TIMESTAMPTZ NULL`; PK `(user_id, code_hash)`.
+- **`security_settings`**: tək sətir (`id = 1`), `require_two_factor BOOLEAN NOT NULL DEFAULT FALSE`, `updated_at`.
+- Rollback: `migrations_rollback/027_two_factor.down.sql` — hamı üçün ikinci addımı söndürür.

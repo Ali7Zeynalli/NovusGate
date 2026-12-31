@@ -18,6 +18,8 @@ import (
 	"github.com/novusgate/novusgate/internal/controlplane/backup"
 	"github.com/novusgate/novusgate/internal/controlplane/dnsfwd"
 	"github.com/novusgate/novusgate/internal/controlplane/firewall"
+	"github.com/novusgate/novusgate/internal/controlplane/hostadmin"
+	"github.com/novusgate/novusgate/internal/controlplane/logs"
 	"github.com/novusgate/novusgate/internal/controlplane/notify"
 	"github.com/novusgate/novusgate/internal/controlplane/quota"
 	"github.com/novusgate/novusgate/internal/controlplane/reconciler"
@@ -145,7 +147,9 @@ func runServer(cmd *cobra.Command, args []string) error {
 	if logErr != nil {
 		logger, _ = logging.New(os.Stdout, "", "")
 	}
-	slog.SetDefault(logger)
+	// The monitoring module for logs gets a copy of every line from the start.
+	lines := logs.New()
+	slog.SetDefault(slog.New(lines.Handler(logger.Handler())))
 	if logErr != nil {
 		slog.Warn(logErr.Error() + "; using LOG_FORMAT=json LOG_LEVEL=info")
 	}
@@ -200,6 +204,20 @@ func runServer(cmd *cobra.Command, args []string) error {
 	apiServer.EnableDNS(dnsfwd.New(2 * time.Second))
 	go apiServer.SyncDNS(context.Background())
 
+	// The log goes to the monitoring service, if the panel has switched that
+	// on, until everything else has stopped.
+	apiServer.SetLogs(lines)
+	logCtx, stopLogs := context.WithCancel(context.Background())
+	logsSent := make(chan struct{})
+	go func() { apiServer.RunLogPush(logCtx); close(logsSent) }()
+	defer func() {
+		stopLogs()
+		select {
+		case <-logsSent:
+		case <-time.After(5 * time.Second):
+		}
+	}()
+
 	// WireGuard reconciler: off | shadow (default: report only) | enforce.
 	wgMode, err := reconciler.ParseMode(os.Getenv("WG_RECONCILER"))
 	if err != nil {
@@ -208,12 +226,23 @@ func runServer(cmd *cobra.Command, args []string) error {
 	recCtx, stopReconciler := context.WithCancel(context.Background())
 	defer stopReconciler()
 
-	// Telegram notifications (P8): settings live in the database, so the
-	// watchers always run and send only when the panel has enabled them.
-	telegram := &notify.Telegram{BaseURL: "https://api.telegram.org", Client: &http.Client{Timeout: 20 * time.Second}}
-	notifier := &notify.Notifier{Settings: db.NotificationSettings, Sender: telegram, Now: time.Now, Repeat: 30 * time.Minute}
-	apiServer.SetNotifier(notifier, telegram)
+	// Notifications (P8): settings live in the database, so the watchers
+	// always run and send only when the panel has enabled a channel.
+	hostName, _ := os.Hostname() // the host's: the container shares its network namespace
+	notifier := &notify.Notifier{
+		Settings: db.NotificationSettings,
+		Channels: map[string]notify.Sender{
+			notify.ChannelTelegram:  &notify.Telegram{BaseURL: "https://api.telegram.org", Client: &http.Client{Timeout: 20 * time.Second}},
+			notify.ChannelEmail:     &notify.Email{},
+			notify.ChannelWebhook:   &notify.Webhook{},
+			notify.ChannelHeartbeat: &notify.Heartbeat{},
+		},
+		Host: hostName, Now: time.Now, Repeat: 30 * time.Minute, Hubs: apiServer.Hubs,
+	}
+	apiServer.SetNotifier(notifier)
 	go notifier.Run(recCtx)
+	go notifier.RunHeartbeat(recCtx)
+	go apiServer.RunMetricsPush(recCtx) // sends only when the panel has switched it on
 	peerWatcher := &notify.PeerWatcher{
 		Notifier: notifier,
 		Nodes:    func(ctx context.Context) ([]notify.WatchedNode, error) { return watchedNodes(ctx, db) },
@@ -224,6 +253,17 @@ func runServer(cmd *cobra.Command, args []string) error {
 	}
 	go peerWatcher.Run(recCtx)
 	go (&notify.Fail2BanWatcher{Notifier: notifier, Path: rest.Fail2BanLogPath}).Run(recCtx)
+	host := nft.NsenterRunner{}
+	go (&notify.HealthWatcher{
+		Notifier: notifier,
+		Hubs:     apiServer.Hubs,
+		Panel:    func(ctx context.Context) error { return notify.PanelAnswers(ctx, notify.PanelURL) },
+		Disks:    func() ([]hostadmin.Disk, error) { return hostadmin.Disks(host) },
+		Memory:   notify.MemoryUse,
+		CPU:      notify.CPUCounters,
+		Updates:  func() (hostadmin.Updates, error) { return hostadmin.PendingUpdates(host) },
+		Now:      time.Now,
+	}).Run(recCtx)
 
 	var rec *reconciler.Reconciler
 	if wgMode != reconciler.ModeOff {
@@ -304,15 +344,13 @@ func runServer(cmd *cobra.Command, args []string) error {
 			slog.Info(fmt.Sprintf("[Firewall] removed %d DOCKER-USER rules of the nftables engine", n))
 		}
 	}
+	// fail2ban: protection defaults once, and a log line for what is wrong.
+	go apiServer.StartFail2ban()
 	if fwMode != firewall.ModeIptables {
 		fw := firewall.NewHostEngine(fwMode, db)
 		fw.History = db // P3c History: every applied change is recorded
 		apiServer.SetFirewall(fw)
-		go func() {
-			if err := apiServer.StartFirewall(context.Background()); err != nil {
-				slog.Error(fmt.Sprintf("[Firewall] startup failed: %v", err))
-			}
-		}()
+		go apiServer.RunFirewallStart(context.Background())
 		slog.Info(fmt.Sprintf("  Firewall engine: %s", fwMode))
 	}
 	if fwMode != firewall.ModeNft {

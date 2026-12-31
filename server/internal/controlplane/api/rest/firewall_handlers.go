@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -893,11 +894,11 @@ COMMIT
 type VPNFirewallRuleRequest struct {
 	Name            string  `json:"name"`
 	Description     string  `json:"description,omitempty"`
-	SourceType      string  `json:"source_type"` // any, network, node, custom
+	SourceType      string  `json:"source_type"` // any, network, node, custom, group, containers
 	SourceNetworkID *string `json:"source_network_id,omitempty"`
 	SourceNodeID    *string `json:"source_node_id,omitempty"`
 	SourceIP        string  `json:"source_ip,omitempty"`
-	DestType        string  `json:"dest_type"` // any, network, node, custom
+	DestType        string  `json:"dest_type"` // any, network, node, custom, group, containers
 	DestNetworkID   *string `json:"dest_network_id,omitempty"`
 	DestNodeID      *string `json:"dest_node_id,omitempty"`
 	DestIP          string  `json:"dest_ip,omitempty"`
@@ -920,14 +921,14 @@ func validateVPNFirewallRule(req *VPNFirewallRuleRequest) error {
 	}
 
 	// Validate source type
-	validTypes := map[string]bool{"any": true, "network": true, "node": true, "custom": true, "group": true}
+	validTypes := map[string]bool{"any": true, "network": true, "node": true, "custom": true, "group": true, firewall.ContainersEnd: true}
 	if !validTypes[req.SourceType] {
-		return fmt.Errorf("invalid source_type: must be any, network, node, custom or group")
+		return fmt.Errorf("invalid source_type: must be any, network, node, custom, group or containers")
 	}
 
 	// Validate destination type
 	if !validTypes[req.DestType] {
-		return fmt.Errorf("invalid dest_type: must be any, network, node, custom or group")
+		return fmt.Errorf("invalid dest_type: must be any, network, node, custom, group or containers")
 	}
 	if req.SourceType == "group" && (req.SourceGroupID == nil || *req.SourceGroupID == "") {
 		return fmt.Errorf("source_group_id is required when source_type is group")
@@ -997,6 +998,9 @@ func validateVPNFirewallRule(req *VPNFirewallRuleRequest) error {
 	req.Protocol = strings.ToLower(req.Protocol)
 	if !validProtocols[req.Protocol] {
 		return fmt.Errorf("invalid protocol: must be tcp, udp, icmp, or all")
+	}
+	if err := firewall.CheckContainerEnds(req.SourceType, req.DestType, req.Protocol, req.Bidirectional); err != nil {
+		return err
 	}
 
 	// Validate action
@@ -1089,10 +1093,10 @@ func (s *Server) handleVPNFirewallCreateRule(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Create audit log
-	s.store.CreateFirewallAuditLog(r.Context(), "vpn_rule_created", map[string]interface{}{
+	s.audit(r, "vpn_rule_created", "VPN rule created", map[string]any{
 		"rule_id":   rule.ID,
 		"rule_name": rule.Name,
-	}, clientIP(r), sessionUserID(r))
+	})
 
 	// Fetch the rule with joined names
 	createdRule, _ := s.store.GetVPNFirewallRule(r.Context(), rule.ID)
@@ -1170,10 +1174,10 @@ func (s *Server) handleVPNFirewallUpdateRule(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Create audit log
-	s.store.CreateFirewallAuditLog(r.Context(), "vpn_rule_updated", map[string]interface{}{
+	s.audit(r, "vpn_rule_updated", "VPN rule changed", map[string]any{
 		"rule_id":   rule.ID,
 		"rule_name": rule.Name,
-	}, clientIP(r), sessionUserID(r))
+	})
 
 	// Fetch the rule with joined names
 	updatedRule, _ := s.store.GetVPNFirewallRule(r.Context(), rule.ID)
@@ -1211,10 +1215,10 @@ func (s *Server) handleVPNFirewallDeleteRule(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Create audit log
-	s.store.CreateFirewallAuditLog(r.Context(), "vpn_rule_deleted", map[string]interface{}{
+	s.audit(r, "vpn_rule_deleted", "VPN rule deleted", map[string]any{
 		"rule_id":   id,
 		"rule_name": existingRule.Name,
-	}, clientIP(r), sessionUserID(r))
+	})
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -1227,9 +1231,9 @@ func (s *Server) handleVPNFirewallApply(w http.ResponseWriter, r *http.Request) 
 	}
 
 	// Create audit log
-	s.store.CreateFirewallAuditLog(r.Context(), "vpn_rules_applied", map[string]interface{}{
+	s.audit(r, "vpn_rules_applied", "VPN rules applied again", map[string]any{
 		"action": "full_sync",
-	}, clientIP(r), sessionUserID(r))
+	})
 
 	jsonResponse(w, http.StatusOK, StatusMessageResponse{
 		Status:  "success",
@@ -1240,6 +1244,9 @@ func (s *Server) handleVPNFirewallApply(w http.ResponseWriter, r *http.Request) 
 // applyVPNFirewallRule appends one VPN rule to chain NOVUSGATE-VPN (iptables
 // mode); syncVPNFirewallRules calls it for every enabled rule in order.
 func (s *Server) applyVPNFirewallRule(ctx context.Context, rule *models.VPNFirewallRule) error {
+	if rule.SourceType == firewall.ContainersEnd || rule.DestType == firewall.ContainersEnd {
+		return s.applyContainerRule(ctx, rule)
+	}
 	// A group endpoint (P9a) is its members' addresses: one iptables rule per
 	// source/destination pair; an empty group adds none (matches nothing).
 	sources, err := s.resolveVPNRuleEndpoints(ctx, rule.SourceType, rule.SourceGroupID, rule.SourceNetworkID, rule.SourceNodeID, rule.SourceIP)
@@ -1254,12 +1261,12 @@ func (s *Server) applyVPNFirewallRule(ctx context.Context, rule *models.VPNFirew
 	var firstErr error
 	for _, sourceIP := range sources {
 		for _, destIP := range dests {
-			if err := appendVPNIptablesRule(rule, sourceIP, destIP); err != nil && firstErr == nil {
+			if err := appendVPNIptablesRule(vpnChain, rule, sourceIP, destIP); err != nil && firstErr == nil {
 				firstErr = err
 			}
 			// Mutual: the destination side may start connections too.
 			if rule.Bidirectional {
-				if err := appendVPNIptablesRule(rule, destIP, sourceIP); err != nil && firstErr == nil {
+				if err := appendVPNIptablesRule(vpnChain, rule, destIP, sourceIP); err != nil && firstErr == nil {
 					firstErr = err
 				}
 			}
@@ -1292,10 +1299,83 @@ func (s *Server) resolveVPNRuleEndpoints(ctx context.Context, endpointType strin
 	return out, nil
 }
 
+// applyContainerRule appends a rule about the containers on this server
+// (iptables mode). Connections they start go through containerChain;
+// connections to the ports Docker publishes come from the VPN and go through
+// vpnChain, like every other rule.
+func (s *Server) applyContainerRule(ctx context.Context, rule *models.VPNFirewallRule) error {
+	if err := firewall.CheckContainerEnds(rule.SourceType, rule.DestType, rule.Protocol, rule.Bidirectional); err != nil {
+		return err
+	}
+	start := rule.SourceType == firewall.ContainersEnd // the containers start the connections
+	var others []string
+	var err error
+	if start {
+		others, err = s.resolveVPNRuleEndpoints(ctx, rule.DestType, rule.DestGroupID, rule.DestNetworkID, rule.DestNodeID, rule.DestIP)
+	} else {
+		others, err = s.resolveVPNRuleEndpoints(ctx, rule.SourceType, rule.SourceGroupID, rule.SourceNetworkID, rule.SourceNodeID, rule.SourceIP)
+	}
+	if err != nil {
+		return fmt.Errorf("failed to resolve the VPN side: %w", err)
+	}
+	var firstErr error
+	for _, ip := range others {
+		if start || rule.Bidirectional {
+			if err := appendVPNIptablesRule(containerChain, rule, "", ip); err != nil && firstErr == nil {
+				firstErr = err
+			}
+		}
+		if !start || rule.Bidirectional {
+			if err := appendToContainersRule(rule, ip); err != nil && firstErr == nil {
+				firstErr = err
+			}
+		}
+	}
+	return firstErr
+}
+
+// appendToContainersRule matches what Docker redirected to a container: the
+// destination was rewritten and the packet does not go back into the VPN.
+// Ports are the published ones, the ports the device asked for.
+func appendToContainersRule(rule *models.VPNFirewallRule, sourceIP string) error {
+	ports := []string{""}
+	if rule.Port != "" {
+		ranges, err := firewall.ParsePorts(rule.Port)
+		if err != nil {
+			return err
+		}
+		ports = ports[:0]
+		for _, p := range ranges { // conntrack takes one port or range
+			ports = append(ports, iptablesPorts(p.String()))
+		}
+	}
+	// One failed port must not leave the others without the rule.
+	var firstErr error
+	for _, port := range ports {
+		args := []string{"-A", vpnChain}
+		if sourceIP != "" && sourceIP != "0.0.0.0/0" {
+			args = append(args, "-s", sourceIP)
+		}
+		args = append(args, "!", "-o", "wg+")
+		if rule.Protocol != "all" && rule.Protocol != "" {
+			args = append(args, "-p", rule.Protocol)
+		}
+		args = append(args, "-m", "conntrack", "--ctstate", "DNAT")
+		if port != "" {
+			args = append(args, "--ctorigdstport", port)
+		}
+		args = append(args, "-j", strings.ToUpper(rule.Action), "-m", "comment", "--comment", "novusgate-vpn-"+rule.ID)
+		if _, err := execHostCommand("iptables", args...); err != nil && firstErr == nil {
+			firstErr = fmt.Errorf("iptables command failed: %w", err)
+		}
+	}
+	return firstErr
+}
+
 // appendVPNIptablesRule appends one rule for a source/destination pair.
-func appendVPNIptablesRule(rule *models.VPNFirewallRule, sourceIP, destIP string) error {
+func appendVPNIptablesRule(chain string, rule *models.VPNFirewallRule, sourceIP, destIP string) error {
 	// Build iptables command
-	args := []string{"-A", vpnChain}
+	args := []string{"-A", chain}
 
 	// Add source
 	if sourceIP != "" && sourceIP != "0.0.0.0/0" {
@@ -1399,14 +1479,14 @@ func (s *Server) syncVPNFirewallRules(ctx context.Context) error {
 	if err := s.removeLegacyForwardVPNRules(); err != nil {
 		return fmt.Errorf("failed to clear existing VPN rules: %w", err)
 	}
-	if err := ensureVPNChain(); err != nil {
-		return err
-	}
 
 	// Get all enabled rules from database
 	rules, err := s.store.ListVPNFirewallRules(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to list VPN firewall rules: %w", err)
+	}
+	if err := ensureVPNChain(containersStart(rules)); err != nil {
+		return err
 	}
 
 	// Apply each enabled rule
@@ -1629,39 +1709,114 @@ var ruleCommentRe = regexp.MustCompile(`/\*.*?\*/`)
 // appends, so drop and reject rules take effect.
 const vpnChain = "NOVUSGATE-VPN"
 
-// ensureVPNChain creates and empties NOVUSGATE-VPN, puts the jump at the top
-// of FORWARD and lets replies of allowed connections return first (like the
-// nftables engine, which checks VPN rules after established traffic).
-func ensureVPNChain() error {
-	execHostCommand("iptables", "-N", vpnChain) // fails when it exists
-	if _, err := execHostCommand("iptables", "-F", vpnChain); err != nil {
-		return fmt.Errorf("flush %s: %w", vpnChain, err)
-	}
-	if _, err := execHostCommand("iptables", "-C", "FORWARD", "-i", "wg+", "-j", vpnChain); err != nil {
-		if _, err := execHostCommand("iptables", "-I", "FORWARD", "1", "-i", "wg+", "-j", vpnChain); err != nil {
-			return fmt.Errorf("jump to %s: %w", vpnChain, err)
+// containerChain holds, in iptables mode, the rules about connections the
+// containers on this server start toward the VPN. It exists only while there
+// is such a rule: without one those connections pass, as they always have.
+const containerChain = "NOVUSGATE-DOCKER"
+
+// The rules of FORWARD that lead to our chains; Docker names the bridges of
+// its networks docker0 and br-<id>.
+var (
+	vpnJump        = "-i wg+ -j " + vpnChain
+	containerJumps = []string{"-i docker0 -o wg+ -j " + containerChain, "-i br-+ -o wg+ -j " + containerChain}
+)
+
+// containersStart: an enabled rule is about connections that containers on
+// this server start.
+func containersStart(rules []*models.VPNFirewallRule) bool {
+	for _, r := range rules {
+		if r.Enabled && (r.SourceType == firewall.ContainersEnd || r.DestType == firewall.ContainersEnd && r.Bidirectional) {
+			return true
 		}
 	}
-	if _, err := execHostCommand("iptables", "-A", vpnChain, "-m", "conntrack", "--ctstate", "ESTABLISHED,RELATED", "-j", "RETURN"); err != nil {
-		return fmt.Errorf("%s established rule: %w", vpnChain, err)
+	return false
+}
+
+// ensureVPNChain creates and empties NOVUSGATE-VPN (and NOVUSGATE-DOCKER
+// when containers start connections), puts the jumps at the top of FORWARD
+// and lets replies of allowed connections return first (like the nftables
+// engine, which checks VPN rules after established traffic).
+func ensureVPNChain(containers bool) error {
+	chains, jumps := []string{vpnChain}, []string{vpnJump}
+	if containers {
+		chains, jumps = append(chains, containerChain), append(jumps, containerJumps...)
+	}
+	for _, chain := range chains {
+		execHostCommand("iptables", "-N", chain) // fails when it exists
+		if _, err := execHostCommand("iptables", "-F", chain); err != nil {
+			return fmt.Errorf("flush %s: %w", chain, err)
+		}
+	}
+	if err := putJumpsFirst(jumps); err != nil {
+		return err
+	}
+	for _, chain := range chains {
+		if _, err := execHostCommand("iptables", "-A", chain, "-m", "conntrack", "--ctstate", "ESTABLISHED,RELATED", "-j", "RETURN"); err != nil {
+			return fmt.Errorf("%s established rule: %w", chain, err)
+		}
+	}
+	return nil
+}
+
+// putJumpsFirst makes jumps the first rules of FORWARD and removes the others
+// of ours. Docker puts its own jumps there each time it starts, and they
+// accept traffic to published ports before a rule of ours is asked.
+func putJumpsFirst(jumps []string) error {
+	out, err := execHostCommand("iptables", "-S", "FORWARD")
+	if err != nil {
+		return fmt.Errorf("read FORWARD: %w", err)
+	}
+	var have []string
+	for _, line := range strings.Split(out, "\n") {
+		if rule, ok := strings.CutPrefix(strings.TrimSpace(line), "-A FORWARD "); ok {
+			have = append(have, rule)
+		}
+	}
+	var old []string
+	for _, rule := range have {
+		if rule == vpnJump || slices.Contains(containerJumps, rule) {
+			old = append(old, rule)
+		}
+	}
+	if slices.Equal(old, jumps) && slices.Equal(have[:len(jumps)], jumps) {
+		return nil
+	}
+	// By their text, not their number: Docker may change FORWARD meanwhile.
+	for _, rule := range old {
+		if _, err := execHostCommand("iptables", append([]string{"-D", "FORWARD"}, strings.Fields(rule)...)...); err != nil {
+			return fmt.Errorf("move the jump %q: %w", rule, err)
+		}
+	}
+	for i := len(jumps) - 1; i >= 0; i-- {
+		if _, err := execHostCommand("iptables", append([]string{"-I", "FORWARD", "1"}, strings.Fields(jumps[i])...)...); err != nil {
+			return fmt.Errorf("add the jump %q: %w", jumps[i], err)
+		}
+	}
+	if slices.Contains(old, containerJumps[0]) && !slices.Contains(jumps, containerJumps[0]) {
+		execHostCommand("iptables", "-F", containerChain)
+		execHostCommand("iptables", "-X", containerChain)
 	}
 	return nil
 }
 
 // clearNovusGateVPNRules removes every iptables VPN rule NovusGate made: the
-// legacy FORWARD rules, the jump and NOVUSGATE-VPN (the nftables engine takes
+// legacy FORWARD rules, the jumps and their chains (the nftables engine takes
 // over VPN rules).
 func (s *Server) clearNovusGateVPNRules() error {
 	if err := s.removeLegacyForwardVPNRules(); err != nil {
 		return err
 	}
-	for {
-		if _, err := execHostCommand("iptables", "-D", "FORWARD", "-i", "wg+", "-j", vpnChain); err != nil {
-			break // no (more) jumps
+	for _, jump := range append([]string{vpnJump}, containerJumps...) {
+		for {
+			if _, err := execHostCommand("iptables", append([]string{"-D", "FORWARD"}, strings.Fields(jump)...)...); err != nil {
+				break // no (more) jumps
+			}
 		}
 	}
-	execHostCommand("iptables", "-F", vpnChain)
-	execHostCommand("iptables", "-X", vpnChain)
+	for _, chain := range []string{vpnChain, containerChain} {
+		execHostCommand("iptables", "-F", chain)
+		execHostCommand("iptables", "-X", chain)
+	}
 	return nil
 }
 

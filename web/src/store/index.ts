@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { restoreAppState } from '@/lib/appStorage'
-import type { WebSocketEvent } from '@/types'
 
 interface AppState {
   // Current network
@@ -26,11 +25,6 @@ interface AppState {
   addNotification: (notification: Omit<Notification, 'id' | 'timestamp'>) => void
   removeNotification: (id: string) => void
   clearNotifications: () => void
-
-  // WebSocket events (recent)
-  recentEvents: WebSocketEvent[]
-  addEvent: (event: WebSocketEvent) => void
-  clearEvents: () => void
 }
 
 interface Notification {
@@ -86,14 +80,6 @@ export const useAppStore = create<AppState>()(
           notifications: state.notifications.filter((n) => n.id !== id),
         })),
       clearNotifications: () => set({ notifications: [] }),
-
-      // WebSocket events
-      recentEvents: [],
-      addEvent: (event) =>
-        set((state) => ({
-          recentEvents: [...state.recentEvents, event].slice(-50), // Keep last 50
-        })),
-      clearEvents: () => set({ recentEvents: [] }),
     }),
     {
       name: 'novusgate-storage',

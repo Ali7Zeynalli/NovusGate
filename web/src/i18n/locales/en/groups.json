@@ -1,5 +1,5 @@
 {
-  "title": "Device groups",
+  "title": "Groups",
   "description": "Named sets of devices, from any network, that VPN rules can use as a source or destination.",
   "add": "New group",
   "addTitle": "New group",

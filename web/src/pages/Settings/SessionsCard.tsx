@@ -1,6 +1,7 @@
 import { KeyRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteSession, useSessions } from '@/api/client'
+import { useConfirm } from '@/components/Confirm'
 import { Badge, Button, Card } from '@/components/ui'
 import { formatDateTime } from '@/i18n'
 
@@ -8,6 +9,7 @@ import { formatDateTime } from '@/i18n'
 // ended. Ending your own logs you out.
 export const SessionsCard = () => {
   const { t } = useTranslation('settings')
+  const ask = useConfirm()
   const { data, isLoading } = useSessions()
   const end = useDeleteSession()
   const sessions = data?.sessions ?? []
@@ -17,13 +19,13 @@ export const SessionsCard = () => {
         <KeyRound className="h-5 w-5 text-blue-500" />
         <div>
           <h3 className="text-lg font-semibold">{t('sessions.title')}</h3>
-          <p className="text-sm text-gray-500">{t('sessions.description')}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t('sessions.description')}</p>
         </div>
       </div>
       {isLoading ? (
-        <p className="text-sm text-gray-500">{t('common:state.loading')}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t('common:state.loading')}</p>
       ) : sessions.length === 0 ? (
-        <p className="text-sm text-gray-500">{t('sessions.empty')}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t('sessions.empty')}</p>
       ) : (
         <div className="divide-y divide-gray-100 dark:divide-gray-700">
           {sessions.map((s) => (
@@ -33,7 +35,7 @@ export const SessionsCard = () => {
                   {s.username}{' '}
                   {s.current && <Badge variant="success">{t('sessions.thisBrowser')}</Badge>}
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-gray-500 dark:text-gray-400">
                   {t('sessions.details', {
                     created: formatDateTime(s.created_at),
                     lastUsed: formatDateTime(s.last_used_at),
@@ -45,11 +47,11 @@ export const SessionsCard = () => {
                 variant="ghost"
                 size="sm"
                 loading={end.isPending && end.variables === s.id}
-                onClick={() => {
+                onClick={async () => {
                   const msg = s.current
                     ? t('sessions.endOwnConfirm')
                     : t('sessions.endConfirm', { username: s.username })
-                  if (confirm(msg)) end.mutate(s.id)
+                  if (await ask(msg, { danger: true })) end.mutate(s.id)
                 }}
               >
                 {t('sessions.end')}

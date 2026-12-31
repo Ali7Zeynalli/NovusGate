@@ -9,11 +9,12 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/novusgate/novusgate/internal/controlplane/store"
 	"github.com/novusgate/novusgate/internal/wireguard"
 )
 
 // Server-side routing, P1 (2026-10-19): a device config is handed out once.
-// It routes one address pool (default 10.0.0.0/8) and networks are made
+// It routes one address pool (store.DefaultVPNPool) and networks are made
 // inside it, so a new network changes no config; who reaches whom is the
 // hub firewall's decision alone.
 
@@ -48,9 +49,9 @@ func validPool(s string) (netip.Prefix, error) {
 }
 
 // nextNetworkCIDR is the /24 a new network gets: in a pool wider than /16,
-// the first /24 of a free /16 from the eleventh on (10.10.0.0/24,
-// 10.11.0.0/24, … in 10.0.0.0/8: easy to read, room to grow), else the
-// first free /24.
+// the first /24 of a free /16 from the eleventh on (100.74.0.0/24,
+// 100.75.0.0/24, … in 100.64.0.0/10, 10.10.0.0/24, … in 10.0.0.0/8: easy to
+// read, room to grow), else the first free /24.
 func nextNetworkCIDR(pool netip.Prefix, used []netip.Prefix) (netip.Prefix, bool) {
 	free := func(c netip.Prefix) bool {
 		for _, u := range used {
@@ -143,7 +144,7 @@ func (s *Server) vpnPool(ctx context.Context) (netip.Prefix, error) {
 	}
 	p, err := netip.ParsePrefix(raw)
 	if err != nil {
-		return netip.MustParsePrefix("10.0.0.0/8"), nil
+		return netip.MustParsePrefix(store.DefaultVPNPool), nil
 	}
 	return p.Masked(), nil
 }

@@ -47,9 +47,43 @@ func ParseSSListenPorts(out string) []uint16 {
 	return uniqueSorted(ports)
 }
 
+// SSHSocketArgs asks systemd for the SSH socket. Ubuntu 24.04 starts sshd only
+// when somebody connects: until then systemd itself listens, `sshd -T` fails
+// (/run/sshd belongs to the service and does not exist yet) and ss names
+// systemd, not sshd. The unit's ports come from sshd_config there.
+var SSHSocketArgs = []string{"show", "-p", "ActiveState", "-p", "Listen", "ssh.socket"}
+
+// ParseSSHSocketPorts extracts the ports of a listening ssh.socket from
+// `systemctl show` output ("Listen=0.0.0.0:22 (Stream)"); a unit that is not
+// active, or does not exist, has none.
+func ParseSSHSocketPorts(out string) []uint16 {
+	active := false
+	var ports []uint16
+	for _, line := range strings.Split(out, "\n") {
+		key, value, _ := strings.Cut(strings.TrimSpace(line), "=")
+		switch key {
+		case "ActiveState":
+			active = value == "active"
+		case "Listen":
+			fields := strings.Fields(value)
+			if len(fields) == 0 {
+				continue
+			}
+			if i := strings.LastIndex(fields[0], ":"); i >= 0 {
+				ports = appendPort(ports, fields[0][i+1:])
+			}
+		}
+	}
+	if !active {
+		return nil
+	}
+	return uniqueSorted(ports)
+}
+
 // DetectSSHPorts returns every port SSH must stay reachable on: the ports
-// from sshd's configuration, the ports sshd is actually listening on, and 22,
-// which has always been open. It fails closed when neither source works.
+// from sshd's configuration, the ports sshd (or systemd for it) is actually
+// listening on, and 22, which has always been open. It fails closed when no
+// source works.
 func DetectSSHPorts(r Runner) ([]uint16, error) {
 	ports := []uint16{22}
 	found := false
@@ -63,8 +97,13 @@ func DetectSSHPorts(r Runner) ([]uint16, error) {
 			ports, found = append(ports, p...), true
 		}
 	}
+	if out, err := r.Run("", "systemctl", SSHSocketArgs...); err == nil {
+		if p := ParseSSHSocketPorts(out); len(p) > 0 {
+			ports, found = append(ports, p...), true
+		}
+	}
 	if !found {
-		return nil, fmt.Errorf("cannot detect SSH ports: neither `sshd -T` nor `ss -Htlnp` reported sshd")
+		return nil, fmt.Errorf("cannot detect SSH ports: neither `sshd -T` nor `ss -Htlnp` reported sshd, and ssh.socket is not listening")
 	}
 	return uniqueSorted(ports), nil
 }

@@ -30,7 +30,7 @@ export const HostRulesTab = ({
       {/* Chain Selector */}
       <Card className="p-4">
         <div className="flex items-center gap-4">
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-gray-500 dark:text-gray-400">
             {t('hostRules.chain')}
             <HelpTip k="helpFirewall:hostRules.chain" />
           </span>
@@ -51,7 +51,7 @@ export const HostRulesTab = ({
               {t('hostRules.policy', { policy: currentChain.policy })}
             </Badge>
           )}
-          <span className="text-sm text-gray-500 ml-auto">
+          <span className="text-sm text-gray-500 dark:text-gray-400 ml-auto">
             {t('overview.rulesCount', { count: currentChain?.rules?.length || 0 })}
           </span>
         </div>
@@ -64,28 +64,28 @@ export const HostRulesTab = ({
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-800">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     #
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('hostRules.target')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.protocol')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.source')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.destination')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.port')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.interface')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.actions')}
                   </th>
                 </tr>
@@ -140,7 +140,7 @@ export const HostRulesTab = ({
               </tbody>
             </table>
           ) : (
-            <div className="text-center py-12 text-gray-500">
+            <div className="text-center py-12 text-gray-500 dark:text-gray-400">
               <Shield className="w-12 h-12 mx-auto mb-3 text-gray-400" />
               <p className="font-medium">{t('hostRules.emptyTitle')}</p>
               <p className="text-sm">{t('hostRules.emptyHint')}</p>

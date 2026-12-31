@@ -1,7 +1,9 @@
+import { formatDistanceToNow } from 'date-fns'
 import {
   ArrowLeft,
   LayoutGrid,
   Network as NetworkIcon,
+  Plus,
   Server,
   Share2,
   Shield,
@@ -27,11 +29,12 @@ import {
 import { HelpTip } from '@/components/HelpTip'
 import { PageHeader } from '@/components/Layout'
 import { NetworkDNSStatus, NetworkInterfaceStatus } from '@/components/NetworkStatus'
-import { FirewallPendingNotice, NetworkTunnel } from '@/components/Tunnel'
+import { NetworkTunnel } from '@/components/Tunnel'
 import { Badge, Button, Card, Input } from '@/components/ui'
-import { formatDateTime } from '@/i18n'
+import { useTabParam } from '@/components/useTabParam'
+import { dateFnsLocale, formatDateTime } from '@/i18n'
 import { matrixReason } from '@/lib/matrixReason'
-import { networkLabel } from '@/lib/networkDisplay'
+import { networkLabel, networkLabelById } from '@/lib/networkDisplay'
 import {
   deviceMemberships,
   groupsInNetwork,
@@ -52,7 +55,7 @@ const verdictVariant: Record<string, 'success' | 'danger' | 'warning'> = {
 
 const Field = ({ label, value }: { label: string; value?: string | number }) => (
   <div>
-    <p className="text-xs uppercase text-gray-500">{label}</p>
+    <p className="text-xs uppercase text-gray-500 dark:text-gray-400">{label}</p>
     <p className="break-all font-mono text-sm">{value ?? '—'}</p>
   </div>
 )
@@ -127,12 +130,13 @@ const NetworkOwnerForm = ({ id, current }: { id: string; current: string | null 
           </option>
         ))}
       </select>
-      <p className="mt-1 text-xs text-gray-500">{t('detail.ownerHint')}</p>
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('detail.ownerHint')}</p>
     </div>
   )
 }
 
-type NetworkTab = 'overview' | 'devices' | 'access' | 'groups' | 'topology'
+const NETWORK_TABS = ['overview', 'devices', 'access', 'groups', 'topology'] as const
+type NetworkTab = (typeof NETWORK_TABS)[number]
 
 // Kpi is one number of the network's summary row.
 const Kpi = ({
@@ -147,9 +151,9 @@ const Kpi = ({
   tone?: string
 }) => (
   <Card className="p-4">
-    <p className="text-xs uppercase text-gray-500">{label}</p>
+    <p className="text-xs uppercase text-gray-500 dark:text-gray-400">{label}</p>
     <p className={`mt-1 text-2xl font-semibold ${tone ?? ''}`}>{value}</p>
-    {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
+    {hint && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{hint}</p>}
   </Card>
 )
 
@@ -158,12 +162,16 @@ const statusVariant = (s: string) =>
 
 export const NetworkDetailPage = () => {
   const { t } = useTranslation('networks')
+  // matrixReason takes a plain (key, vars) function; i18next's t does not
+  // accept an explicit undefined for the variables.
+  const tr = (key: string, vars?: Record<string, string>) => t(key, vars ?? {})
   const { id = '' } = useParams()
   const { data: network, isLoading } = useNetwork(id)
   const { data: nodes = [] } = useNodes(id)
   const { data: networks = [] } = useNetworks()
   // Only what the role may see is asked for (custom roles).
   const canRules = useAllowed('vpn_rules', 'view')
+  const canDevices = useAllowed('devices', 'edit')
   const canGroups = useAllowed('groups', 'view')
   const canLimits = useAllowed('limits', 'view')
   const isAdmin = useCan('admin')
@@ -171,10 +179,12 @@ export const NetworkDetailPage = () => {
   const { data: rules = [] } = useVPNFirewallRules(canRules)
   const groups = (useGroups(canGroups).data?.groups ?? []).filter((g) => g !== null)
   const profiles = (useLimits(canLimits).data?.profiles ?? []).filter((p) => p !== null)
-  const [tab, setTab] = useState<NetworkTab>('overview')
+  const [tab, setTab] = useTabParam(NETWORK_TABS, 'overview')
 
-  if (isLoading) return <p className="text-sm text-gray-500">{t('common:state.loading')}</p>
-  if (!network) return <p className="text-sm text-gray-500">{t('detail.notFound')}</p>
+  if (isLoading)
+    return <p className="text-sm text-gray-500 dark:text-gray-400">{t('common:state.loading')}</p>
+  if (!network)
+    return <p className="text-sm text-gray-500 dark:text-gray-400">{t('detail.notFound')}</p>
 
   const label = networkLabel(network, t)
   const others = networks.filter((n) => n.id !== id)
@@ -191,9 +201,17 @@ export const NetworkDetailPage = () => {
   const top = topTraffic(nodes, 5)
   const attention = kpi.outdated + kpi.expiringSoon + kpi.expired
 
-  // endName: how a rule end reads (names come with the rule).
-  const endName = (type: string, net?: string, node?: string, group?: string, ip?: string) =>
-    (type === 'network' && net) ||
+  // endName: how a rule end reads (names come with the rule; a network
+  // shows the name the panel uses everywhere, e.g. "Admin VPN").
+  const endName = (
+    type: string,
+    net?: string,
+    node?: string,
+    group?: string,
+    ip?: string,
+    netId?: string | null
+  ) =>
+    (type === 'network' && net && networkLabelById(networks, netId, net, t)) ||
     (type === 'node' && node) ||
     (type === 'group' && group) ||
     (type === 'custom' && ip) ||
@@ -218,11 +236,12 @@ export const NetworkDetailPage = () => {
     <div className="space-y-6">
       <Link
         to="/networks"
-        className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline"
+        className="inline-flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400 hover:underline"
       >
         <ArrowLeft className="h-4 w-4" /> {t('title')}
       </Link>
       <PageHeader
+        help="network.page"
         title={label.name}
         description={t('detail.summary', {
           cidr: network.cidr,
@@ -235,7 +254,6 @@ export const NetworkDetailPage = () => {
           {label.note}
         </p>
       )}
-      <FirewallPendingNotice />
 
       {/* Summary: the numbers someone opening the network wants first */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
@@ -281,6 +299,7 @@ export const NetworkDetailPage = () => {
         onChange={setTab}
         label={t('page.tabs.label')}
         idPrefix="network-tab"
+        help="network.tabs"
       />
 
       {tab === 'overview' && (
@@ -296,7 +315,9 @@ export const NetworkDetailPage = () => {
               <Field label={t('detail.listenPortUdp')} value={network.listen_port} />
               <Field label={t('detail.endpoint')} value={network.server_endpoint} />
               <div>
-                <p className="text-xs uppercase text-gray-500">{t('tunnel.label')}</p>
+                <p className="text-xs uppercase text-gray-500 dark:text-gray-400">
+                  {t('tunnel.label')}
+                </p>
                 <NetworkTunnel network={network} />
               </div>
               <div className="md:col-span-2">
@@ -321,7 +342,7 @@ export const NetworkDetailPage = () => {
           <Card padding="lg">
             <h3 className="mb-3 text-lg font-semibold">{t('page.topTraffic')}</h3>
             {top.length === 0 ? (
-              <p className="text-sm text-gray-500">{t('page.noTraffic')}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('page.noTraffic')}</p>
             ) : (
               <ul className="space-y-3">
                 {top.map((d) => (
@@ -329,11 +350,13 @@ export const NetworkDetailPage = () => {
                     <div className="flex justify-between text-sm">
                       <Link
                         to={`/nodes/${d.id}`}
-                        className="font-medium text-blue-600 hover:underline"
+                        className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
                       >
                         {d.name}
                       </Link>
-                      <span className="text-gray-500">{formatBytes(d.total)}</span>
+                      <span className="text-gray-500 dark:text-gray-400">
+                        {formatBytes(d.total)}
+                      </span>
                     </div>
                     <div className="mt-1 h-2 rounded bg-gray-100 dark:bg-gray-700">
                       <div
@@ -345,19 +368,38 @@ export const NetworkDetailPage = () => {
                 ))}
               </ul>
             )}
-            <p className="mt-4 text-xs text-gray-500">{t('page.trafficNote')}</p>
+            <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">{t('page.trafficNote')}</p>
           </Card>
         </div>
       )}
 
       {tab === 'devices' && (
         <Card padding="none">
+          {/* The Devices page has the full list (edit, delete, config) and
+              the create form; these links open it on this network. */}
+          <div className="flex flex-wrap items-center justify-end gap-3 border-b border-gray-200 p-3 dark:border-gray-700">
+            <Link
+              to={`/nodes?network=${network.id}`}
+              className="text-sm text-blue-600 hover:underline dark:text-blue-400"
+            >
+              {t('page.devices.manage')} →
+            </Link>
+            {canDevices && (
+              <Link
+                to={`/nodes?network=${network.id}&create=1`}
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                <Plus className="h-4 w-4" />
+                {t('page.devices.create')}
+              </Link>
+            )}
+          </div>
           {nodes.length === 0 ? (
-            <p className="p-6 text-sm text-gray-500">{t('detail.noPeers')}</p>
+            <p className="p-6 text-sm text-gray-500 dark:text-gray-400">{t('detail.noPeers')}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500 dark:bg-gray-800">
+                <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500 dark:text-gray-400 dark:bg-gray-800">
                   <tr>
                     <th className="px-4 py-3">{t('page.cols.device')}</th>
                     <th className="px-4 py-3">{t('page.cols.status')}</th>
@@ -376,11 +418,13 @@ export const NetworkDetailPage = () => {
                         <td className="px-4 py-3">
                           <Link
                             to={`/nodes/${n.id}`}
-                            className="font-medium text-blue-600 hover:underline"
+                            className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
                           >
                             {n.name}
                           </Link>
-                          <p className="font-mono text-xs text-gray-500">{n.virtual_ip}</p>
+                          <p className="font-mono text-xs text-gray-500 dark:text-gray-400">
+                            {n.virtual_ip}
+                          </p>
                           {n.config_outdated && (
                             <Badge variant="warning">{t('nodes:outdated.badge')}</Badge>
                           )}
@@ -390,15 +434,26 @@ export const NetworkDetailPage = () => {
                             {t(`common:status.${n.status}`, { defaultValue: n.status })}
                           </Badge>
                           {n.expires_at && (
-                            <p className="mt-1 text-xs text-gray-500">
+                            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                               {t('page.expires', { at: formatDateTime(n.expires_at) })}
                             </p>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-xs text-gray-500">
+                        {/* Relative, as in the device list; the exact time is the tooltip. */}
+                        <td
+                          className="whitespace-nowrap px-4 py-3 text-xs text-gray-500 dark:text-gray-400"
+                          title={
+                            n.last_seen && !n.last_seen.startsWith('0001')
+                              ? formatDateTime(n.last_seen)
+                              : undefined
+                          }
+                        >
                           {n.last_seen && !n.last_seen.startsWith('0001')
-                            ? formatDateTime(n.last_seen)
-                            : '—'}
+                            ? formatDistanceToNow(new Date(n.last_seen), {
+                                addSuffix: true,
+                                locale: dateFnsLocale(),
+                              })
+                            : t('nodes:fields.never')}
                         </td>
                         <td className="px-4 py-3 text-xs">
                           ↓ {formatBytes(n.transfer_rx ?? 0)}
@@ -426,7 +481,9 @@ export const NetworkDetailPage = () => {
           {matrix && others.length > 0 && (
             <Card padding="lg">
               <h3 className="mb-1 text-lg font-semibold">{t('detail.policies')}</h3>
-              <p className="mb-3 text-sm text-gray-500">{t('page.policiesHint')}</p>
+              <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">
+                {t('page.policiesHint')}
+              </p>
               <div className="divide-y divide-gray-100 dark:divide-gray-700">
                 {others.map((o) => {
                   const out = matrix.cells?.[id]?.[o.id]
@@ -439,13 +496,13 @@ export const NetworkDetailPage = () => {
                     >
                       <Link
                         to={`/networks/${o.id}`}
-                        className="font-medium text-blue-600 hover:underline"
+                        className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
                       >
                         {otherName}
                       </Link>
                       <span className="flex flex-wrap items-center gap-3">
                         {out && (
-                          <span title={matrixReason(t, out)}>
+                          <span title={matrixReason(tr, out)}>
                             {t('detail.toIt', { name: otherName })}{' '}
                             <Badge variant={verdictVariant[out.verdict]}>
                               {t(`verdict.${out.verdict}`, { defaultValue: out.verdict })}
@@ -453,7 +510,7 @@ export const NetworkDetailPage = () => {
                           </span>
                         )}
                         {into && (
-                          <span title={matrixReason(t, into)}>
+                          <span title={matrixReason(tr, into)}>
                             {t('detail.fromIt', { name: otherName })}{' '}
                             <Badge variant={verdictVariant[into.verdict]}>
                               {t(`verdict.${into.verdict}`, { defaultValue: into.verdict })}
@@ -471,14 +528,17 @@ export const NetworkDetailPage = () => {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-lg font-semibold">{t('detail.rules')}</h3>
-                <p className="text-sm text-gray-500">{t('page.rulesHint')}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('page.rulesHint')}</p>
               </div>
-              <Link to="/firewall" className="text-sm text-blue-600 hover:underline">
+              <Link
+                to="/firewall"
+                className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+              >
                 {t('page.manageRules')}
               </Link>
             </div>
             {myRules.length === 0 ? (
-              <p className="text-sm text-gray-500">{t('detail.noRules')}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('detail.noRules')}</p>
             ) : (
               <div className="divide-y divide-gray-100 dark:divide-gray-700">
                 {myRules.map(({ rule: r, side }) => (
@@ -488,16 +548,19 @@ export const NetworkDetailPage = () => {
                   >
                     <span>
                       <span className="font-medium">{r.name}</span>
-                      <span className="ml-2 text-xs text-gray-500">{t(`page.side.${side}`)}</span>
+                      <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
+                        {t(`page.side.${side}`)}
+                      </span>
                     </span>
                     <span className="flex items-center gap-2">
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
                         {endName(
                           r.source_type,
                           r.source_network_name,
                           r.source_node_name,
                           r.source_group_name,
-                          r.source_ip
+                          r.source_ip,
+                          r.source_network_id
                         )}{' '}
                         {r.bidirectional ? '⇄' : '→'}{' '}
                         {endName(
@@ -505,7 +568,8 @@ export const NetworkDetailPage = () => {
                           r.dest_network_name,
                           r.dest_node_name,
                           r.dest_group_name,
-                          r.dest_ip
+                          r.dest_ip,
+                          r.dest_network_id
                         )}
                         {r.protocol !== 'all' &&
                           ` · ${r.protocol.toUpperCase()}${r.port ? ` ${r.port}` : ''}`}
@@ -528,15 +592,18 @@ export const NetworkDetailPage = () => {
           <Card padding="lg">
             <h3 className="mb-3 text-lg font-semibold">{t('page.groupsTitle')}</h3>
             {myGroups.length === 0 ? (
-              <p className="text-sm text-gray-500">{t('page.noGroups')}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('page.noGroups')}</p>
             ) : (
               <ul className="divide-y divide-gray-100 text-sm dark:divide-gray-700">
                 {myGroups.map((g) => (
                   <li key={g.id} className="flex justify-between py-2">
-                    <Link to="/groups" className="font-medium text-blue-600 hover:underline">
+                    <Link
+                      to="/groups"
+                      className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                    >
                       {g.name}
                     </Link>
-                    <span className="text-gray-500">
+                    <span className="text-gray-500 dark:text-gray-400">
                       {t('page.groupCount', { here: g.here, total: g.total })}
                     </span>
                   </li>
@@ -547,20 +614,23 @@ export const NetworkDetailPage = () => {
           <Card padding="lg">
             <h3 className="mb-3 text-lg font-semibold">{t('page.limitsTitle')}</h3>
             {myLimits.length === 0 ? (
-              <p className="text-sm text-gray-500">{t('page.noLimits')}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('page.noLimits')}</p>
             ) : (
               <ul className="divide-y divide-gray-100 text-sm dark:divide-gray-700">
                 {myLimits.map((p) => (
                   <li key={p.id} className="py-2">
                     <div className="flex justify-between">
-                      <Link to="/firewall" className="font-medium text-blue-600 hover:underline">
+                      <Link
+                        to="/firewall"
+                        className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                      >
                         {p.name}
                       </Link>
-                      <span className="text-gray-500">
+                      <span className="text-gray-500 dark:text-gray-400">
                         {t('page.limitDevices', { count: p.devices })}
                       </span>
                     </div>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
                       {[
                         p.down_kbps ? t('page.limitDown', { v: p.down_kbps }) : '',
                         p.up_kbps ? t('page.limitUp', { v: p.up_kbps }) : '',
@@ -585,7 +655,7 @@ export const NetworkDetailPage = () => {
             devices={nodes.map((n) => ({ id: n.id, name: n.name, status: n.status }))}
             cells={matrix?.cells ?? undefined}
           />
-          <p className="p-4 text-xs text-gray-500">{t('page.topologyHint')}</p>
+          <p className="p-4 text-xs text-gray-500 dark:text-gray-400">{t('page.topologyHint')}</p>
         </Card>
       )}
     </div>

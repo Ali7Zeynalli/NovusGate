@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_value",
+      "message": "invalid fail2ban setting: sshd: the ban must be one minute to one year, or -1 for permanent"
+    }
+  },
+  "content_type": "application/json",
+  "status": 400
+}

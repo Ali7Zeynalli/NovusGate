@@ -3,6 +3,7 @@
     "created_at": "<time>",
     "id": "<uuid-1>",
     "role": "admin",
+    "two_factor_enabled": false,
     "username": "contract-user-2"
   },
   "content_type": "application/json",

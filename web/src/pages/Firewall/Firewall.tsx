@@ -33,12 +33,22 @@ import {
   useUpdateVPNFirewallRule,
   useVPNFirewallRules,
 } from '@/api/client'
+import { apiErrorMessage } from '@/api/errors'
+import { useConfirm } from '@/components/Confirm'
 import { HelpTip } from '@/components/HelpTip'
 import { PageHeader } from '@/components/Layout'
 import { Button, Modal } from '@/components/ui'
-import { type AdvancedSection, advancedLocked, type FirewallTab } from '@/lib/firewallTabs'
+import { useTabParam } from '@/components/useTabParam'
+import {
+  ADVANCED_SECTIONS,
+  type AdvancedSection,
+  advancedLocked,
+  FIREWALL_TABS,
+  type FirewallTab,
+} from '@/lib/firewallTabs'
 import { engineMode } from '@/lib/firewallV2'
 import { pairRulePriority } from '@/lib/policyMatrix'
+import { useAppStore } from '@/store'
 import type { ChainInfo, FirewallRule, VPNFirewallRule, VPNFirewallRuleRequest } from '@/types'
 import { AccessChecker, type CheckSide } from './AccessChecker'
 import { AdvancedTab } from './AdvancedTab'
@@ -55,12 +65,13 @@ import { VPNRulesTab } from './VPNRulesTab'
 
 export const Firewall: React.FC = () => {
   const { t } = useTranslation('firewall')
+  const ask = useConfirm()
   // Host firewall changes are admin-only, VPN rules operator (P9a).
   const isAdmin = useCan('admin')
   const isOperator = useAllowed('vpn_rules', 'edit')
   const queryClient = useQueryClient()
-  const [activeTab, setActiveTab] = useState<FirewallTab>('overview')
-  const [advancedSection, setAdvancedSection] = useState<AdvancedSection>('nft')
+  const [activeTab, setActiveTab] = useTabParam(FIREWALL_TABS, 'overview')
+  const [advancedSection, setAdvancedSection] = useTabParam(ADVANCED_SECTIONS, 'nft', 'sub')
   const [selectedChain, setSelectedChain] = useState<string>('INPUT')
 
   // Modals
@@ -158,10 +169,10 @@ export const Firewall: React.FC = () => {
   // Close port handler
   const handleClosePort = async (port: number, protocol: string, isProtected: boolean) => {
     if (isProtected) {
-      alert(t('alerts.portProtected'))
+      useAppStore.getState().addNotification({ type: 'warning', title: t('alerts.portProtected') })
       return
     }
-    if (!confirm(t('confirm.closePort', { port, protocol }))) return
+    if (!(await ask(t('confirm.closePort', { port, protocol }), { danger: true }))) return
     try {
       await closePortMutation.mutateAsync({ port, protocol })
     } catch (error) {
@@ -216,10 +227,11 @@ export const Firewall: React.FC = () => {
 
   const handleDeleteRule = async (chain: string, lineNumber: number, isProtected: boolean) => {
     if (isProtected) {
-      alert(t('alerts.ruleProtected'))
+      useAppStore.getState().addNotification({ type: 'warning', title: t('alerts.ruleProtected') })
       return
     }
-    if (!confirm(t('confirm.deleteRule', { number: lineNumber, chain }))) return
+    if (!(await ask(t('confirm.deleteRule', { number: lineNumber, chain }), { danger: true })))
+      return
     try {
       await deleteRuleMutation.mutateAsync({ chain, line_number: lineNumber })
     } catch (error) {
@@ -228,7 +240,7 @@ export const Firewall: React.FC = () => {
   }
 
   const handleUnblockIP = async (chain: string, lineNumber: number) => {
-    if (!confirm(t('confirm.unblockIp'))) return
+    if (!(await ask(t('confirm.unblockIp'), { danger: true }))) return
     try {
       await deleteRuleMutation.mutateAsync({ chain, line_number: lineNumber, force: true })
     } catch (error) {
@@ -247,12 +259,16 @@ export const Firewall: React.FC = () => {
       a.click()
       URL.revokeObjectURL(url)
     } catch (error) {
-      console.error('Failed to export rules:', error)
+      useAppStore.getState().addNotification({
+        type: 'error',
+        title: t('toasts:failedToExportRules'),
+        message: apiErrorMessage(error, t('toasts:serverError')),
+      })
     }
   }
 
   const handleResetFirewall = async () => {
-    if (!confirm(t('confirm.reset'))) return
+    if (!(await ask(t('confirm.reset'), { danger: true }))) return
     try {
       await resetFirewallMutation.mutateAsync()
     } catch (error) {
@@ -304,7 +320,7 @@ export const Firewall: React.FC = () => {
   }
 
   const handleDeleteVPNRule = async (id: string, name: string) => {
-    if (!confirm(t('confirm.deleteVpnRule', { name }))) return
+    if (!(await ask(t('confirm.deleteVpnRule', { name }), { danger: true }))) return
     try {
       await deleteVPNRuleMutation.mutateAsync(id)
     } catch (error) {
@@ -412,6 +428,7 @@ export const Firewall: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
+        help="firewall.page"
         title={t('page.title')}
         description={t('page.description')}
         actions={
@@ -444,6 +461,7 @@ export const Firewall: React.FC = () => {
         onChange={setActiveTab}
         label={t('tabs.sections')}
         idPrefix="fw"
+        help="firewall.tabs"
       />
 
       <TabPanel idPrefix="fw" id={activeTab}>
@@ -453,11 +471,7 @@ export const Firewall: React.FC = () => {
             openPorts={openPorts}
             vpnRuleCount={vpnRuleCount}
             engine={engine}
-            isAdmin={isAdmin}
             onGo={setActiveTab}
-            onOpenPort={() => setShowOpenPortModal(true)}
-            onBlockIP={() => setShowBlockIPModal(true)}
-            onAllowIP={() => setShowAllowIPModal(true)}
           />
         )}
 
@@ -479,8 +493,6 @@ export const Firewall: React.FC = () => {
             onUnblock={handleUnblockIP}
             onDeleteRule={handleDeleteRule}
             deleteLoading={deleteRuleMutation.isPending}
-            onExport={handleExportRules}
-            onRefresh={handleRefresh}
           />
         )}
 
@@ -528,6 +540,7 @@ export const Firewall: React.FC = () => {
               onChange={setAdvancedSection}
               label={t('tabs.advancedSections')}
               idPrefix="fw-adv"
+              help="firewall.advanced"
               size="sm"
             />
             <TabPanel idPrefix="fw-adv" id={advancedSection}>
@@ -722,6 +735,7 @@ export const Firewall: React.FC = () => {
         isEditing={!!editingVPNRule}
         loading={createVPNRuleMutation.isPending || updateVPNRuleMutation.isPending}
         networks={networks || []}
+        engine={engine}
       />
     </div>
   )

@@ -6,19 +6,29 @@
       "effect": "Yalnız görünüşü dəyişir. Ban edilmiş IP-lər, ağ siyahı, parametrlər və əl ilə ban forması seçilmiş jail üzərində işləyir."
     },
     "bantime": {
-      "what": "Ünvanın neçə saniyə ban edilmiş qaldığı. -1 ünvanı daimi ban edir.",
+      "what": "Ünvanın ilk dəfə nə qədər ban edilmiş qaldığı: saniyə və ya 10m, 1h, 1d, 1w. -1 daimi ban edir.",
       "who": "Təkrarlanan uğursuz girişlərin nə qədər sərt cəzalandırılacağına qərar verən adminlər.",
-      "effect": "Yadda saxladıqda dərhal işləyən jail-ə tətbiq olunur; boş sahə dəyəri dəyişmir. Panel dəyəri yoxlamır: yanlış dəyəri Fail2Ban rədd edir və yadda saxlama bunu bildirir. Fail2Ban-ın konfiqurasiya fayllarına yazılmır. Uzun müddət öz ünvanınız ban edilsə, sizi də daha uzun müddət kənarda saxlayır."
+      "effect": "Serverdə yadda saxlanılır, Fail2Ban tərəfindən sınanır və dərhal yüklənir; yenidən başlamadan sonra da qalır. Fail2Ban-ın qəbul etməyəcəyi dəyər rədd edilir və heç nə dəyişmir. Artıq gedən ban-lar öz müddətini saxlayır. Uzun müddət öz ünvanınız ban edilsə, sizi də daha uzun kənarda saxlayır."
     },
     "maxretry": {
-      "what": "Axtarış müddəti ərzində neçə uğursuz cəhdin ban-a səbəb olduğu.",
-      "who": "Qorunma ilə parolu səhv yazan istifadəçilər arasında balans quran adminlər.",
-      "effect": "Dərhal işləyən jail-ə tətbiq olunur, konfiqurasiya fayllarına yox. Kiçik rəqəm hücumçuları tez ban edir, amma sizi də ban edə bilər; əvvəlcə öz ünvanınızı ağ siyahıya əlavə edin."
+      "what": "Sayma müddəti ərzində neçə uğursuz cəhdin ban-a səbəb olduğu (1–100).",
+      "who": "Qorumanı parolunu səhv yazan istifadəçilərlə tarazlayan adminlər.",
+      "effect": "Serverdə yadda saxlanılır və dərhal yüklənir. Kiçik rəqəm hücumçuları daha tez ban edir, amma sizi də ban edə bilər; əvvəlcə öz ünvanınız ağ siyahıda olmalıdır."
     },
     "findtime": {
-      "what": "Uğursuz cəhdlərin maksimuma doğru sayıldığı zaman pəncərəsi (saniyə).",
-      "who": "Yavaş hücumların nə dərəcədə tutulacağını tənzimləyən adminlər.",
-      "effect": "Dərhal işləyən jail-ə tətbiq olunur, konfiqurasiya fayllarına yox. Uzun pəncərə daha çox uğursuz cəhdi birlikdə sayır, ona görə də qanuni istifadəçilər daxil daha tez-tez ban edir."
+      "what": "Uğursuz cəhdlərin sayıldığı müddət: saniyə və ya 10m, 1h, 1d.",
+      "who": "Yavaş hücumların necə tutulacağını tənzimləyən adminlər.",
+      "effect": "Serverdə yadda saxlanılır və dərhal yüklənir. Daha uzun müddət daha çox cəhdi birlikdə sayır, ona görə daha tez-tez ban edir — səhv yazan adamları da."
+    },
+    "increment": {
+      "what": "Eyni ünvanın hər növbəti ban-ını əvvəlkindən iki dəfə uzun edir: 1 saat, sonra 2, 4, 8 ...",
+      "who": "Hər kəs: ban-ın bitməsini gözləyib yenidən cəhd edən hücumçu hər dəfə daha uzun kənarda qalır.",
+      "effect": "Aktiv: ban-lar ən uzun ban-a qədər uzanır. Sönülü: hər ban eyni uzunluqdadır. Ünvanı əl ilə ban-dan çıxarmaq Fail2Ban-a onun əvvəlki ban-larını unutdurur, yəni o yenidən ilk ban-dan başlayır."
+    },
+    "maxtime": {
+      "what": "Uzanan ban-ın çata biləcəyi ən böyük müddət: saniyə və ya 1d, 1w.",
+      "who": "\"Hər dəfə daha uzun ban\" işlədən adminlər.",
+      "effect": "Ban-lar bu müddətdə uzanmağı dayandırır. İlk ban-dan qısa ola bilməz. Bir həftə adi dəyərdir."
     }
   },
   "whitelist": {

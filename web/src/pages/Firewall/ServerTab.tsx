@@ -1,4 +1,4 @@
-import { Ban, CheckCircle, Download, Globe, Lock, Plus, RefreshCw } from 'lucide-react'
+import { Ban, CheckCircle, Globe, Lock, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card } from '@/components/ui'
 import type { ChainInfo, FirewallRule } from '@/types'
@@ -22,8 +22,6 @@ interface ServerTabProps {
   onUnblock: (chain: string, lineNumber: number) => void
   onDeleteRule: (chain: string, lineNumber: number, isProtected: boolean) => void
   deleteLoading: boolean
-  onExport: () => void
-  onRefresh: () => void
 }
 
 // ServerTab: protection of the server itself (host firewall): open ports,
@@ -49,28 +47,6 @@ export const ServerTab = (p: ServerTabProps) => {
                 </Button>
               </>
             )}
-          </div>
-          <div className="flex items-center gap-2">
-            {p.isAdmin && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={p.onExport}
-                title={t('actions.exportRules')}
-                aria-label={t('actions.exportRules')}
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={p.onRefresh}
-              title={t('common:actions.refresh')}
-              aria-label={t('common:actions.refresh')}
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            </Button>
           </div>
         </div>
       </Card>
@@ -100,12 +76,16 @@ export const ServerTab = (p: ServerTabProps) => {
       <details className="group rounded-xl border border-gray-200 dark:border-gray-700">
         <summary className="cursor-pointer select-none p-4">
           <span className="font-semibold">{t('overview.techDetails')}</span>
-          <span className="block text-sm text-gray-500">{t('overview.techDetailsHint')}</span>
+          <span className="block text-sm text-gray-500 dark:text-gray-400">
+            {t('overview.techDetailsHint')}
+          </span>
         </summary>
         <div className="space-y-4 border-t border-gray-200 p-4 dark:border-gray-700">
           <div>
             <h4 className="font-medium">{t('overview.chainPolicies')}</h4>
-            <p className="mb-2 text-sm text-gray-500">{t('overview.chainPoliciesHint')}</p>
+            <p className="mb-2 text-sm text-gray-500 dark:text-gray-400">
+              {t('overview.chainPoliciesHint')}
+            </p>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {p.chains.map((chain) => (
                 <div
@@ -113,14 +93,14 @@ export const ServerTab = (p: ServerTabProps) => {
                   className="flex items-center justify-between rounded-lg bg-gray-50 p-3 dark:bg-gray-700/50"
                 >
                   <div className="flex items-center gap-2">
-                    <Lock className="h-4 w-4 text-gray-500" />
+                    <Lock className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                     <span className="font-medium">{chain.name}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant={chain.policy === 'ACCEPT' ? 'success' : 'danger'}>
                       {chain.policy}
                     </Badge>
-                    <span className="text-sm text-gray-500">
+                    <span className="text-sm text-gray-500 dark:text-gray-400">
                       {t('overview.rulesCount', { count: chain.rules?.length || 0 })}
                     </span>
                   </div>

@@ -108,6 +108,9 @@ type User struct {
 	Role         string    `json:"role"` // admin, operator, viewer (P9a) or custom (RoleID)
 	RoleID       *string   `json:"role_id,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
+	// TwoFactor: the user signs in with a code from an authenticator app
+	// as a second step (2026-12-23).
+	TwoFactor bool `json:"two_factor_enabled"`
 }
 
 // Role is a custom panel role (2026-10-20): which sections it sees or
@@ -150,13 +153,13 @@ type VPNFirewallRule struct {
 	Description string `json:"description,omitempty"`
 
 	// Source configuration
-	SourceType      string  `json:"source_type"` // any, network, node, custom
+	SourceType      string  `json:"source_type"` // any, network, node, custom, group, containers
 	SourceNetworkID *string `json:"source_network_id,omitempty"`
 	SourceNodeID    *string `json:"source_node_id,omitempty"`
 	SourceIP        string  `json:"source_ip,omitempty"`
 
 	// Destination configuration
-	DestType      string  `json:"dest_type"` // any, network, node, custom
+	DestType      string  `json:"dest_type"` // any, network, node, custom, group, containers
 	DestNetworkID *string `json:"dest_network_id,omitempty"`
 	DestNodeID    *string `json:"dest_node_id,omitempty"`
 	DestIP        string  `json:"dest_ip,omitempty"`
@@ -198,17 +201,61 @@ type FirewallAuditLog struct {
 	CreatedAt time.Time              `json:"created_at"`
 }
 
-// NotificationSettings are the Telegram notification settings (P8). The bot
-// token is stored sealed and never returned; TokenSet says whether one is.
+// NotificationSettings are the notification settings (P8; email, webhook and
+// the server's own events 2026-12-28). Secrets are never part of it: *Set
+// says whether one is stored (NotificationSecrets carries them).
 type NotificationSettings struct {
-	Enabled        bool   `json:"enabled"`
-	ChatID         string `json:"chat_id"`
-	TokenSet       bool   `json:"token_set"`
-	NodeOffline    bool   `json:"node_offline"`    // a node goes offline or comes back
-	NodeExpired    bool   `json:"node_expired"`    // a node's access expired
-	Fail2BanBan    bool   `json:"fail2ban_ban"`    // Fail2Ban banned an address
-	FirewallChange bool   `json:"firewall_change"` // a firewall rule was changed
-	QuotaExceeded  bool   `json:"quota_exceeded"`  // a node reached 80% or 100% of its traffic quota (P9c)
+	// Telegram. Enabled is its switch: it was the only channel at first.
+	Enabled  bool   `json:"enabled"`
+	ChatID   string `json:"chat_id"`
+	TokenSet bool   `json:"token_set"`
+	// Email.
+	EmailEnabled    bool     `json:"email_enabled"`
+	SMTPHost        string   `json:"smtp_host"`
+	SMTPPort        int      `json:"smtp_port"`
+	SMTPSecurity    string   `json:"smtp_security"` // starttls, tls or none
+	SMTPUsername    string   `json:"smtp_username"` // empty: no login
+	SMTPPasswordSet bool     `json:"smtp_password_set"`
+	EmailFrom       string   `json:"email_from"`
+	EmailTo         []string `json:"email_to" openapi:"notnull"`
+	// Webhook. The URL is a secret (whoever has a Slack or Discord URL can
+	// post there): only its host is shown.
+	WebhookEnabled   bool   `json:"webhook_enabled"`
+	WebhookHost      string `json:"webhook_host"` // empty: no URL stored
+	WebhookSecretSet bool   `json:"webhook_secret_set"`
+	WebhookFormat    string `json:"webhook_format"` // json, slack or discord
+
+	// Heartbeat: a sign of life every minute to an outside monitor, which
+	// reports when it stops. Its address is a secret like the webhook's.
+	HeartbeatEnabled bool   `json:"heartbeat_enabled"`
+	HeartbeatHost    string `json:"heartbeat_host"` // empty: no address stored
+
+	NodeOffline     bool `json:"node_offline"`     // a node goes offline or comes back
+	NodeExpired     bool `json:"node_expired"`     // a node's access expired
+	Fail2BanBan     bool `json:"fail2ban_ban"`     // Fail2Ban banned an address
+	FirewallChange  bool `json:"firewall_change"`  // a firewall rule was changed
+	QuotaExceeded   bool `json:"quota_exceeded"`   // a node reached 80% or 100% of its traffic quota (P9c)
+	DiskFull        bool `json:"disk_full"`        // a disk of the server is filled to DiskThreshold
+	MemoryHigh      bool `json:"memory_high"`      // memory use stays at MemoryThreshold
+	CPUHigh         bool `json:"cpu_high"`         // CPU use stays at CPUThreshold
+	RebootRequired  bool `json:"reboot_required"`  // an installed update waits for a reboot
+	SecurityUpdates bool `json:"security_updates"` // security updates are not being installed
+	WireGuardDown   bool `json:"wireguard_down"`   // the interface of a network does not run
+	WebDown         bool `json:"web_down"`         // the web panel does not answer
+
+	DiskThreshold   int `json:"disk_threshold"` // percent, 50-99
+	MemoryThreshold int `json:"memory_threshold"`
+	CPUThreshold    int `json:"cpu_threshold"`
+}
+
+// NotificationSecrets are the opened secrets of the notification channels.
+// They never leave the control plane except to the channel they belong to.
+type NotificationSecrets struct {
+	BotToken      string `json:"-"`
+	SMTPPassword  string `json:"-"`
+	WebhookURL    string `json:"-"`
+	WebhookSecret string `json:"-"`
+	HeartbeatURL  string `json:"-"`
 }
 
 // FirewallService opens a host port through the nftables engine.

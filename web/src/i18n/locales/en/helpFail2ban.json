@@ -6,19 +6,29 @@
       "effect": "Only switches the view. The banned list, whitelist, settings and the manual ban form all work on the selected jail."
     },
     "bantime": {
-      "what": "How long an address stays banned, in seconds. -1 bans it for good.",
+      "what": "How long an address stays banned the first time: seconds, or 10m, 1h, 1d, 1w. -1 bans it for good.",
       "who": "Admins deciding how hard repeated failed logins are punished.",
-      "effect": "Saving applies it to the running jail at once; an empty field leaves it unchanged. The panel does not check the value: Fail2Ban refuses an invalid one and the save reports it. It is not written to Fail2Ban's config files. A long time also keeps you out longer if your own address gets banned."
+      "effect": "Saved on the server, tested by Fail2Ban and loaded at once; it stays after a reboot. A value Fail2Ban would not take is refused and nothing changes. Bans that already run keep their length. A long time also keeps you out longer if your own address gets banned."
     },
     "maxretry": {
-      "what": "How many failures within the find time trigger a ban.",
+      "what": "How many failed attempts within the counting time lead to a ban (1 to 100).",
       "who": "Admins balancing protection against users who mistype their password.",
-      "effect": "Applied to the running jail at once, not to the config files. A low number bans attackers sooner but can also ban you; add your own address to the whitelist first."
+      "effect": "Saved on the server and loaded at once. A low number bans attackers sooner but can also ban you; your address belongs on the whitelist first."
     },
     "findtime": {
-      "what": "The time window, in seconds, in which failures are counted toward the maximum.",
+      "what": "The time in which failed attempts are counted: seconds, or 10m, 1h, 1d.",
       "who": "Admins tuning how slow attacks are caught.",
-      "effect": "Applied to the running jail at once, not to the config files. A longer window counts more failures together, so it bans more often, including legitimate users."
+      "effect": "Saved on the server and loaded at once. A longer time counts more attempts together, so it bans more often, including people who mistype."
+    },
+    "increment": {
+      "what": "Makes every further ban of the same address twice as long as the one before: 1 hour, then 2, 4, 8 ...",
+      "who": "Everyone: an attacker who waits for the ban to end and tries again is kept out longer each time.",
+      "effect": "On: bans grow up to the longest ban. Off: every ban has the same length. Unbanning an address by hand makes Fail2Ban forget its earlier bans, so it starts again at the first ban."
+    },
+    "maxtime": {
+      "what": "The longest a growing ban can get: seconds, or 1d, 1w.",
+      "who": "Admins who use \"Longer ban each time\".",
+      "effect": "Bans stop growing at this length. It cannot be shorter than the first ban. A week is a common value."
     }
   },
   "whitelist": {

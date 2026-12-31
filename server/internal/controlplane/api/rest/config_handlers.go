@@ -2,12 +2,14 @@ package rest
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
 
 	"github.com/gorilla/mux"
+	"github.com/novusgate/novusgate/internal/controlplane/store"
 	"github.com/novusgate/novusgate/internal/shared/models"
 	"github.com/novusgate/novusgate/internal/wireguard"
 	"github.com/skip2/go-qrcode"
@@ -155,6 +157,21 @@ func (s *Server) handleCreateServerWithConfig(w http.ResponseWriter, r *http.Req
 		errorWithCode(w, http.StatusBadRequest, "invalid_request_body", "invalid request body")
 		return
 	}
+	name, ok := cleanName(req.Name)
+	if !ok {
+		nameError(w, "device")
+		return
+	}
+	req.Name = name
+	network, err := s.store.GetNetwork(r.Context(), networkID)
+	if err != nil {
+		errorResponse(w, http.StatusInternalServerError, "failed to get network")
+		return
+	}
+	if network == nil {
+		errorResponse(w, http.StatusNotFound, "network not found")
+		return
+	}
 
 	// 1. Generate keys
 	privateKey, publicKey, err := generateKeys()
@@ -186,6 +203,10 @@ func (s *Server) handleCreateServerWithConfig(w http.ResponseWriter, r *http.Req
 
 	// The node and its sealed private key (never in labels) are written together.
 	if err := s.store.CreateNodeWithKey(r.Context(), node, privateKey); err != nil {
+		if errors.Is(err, store.ErrNodeNameTaken) {
+			errorWithCode(w, http.StatusConflict, "node_name_taken", err.Error())
+			return
+		}
 		errorResponse(w, http.StatusInternalServerError, "failed to create node")
 		return
 	}
@@ -205,13 +226,7 @@ func (s *Server) handleCreateServerWithConfig(w http.ResponseWriter, r *http.Req
 		slog.Warn(fmt.Sprintf("[WG] WARNING: No manager found for network %s - peer NOT added to WireGuard!", networkID))
 	}
 
-	// 4. Generate Config - Use server's public key from network
-	network, err := s.store.GetNetwork(r.Context(), networkID)
-	if err != nil || network == nil {
-		errorResponse(w, http.StatusInternalServerError, "failed to get network for config generation")
-		return
-	}
-
+	// 4. Generate Config - Use server's public key from network (read above)
 	serverPublicKey := network.ServerPublicKey
 	if serverPublicKey == "" {
 		serverPublicKey = "SERVER_KEY_NOT_CONFIGURED"
@@ -311,7 +326,11 @@ func (s *Server) handleNodeInstallScript(w http.ResponseWriter, r *http.Request)
 		errorResponse(w, http.StatusInternalServerError, "failed to create enrollment token")
 		return
 	}
-	script := installScript(config, "http://"+hub+":8080/api/v1/nodes/"+node.ID+"/checkin", token)
+	pool := "" // only the script's advice names it: an unread pool does not stop the script
+	if p, err := s.vpnPool(r.Context()); err == nil {
+		pool = p.String()
+	}
+	script := installScript(config, "http://"+hub+":8080/api/v1/nodes/"+node.ID+"/checkin", token, pool)
 
 	w.Header().Set("Content-Type", "text/x-shellscript")
 	w.Write([]byte(script))

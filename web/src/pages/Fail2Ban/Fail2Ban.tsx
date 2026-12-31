@@ -21,12 +21,16 @@ import {
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, useCan, useFail2BanLogs, useFail2BanStatus, useUnbanIP } from '@/api/client'
+import { useConfirm } from '@/components/Confirm'
 import { HelpTip } from '@/components/HelpTip'
 import { PageHeader } from '@/components/Layout'
 import { Badge, Button, Card } from '@/components/ui'
+import { useTabParam } from '@/components/useTabParam'
 import i18n from '@/i18n'
-import { jailSaveResult } from '@/lib/fail2ban'
+import { banSequence, jailSaveResult, parseSeconds } from '@/lib/fail2ban'
+import { TabBar, type TabItem } from '@/pages/Firewall/TabBar'
 import { useAppStore } from '@/store'
+import type { Fail2BanProblem } from '@/types'
 import { formatBantime } from './formatBantime'
 
 // Hooks
@@ -54,9 +58,16 @@ const useUpdateJailSettings = () => {
   const qc = useQueryClient()
   return useMutation({
     meta: { errorTitle: 'fail2ban:toasts.settingsFailed' },
-    mutationFn: (data: { jail: string; bantime?: string; maxretry?: string; findtime?: string }) =>
-      api.updateJailSettings(data.jail, data),
-    onSuccess: (res, v) => {
+    mutationFn: (data: {
+      jail: string
+      bantime?: string
+      maxretry?: string
+      findtime?: string
+      increment?: boolean
+      maxtime?: string
+      enabled?: boolean
+    }) => api.updateJailSettings(data.jail, data),
+    onSuccess: (res) => {
       // 206: Fail2Ban refused some values; say which instead of "saved".
       const result = jailSaveResult(res)
       useAppStore.getState().addNotification(
@@ -68,8 +79,9 @@ const useUpdateJailSettings = () => {
               message: result.errors.join('; '),
             }
       )
-      qc.invalidateQueries({ queryKey: ['jail-settings', v.jail] })
+      qc.invalidateQueries({ queryKey: ['jail-settings'] })
       qc.invalidateQueries({ queryKey: ['fail2ban'] })
+      qc.invalidateQueries({ queryKey: ['fail2ban-checks'] })
     },
   })
 }
@@ -124,6 +136,13 @@ const useFail2BanPing = () =>
     queryFn: () => api.pingFail2Ban(),
     refetchInterval: 30000,
   })
+// What keeps Fail2Ban from protecting the server (GET .../checks).
+const useFail2banChecks = () =>
+  useQuery({
+    queryKey: ['fail2ban-checks'],
+    queryFn: () => api.getFail2banChecks(),
+    refetchInterval: 60000,
+  })
 const useBanHistory = () =>
   useQuery({ queryKey: ['ban-history'], queryFn: () => api.getBanHistory(undefined, 100) })
 
@@ -139,27 +158,38 @@ function withKeys<T>(items: T[], id: (item: T) => string): { key: string; item: 
   })
 }
 
-type ActiveTabProps =
-  | 'overview'
-  | 'banned'
-  | 'whitelist'
-  | 'settings'
-  | 'permanent'
-  | 'history'
-  | 'logs'
+const TABS = [
+  'overview',
+  'banned',
+  'whitelist',
+  'settings',
+  'permanent',
+  'history',
+  'logs',
+] as const
+type ActiveTabProps = (typeof TABS)[number]
 
 export const Fail2BanPage = () => {
   const { t } = useTranslation('fail2ban')
-  const [activeTab, setActiveTab] = useState<ActiveTabProps>('overview')
+  const ask = useConfirm()
+  const [activeTab, setActiveTab] = useTabParam(TABS, 'overview')
   const [selectedJail, setSelectedJail] = useState<string>('sshd')
   const [showBanModal, setShowBanModal] = useState(false)
   const [banForm, setBanForm] = useState({ ip: '', permanent: false })
-  const [settingsForm, setSettingsForm] = useState({ bantime: '', maxretry: '', findtime: '' })
+  const [settingsForm, setSettingsForm] = useState({
+    bantime: '',
+    maxretry: '',
+    findtime: '',
+    increment: false,
+    maxtime: '',
+  })
   const [newWhitelistIP, setNewWhitelistIP] = useState('')
 
   const { data: status, isLoading: statusLoading, refetch: refetchStatus } = useFail2BanStatus()
   const { data: logs, refetch: refetchLogs } = useFail2BanLogs(100)
   const { data: jailSettings, refetch: refetchSettings } = useJailSettings(selectedJail)
+  const { data: recidiveSettings } = useJailSettings('recidive')
+  const { data: checks, refetch: refetchChecks } = useFail2banChecks()
   const { data: whitelist, refetch: refetchWhitelist } = useWhitelist(selectedJail)
   const { data: permanentBans, refetch: refetchPermanentBans } = usePermanentBans()
   const { data: pingStatus } = useFail2BanPing()
@@ -181,6 +211,7 @@ export const Fail2BanPage = () => {
     refetchWhitelist()
     refetchPermanentBans()
     refetchHistory()
+    refetchChecks()
   }
 
   // Set default jail when status loads
@@ -198,6 +229,8 @@ export const Fail2BanPage = () => {
         bantime: jailSettings.bantime || '',
         maxretry: jailSettings.maxretry || '',
         findtime: jailSettings.findtime || '',
+        increment: jailSettings.increment ?? false,
+        maxtime: jailSettings.maxtime || '',
       })
     }
   }, [jailSettings])
@@ -210,6 +243,47 @@ export const Fail2BanPage = () => {
     return t(`duration.${unit}`, { count })
   }
 
+  // A problem in the panel's language; times arrive in seconds.
+  const problemText = (p: Fail2BanProblem) => {
+    const params = { ...(p.params ?? {}) }
+    for (const key of ['needed', 'window']) {
+      if (params[key]) params[key] = duration(params[key])
+    }
+    // Setting names as the form calls them, not as Fail2Ban does.
+    if (params.settings) {
+      params.settings = params.settings
+        .split(', ')
+        .map((name) => t(`settings.${name}`, { defaultValue: name }))
+        .join(', ')
+    }
+    return t(`checks.${p.code}`, { ...params, defaultValue: p.code })
+  }
+
+  const problems = checks?.problems ?? []
+  const recidiveOn = recidiveSettings?.enabled === true
+
+  // What the form would do, in one sentence, while it is being typed.
+  const formBan = parseSeconds(settingsForm.bantime)
+  const formWindow = parseSeconds(settingsForm.findtime)
+  const formMax = parseSeconds(settingsForm.maxtime)
+  const formSequence = banSequence(formBan, settingsForm.increment, formMax, 4)
+  const settingsSummary =
+    formBan === null || formWindow === null || !/^\d+$/.test(settingsForm.maxretry.trim())
+      ? t('settings.summaryInvalid')
+      : formBan === -1
+        ? t('settings.summaryPermanent', {
+            maxretry: settingsForm.maxretry.trim(),
+            findtime: duration(String(formWindow)),
+          })
+        : t(settingsForm.increment ? 'settings.summaryGrowing' : 'settings.summary', {
+            maxretry: settingsForm.maxretry.trim(),
+            findtime: duration(String(formWindow)),
+            // Bans of one length need no list: "for 2 hours".
+            sequence: (settingsForm.increment ? formSequence : formSequence.slice(0, 1))
+              .map((n) => duration(String(n)))
+              .join(' → '),
+          })
+
   if (statusLoading)
     return (
       <div className="flex items-center justify-center h-64">
@@ -220,33 +294,48 @@ export const Fail2BanPage = () => {
   if (!status?.installed)
     return (
       <div className="space-y-6">
-        <PageHeader title="Fail2Ban" description={t('notInstalled.description')} />
+        <PageHeader
+          help="fail2ban.page"
+          title="Fail2Ban"
+          description={t('notInstalled.description')}
+        />
         <Card className="text-center py-12">
           <ShieldOff className="w-16 h-16 mx-auto text-gray-400 mb-4" />
           <h2 className="text-xl font-semibold mb-2">{t('notInstalled.title')}</h2>
-          <p className="text-gray-500">{t('notInstalled.hint')}</p>
+          <p className="text-gray-500 dark:text-gray-400">{t('notInstalled.hint')}</p>
         </Card>
       </div>
     )
 
-  const tabs = [
-    { id: 'overview', label: t('tabs.overview'), icon: Shield, count: undefined },
-    { id: 'banned', label: t('tabs.banned'), icon: Ban, count: currentJail?.banned_count },
-    { id: 'whitelist', label: t('tabs.whitelist'), icon: CheckCircle, count: undefined },
-    { id: 'settings', label: t('tabs.settings'), icon: Settings, count: undefined },
-    { id: 'permanent', label: t('tabs.permanent'), icon: Ban, count: permanentBans?.count },
-    { id: 'history', label: t('tabs.history'), icon: History, count: undefined },
-    { id: 'logs', label: t('tabs.logs'), icon: List, count: undefined },
-  ] as const
+  const tabs: TabItem<ActiveTabProps>[] = [
+    { id: 'overview', label: t('tabs.overview'), icon: Shield },
+    {
+      id: 'banned',
+      label: t('tabs.banned'),
+      icon: Ban,
+      count: currentJail?.banned_count ?? undefined,
+    },
+    { id: 'whitelist', label: t('tabs.whitelist'), icon: CheckCircle },
+    { id: 'settings', label: t('tabs.settings'), icon: Settings },
+    {
+      id: 'permanent',
+      label: t('tabs.permanent'),
+      icon: Ban,
+      count: permanentBans?.count ?? undefined,
+    },
+    { id: 'history', label: t('tabs.history'), icon: History },
+    { id: 'logs', label: t('tabs.logs'), icon: List },
+  ]
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader help="fail2ban.page" title={t('title')} description={t('description')} />
 
       {/* Status Bar */}
       <Card className="p-4">
         <div className="flex items-center justify-between flex-wrap gap-4">
-          <div className="flex items-center gap-4">
+          {/* Wraps on a phone: the jail names make this row wider than the screen. */}
+          <div className="flex flex-wrap items-center gap-4">
             <Badge variant={status.running ? 'success' : 'danger'} size="md">
               {status.running ? (
                 <>
@@ -265,14 +354,14 @@ export const Fail2BanPage = () => {
             )}
 
             {/* Jail Selector */}
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-500">{t('jailLabel')}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="text-sm text-gray-500 dark:text-gray-400">{t('jailLabel')}</span>
               <HelpTip k="helpFail2ban:jail.select" />
               <select
                 data-help="helpFail2ban:jail.select"
                 value={selectedJail}
                 onChange={(e) => setSelectedJail(e.target.value)}
-                className="px-3 py-1.5 text-sm border rounded-lg dark:bg-gray-700 dark:border-gray-600 font-medium"
+                className="min-w-0 max-w-full px-3 py-1.5 text-sm border rounded-lg dark:bg-gray-700 dark:border-gray-600 font-medium"
               >
                 {status.jails?.map((jail) => (
                   <option key={jail.name} value={jail.name}>
@@ -283,7 +372,7 @@ export const Fail2BanPage = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {isAdmin && (
               <Button variant="danger" size="sm" onClick={() => setShowBanModal(true)}>
                 <Ban className="w-4 h-4 mr-1" /> {t('actions.banIp')}
@@ -307,40 +396,58 @@ export const Fail2BanPage = () => {
       </Card>
 
       {/* Tab Navigation */}
-      <div className="flex gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg overflow-x-auto">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md whitespace-nowrap transition-colors ${
-              activeTab === tab.id
-                ? 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-sm'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-            }`}
-          >
-            <tab.icon className="w-4 h-4" />
-            {tab.label}
-            {(tab.count ?? 0) > 0 && (
-              <span className="px-1.5 py-0.5 text-xs bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-400 rounded-full">
-                {tab.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      <TabBar
+        tabs={tabs}
+        active={activeTab}
+        onChange={setActiveTab}
+        label={t('title')}
+        idPrefix="fail2ban"
+        help="fail2ban.tabs"
+      />
 
       {/* Overview Tab */}
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* What keeps Fail2Ban from protecting the server */}
+          <div id="f2b-checks" className="md:col-span-2 lg:col-span-4">
+            <Card className="p-4">
+              <h3 className="font-semibold mb-3">{t('checks.title')}</h3>
+              {checks && problems.length === 0 && (
+                <p className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400">
+                  <CheckCircle className="w-4 h-4 shrink-0" /> {t('checks.ok')}
+                </p>
+              )}
+              {problems.length > 0 && (
+                <ul className="space-y-2">
+                  {problems.map((p) => (
+                    <li
+                      key={p.code + JSON.stringify(p.params ?? {})}
+                      className={`flex items-start gap-2 text-sm rounded-lg p-3 ${
+                        p.level === 'critical'
+                          ? 'bg-red-50 text-red-800 dark:bg-red-900/20 dark:text-red-200'
+                          : 'bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-200'
+                      }`}
+                    >
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{problemText(p)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
           <Card className="p-4">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
                 <Ban className="w-6 h-6 text-red-600 dark:text-red-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-500">{t('stats.currentlyBanned')}</p>
-                <p className="text-2xl font-bold text-red-600">{currentJail?.banned_count || 0}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {t('stats.currentlyBanned')}
+                </p>
+                <p className="text-2xl font-bold text-red-600 dark:text-red-400">
+                  {currentJail?.banned_count || 0}
+                </p>
               </div>
             </div>
           </Card>
@@ -350,7 +457,9 @@ export const Fail2BanPage = () => {
                 <AlertTriangle className="w-6 h-6 text-orange-600 dark:text-orange-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-500">{t('stats.failedAttempts')}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {t('stats.failedAttempts')}
+                </p>
                 <p className="text-2xl font-bold text-orange-600">
                   {currentJail?.failed_count || 0}
                 </p>
@@ -363,8 +472,10 @@ export const Fail2BanPage = () => {
                 <Shield className="w-6 h-6 text-blue-600 dark:text-blue-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-500">{t('stats.totalBanned')}</p>
-                <p className="text-2xl font-bold text-blue-600">{currentJail?.total_banned || 0}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('stats.totalBanned')}</p>
+                <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                  {currentJail?.total_banned || 0}
+                </p>
               </div>
             </div>
           </Card>
@@ -374,8 +485,12 @@ export const Fail2BanPage = () => {
                 <Ban className="w-6 h-6 text-purple-600 dark:text-purple-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-500">{t('stats.permanentBans')}</p>
-                <p className="text-2xl font-bold text-purple-600">{permanentBans?.count || 0}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {t('stats.permanentBans')}
+                </p>
+                <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                  {permanentBans?.count || 0}
+                </p>
               </div>
             </div>
           </Card>
@@ -387,15 +502,21 @@ export const Fail2BanPage = () => {
             </h3>
             <div className="grid grid-cols-3 gap-4">
               <div className="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                <p className="text-xs text-gray-500 mb-1">{t('settings.bantime')}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                  {t('settings.bantime')}
+                </p>
                 <p className="font-bold">{duration(jailSettings?.bantime || '0')}</p>
               </div>
               <div className="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                <p className="text-xs text-gray-500 mb-1">{t('settings.maxretry')}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                  {t('settings.maxretry')}
+                </p>
                 <p className="font-bold">{jailSettings?.maxretry || '0'}</p>
               </div>
               <div className="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                <p className="text-xs text-gray-500 mb-1">{t('settings.findtime')}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                  {t('settings.findtime')}
+                </p>
                 <p className="font-bold">{duration(jailSettings?.findtime || '0')}</p>
               </div>
             </div>
@@ -435,7 +556,7 @@ export const Fail2BanPage = () => {
         <Card>
           <div className="p-4 border-b border-gray-200 dark:border-gray-700">
             <h3 className="font-semibold">{t('banned.title', { jail: selectedJail })}</h3>
-            <p className="text-sm text-gray-500">{t('banned.subtitle')}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('banned.subtitle')}</p>
           </div>
           <div className="p-4">
             {currentJail?.banned_ips && currentJail.banned_ips.length > 0 ? (
@@ -453,8 +574,8 @@ export const Fail2BanPage = () => {
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => {
-                          if (confirm(t('banned.confirmUnban', { ip })))
+                        onClick={async () => {
+                          if (await ask(t('banned.confirmUnban', { ip }), { danger: true }))
                             unbanMutation.mutate({ jail: selectedJail, ip })
                         }}
                         loading={unbanMutation.isPending}
@@ -466,7 +587,7 @@ export const Fail2BanPage = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12 text-gray-500">
+              <div className="text-center py-12 text-gray-500 dark:text-gray-400">
                 <CheckCircle className="w-12 h-12 mx-auto mb-3 text-green-500" />
                 <p className="font-medium">{t('banned.emptyTitle')}</p>
                 <p className="text-sm">{t('banned.emptyHint', { jail: selectedJail })}</p>
@@ -481,7 +602,7 @@ export const Fail2BanPage = () => {
         <Card>
           <div className="p-4 border-b border-gray-200 dark:border-gray-700">
             <h3 className="font-semibold">{t('whitelist.title', { jail: selectedJail })}</h3>
-            <p className="text-sm text-gray-500">{t('whitelist.subtitle')}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('whitelist.subtitle')}</p>
           </div>
           <div className="p-4 space-y-4">
             <div className="flex gap-2">
@@ -491,7 +612,7 @@ export const Fail2BanPage = () => {
                 placeholder={t('whitelist.placeholder')}
                 value={newWhitelistIP}
                 onChange={(e) => setNewWhitelistIP(e.target.value)}
-                className="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
+                className="min-w-0 flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
               />
               <HelpTip k="helpFail2ban:whitelist.ip" />
               {isAdmin && (
@@ -529,8 +650,8 @@ export const Fail2BanPage = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => {
-                          if (confirm(t('whitelist.confirmRemove', { ip })))
+                        onClick={async () => {
+                          if (await ask(t('whitelist.confirmRemove', { ip }), { danger: true }))
                             updateWhitelistMutation.mutate({
                               jail: selectedJail,
                               action: 'remove',
@@ -545,7 +666,7 @@ export const Fail2BanPage = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-8 text-gray-500">
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                 <p>{t('whitelist.empty')}</p>
               </div>
             )}
@@ -555,77 +676,189 @@ export const Fail2BanPage = () => {
 
       {/* Settings Tab */}
       {activeTab === 'settings' && (
-        <Card>
-          <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-            <h3 className="font-semibold">{t('settings.title', { jail: selectedJail })}</h3>
-            <p className="text-sm text-gray-500">{t('settings.subtitle')}</p>
-          </div>
-          <div className="p-4 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div>
-                <label htmlFor="f2b-bantime" className="block text-sm font-medium mb-2">
-                  {t('settings.bantime')}
-                  <HelpTip k="helpFail2ban:jail.bantime" />
-                </label>
-                <input
-                  id="f2b-bantime"
-                  data-help="helpFail2ban:jail.bantime"
-                  type="text"
-                  placeholder="3600"
-                  value={settingsForm.bantime}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, bantime: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
-                />
-                <p className="text-xs text-gray-500 mt-1">{t('settings.bantimeHint')}</p>
+        <div className="space-y-6">
+          <Card>
+            <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+              <h3 className="font-semibold">{t('settings.title', { jail: selectedJail })}</h3>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('settings.subtitle')}</p>
+            </div>
+            <div className="p-4 space-y-6">
+              {jailSettings && !jailSettings.saved && (
+                <p className="text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 rounded-lg p-3">
+                  {t('settings.notSaved')}
+                </p>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                  <label htmlFor="f2b-maxretry" className="block text-sm font-medium mb-2">
+                    {t('settings.maxretry')}
+                    <HelpTip k="helpFail2ban:jail.maxretry" />
+                  </label>
+                  <input
+                    id="f2b-maxretry"
+                    data-help="helpFail2ban:jail.maxretry"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="3"
+                    value={settingsForm.maxretry}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, maxretry: e.target.value })}
+                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
+                  />
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    {t('settings.maxretryHint')}
+                  </p>
+                </div>
+                <div>
+                  <label htmlFor="f2b-findtime" className="block text-sm font-medium mb-2">
+                    {t('settings.findtime')}
+                    <HelpTip k="helpFail2ban:jail.findtime" />
+                  </label>
+                  <input
+                    id="f2b-findtime"
+                    data-help="helpFail2ban:jail.findtime"
+                    type="text"
+                    placeholder="600"
+                    value={settingsForm.findtime}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, findtime: e.target.value })}
+                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
+                  />
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    {t('settings.findtimeHint')}
+                  </p>
+                </div>
+                <div>
+                  <label htmlFor="f2b-bantime" className="block text-sm font-medium mb-2">
+                    {t('settings.bantime')}
+                    <HelpTip k="helpFail2ban:jail.bantime" />
+                  </label>
+                  <input
+                    id="f2b-bantime"
+                    data-help="helpFail2ban:jail.bantime"
+                    type="text"
+                    placeholder="3600"
+                    value={settingsForm.bantime}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, bantime: e.target.value })}
+                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
+                  />
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    {t('settings.bantimeHint')}
+                  </p>
+                </div>
               </div>
-              <div>
-                <label htmlFor="f2b-maxretry" className="block text-sm font-medium mb-2">
-                  {t('settings.maxretry')}
-                  <HelpTip k="helpFail2ban:jail.maxretry" />
-                </label>
-                <input
-                  id="f2b-maxretry"
-                  data-help="helpFail2ban:jail.maxretry"
-                  type="text"
-                  placeholder="3"
-                  value={settingsForm.maxretry}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, maxretry: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
-                />
-                <p className="text-xs text-gray-500 mt-1">{t('settings.maxretryHint')}</p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="md:col-span-2">
+                  <label
+                    htmlFor="f2b-increment"
+                    className="flex items-center gap-2 text-sm font-medium"
+                  >
+                    <input
+                      id="f2b-increment"
+                      data-help="helpFail2ban:jail.increment"
+                      type="checkbox"
+                      checked={settingsForm.increment}
+                      onChange={(e) =>
+                        setSettingsForm({ ...settingsForm, increment: e.target.checked })
+                      }
+                      className="w-4 h-4"
+                    />
+                    {t('settings.increment')}
+                    <HelpTip k="helpFail2ban:jail.increment" />
+                  </label>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    {t('settings.incrementHint')}
+                  </p>
+                </div>
+                {settingsForm.increment && (
+                  <div>
+                    <label htmlFor="f2b-maxtime" className="block text-sm font-medium mb-2">
+                      {t('settings.maxtime')}
+                      <HelpTip k="helpFail2ban:jail.maxtime" />
+                    </label>
+                    <input
+                      id="f2b-maxtime"
+                      data-help="helpFail2ban:jail.maxtime"
+                      type="text"
+                      placeholder="604800"
+                      value={settingsForm.maxtime}
+                      onChange={(e) =>
+                        setSettingsForm({ ...settingsForm, maxtime: e.target.value })
+                      }
+                      className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
+                    />
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      {t('settings.maxtimeHint')}
+                    </p>
+                  </div>
+                )}
               </div>
-              <div>
-                <label htmlFor="f2b-findtime" className="block text-sm font-medium mb-2">
-                  {t('settings.findtime')}
-                  <HelpTip k="helpFail2ban:jail.findtime" />
-                </label>
-                <input
-                  id="f2b-findtime"
-                  data-help="helpFail2ban:jail.findtime"
-                  type="text"
-                  placeholder="600"
-                  value={settingsForm.findtime}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, findtime: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600"
-                />
-                <p className="text-xs text-gray-500 mt-1">{t('settings.findtimeHint')}</p>
+              <p
+                id="f2b-summary"
+                className="text-sm bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3"
+                aria-live="polite"
+              >
+                {settingsSummary}
+              </p>
+              <div className="flex justify-end">
+                {isAdmin && (
+                  <Button
+                    variant="primary"
+                    onClick={() =>
+                      updateSettingsMutation.mutate({
+                        jail: selectedJail,
+                        bantime: settingsForm.bantime,
+                        maxretry: settingsForm.maxretry,
+                        findtime: settingsForm.findtime,
+                        increment: settingsForm.increment,
+                        maxtime: settingsForm.increment ? settingsForm.maxtime : undefined,
+                      })
+                    }
+                    loading={updateSettingsMutation.isPending}
+                  >
+                    <Save className="w-4 h-4 mr-1" /> {t('settings.save')}
+                  </Button>
+                )}
               </div>
             </div>
-            <div className="flex justify-end">
+          </Card>
+
+          {/* Repeat offenders: the recidive jail */}
+          <Card>
+            <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-semibold flex items-center gap-2">
+                  {t('recidive.title')}
+                  <Badge variant={recidiveOn ? 'success' : 'default'}>
+                    {recidiveOn ? t('recidive.on') : t('recidive.off')}
+                  </Badge>
+                </h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('recidive.subtitle')}</p>
+              </div>
               {isAdmin && (
                 <Button
-                  variant="primary"
+                  variant={recidiveOn ? 'secondary' : 'primary'}
                   onClick={() =>
-                    updateSettingsMutation.mutate({ jail: selectedJail, ...settingsForm })
+                    updateSettingsMutation.mutate({ jail: 'recidive', enabled: !recidiveOn })
                   }
                   loading={updateSettingsMutation.isPending}
                 >
-                  <Save className="w-4 h-4 mr-1" /> {t('settings.save')}
+                  {recidiveOn ? t('recidive.disable') : t('recidive.enable')}
                 </Button>
               )}
             </div>
-          </div>
-        </Card>
+            <div className="p-4 space-y-2 text-sm">
+              <p id="f2b-recidive-rule">
+                {t('recidive.rule', {
+                  bans: recidiveSettings?.maxretry || '3',
+                  window: duration(recidiveSettings?.findtime || '86400'),
+                  ban: duration(recidiveSettings?.bantime || '604800'),
+                })}
+              </p>
+              <p className="text-gray-500 dark:text-gray-400">
+                {recidiveOn ? t('recidive.editHint') : t('recidive.offHint')}
+              </p>
+            </div>
+          </Card>
+        </div>
       )}
 
       {/* Permanent Bans Tab */}
@@ -633,7 +866,7 @@ export const Fail2BanPage = () => {
         <Card>
           <div className="p-4 border-b border-gray-200 dark:border-gray-700">
             <h3 className="font-semibold">{t('permanent.title')}</h3>
-            <p className="text-sm text-gray-500">{t('permanent.subtitle')}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('permanent.subtitle')}</p>
           </div>
           <div className="p-4">
             {permanentBans?.permanent_bans && permanentBans.permanent_bans.length > 0 ? (
@@ -641,7 +874,7 @@ export const Fail2BanPage = () => {
                 {permanentBans.permanent_bans.map((ban) => (
                   <div
                     key={ban.ip}
-                    className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800"
+                    className="flex flex-wrap items-center justify-between gap-2 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800"
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/50 flex items-center justify-center">
@@ -649,7 +882,7 @@ export const Fail2BanPage = () => {
                       </div>
                       <div>
                         <span className="font-mono font-medium">{ban.ip}</span>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
                           {t('permanent.ruleInfo', {
                             line: ban.line_number,
                             protocol: ban.protocol,
@@ -661,8 +894,12 @@ export const Fail2BanPage = () => {
                       <Button
                         variant="danger"
                         size="sm"
-                        onClick={() => {
-                          if (confirm(t('permanent.confirmRemove', { ip: ban.ip })))
+                        onClick={async () => {
+                          if (
+                            await ask(t('permanent.confirmRemove', { ip: ban.ip }), {
+                              danger: true,
+                            })
+                          )
                             removePermanentBanMutation.mutate(ban.ip)
                         }}
                         loading={removePermanentBanMutation.isPending}
@@ -674,7 +911,7 @@ export const Fail2BanPage = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12 text-gray-500">
+              <div className="text-center py-12 text-gray-500 dark:text-gray-400">
                 <CheckCircle className="w-12 h-12 mx-auto mb-3 text-green-500" />
                 <p className="font-medium">{t('permanent.emptyTitle')}</p>
                 <p className="text-sm">{t('permanent.emptyHint')}</p>
@@ -690,7 +927,7 @@ export const Fail2BanPage = () => {
           <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
             <div>
               <h3 className="font-semibold">{t('history.title')}</h3>
-              <p className="text-sm text-gray-500">{t('history.subtitle')}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('history.subtitle')}</p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => refetchHistory()}>
               <RefreshCw className="w-4 h-4" />
@@ -705,9 +942,9 @@ export const Fail2BanPage = () => {
                 ).map(({ key, item: entry }) => (
                   <div
                     key={key}
-                    className={`flex items-center justify-between p-3 rounded-lg ${entry.action === 'ban' ? 'bg-red-50 dark:bg-red-900/20' : 'bg-green-50 dark:bg-green-900/20'}`}
+                    className={`flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg ${entry.action === 'ban' ? 'bg-red-50 dark:bg-red-900/20' : 'bg-green-50 dark:bg-green-900/20'}`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <Badge variant={entry.action === 'ban' ? 'danger' : 'success'}>
                         {entry.action?.toUpperCase()}
                       </Badge>
@@ -715,7 +952,7 @@ export const Fail2BanPage = () => {
                       {entry.jail && <Badge variant="default">{entry.jail}</Badge>}
                     </div>
                     {entry.timestamp && (
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
                         <Clock className="w-3 h-3 inline mr-1" />
                         {entry.timestamp}
                       </span>
@@ -724,7 +961,7 @@ export const Fail2BanPage = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12 text-gray-500">
+              <div className="text-center py-12 text-gray-500 dark:text-gray-400">
                 <History className="w-12 h-12 mx-auto mb-3" />
                 <p>{t('history.empty')}</p>
               </div>
@@ -739,7 +976,7 @@ export const Fail2BanPage = () => {
           <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
             <div>
               <h3 className="font-semibold">{t('logs.title')}</h3>
-              <p className="text-sm text-gray-500">{t('logs.subtitle')}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('logs.subtitle')}</p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => refetchLogs()}>
               <RefreshCw className="w-4 h-4" />
@@ -754,7 +991,11 @@ export const Fail2BanPage = () => {
                       key={key}
                       className={`p-2 rounded ${log.action === 'ban' ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300' : log.action === 'unban' ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300' : 'bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-400'}`}
                     >
-                      {log.timestamp && <span className="text-gray-500 mr-2">{log.timestamp}</span>}
+                      {log.timestamp && (
+                        <span className="text-gray-500 dark:text-gray-400 mr-2">
+                          {log.timestamp}
+                        </span>
+                      )}
                       {log.action && (
                         <Badge variant={log.action === 'ban' ? 'danger' : 'success'} size="sm">
                           {log.action.toUpperCase()}
@@ -766,7 +1007,7 @@ export const Fail2BanPage = () => {
                 )}
               </div>
             ) : (
-              <div className="text-center py-12 text-gray-500">
+              <div className="text-center py-12 text-gray-500 dark:text-gray-400">
                 <List className="w-12 h-12 mx-auto mb-3" />
                 <p>{t('logs.empty')}</p>
               </div>

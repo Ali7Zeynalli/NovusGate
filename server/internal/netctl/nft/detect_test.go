@@ -77,3 +77,30 @@ func TestDetectSSHPorts(t *testing.T) {
 		t.Fatal("with no source at all detection must fail closed")
 	}
 }
+
+// Real output of a freshly booted Ubuntu 24.04: nobody has logged in over SSH
+// yet, so systemd listens for sshd and `sshd -T` fails.
+const (
+	bootedSocketOutput = "Listen=0.0.0.0:2222 (Stream)\nListen=[::]:2222 (Stream)\nActiveState=active\n"
+	bootedSSOutput     = `LISTEN 0      4096         0.0.0.0:2222    0.0.0.0:* users:(("systemd",pid=1,fd=80))
+LISTEN 0      4096            [::]:2222       [::]:* users:(("systemd",pid=1,fd=84))
+`
+)
+
+func TestDetectSSHPortsBeforeTheFirstLogin(t *testing.T) {
+	const show = "systemctl show -p ActiveState -p Listen ssh.socket"
+	ports, err := DetectSSHPorts(hostOutputs{"ss -Htlnp": bootedSSOutput, show: bootedSocketOutput})
+	if err != nil || len(ports) != 2 || ports[0] != 22 || ports[1] != 2222 {
+		t.Fatalf("DetectSSHPorts = %v, %v; want [22 2222]", ports, err)
+	}
+	// Debian and Ubuntu 22.04 ship the unit too, but do not use it.
+	for name, out := range map[string]string{
+		"not used":   "Listen=[::]:22 (Stream)\nActiveState=inactive\n",
+		"no unit":    "ActiveState=inactive\n",
+		"no address": "Listen=\nActiveState=active\n",
+	} {
+		if ports, err := DetectSSHPorts(hostOutputs{"ss -Htlnp": bootedSSOutput, show: out}); err == nil {
+			t.Fatalf("%s: DetectSSHPorts = %v, want an error", name, ports)
+		}
+	}
+}

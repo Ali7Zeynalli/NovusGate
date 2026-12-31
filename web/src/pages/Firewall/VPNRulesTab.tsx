@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   ArrowRight,
+  Box,
   CheckCircle,
   Info,
   Monitor,
@@ -46,7 +47,7 @@ export const VPNRulesTab = ({
   const { data: allNets } = useNetworks()
   // Markup for the <accept> and <drop> tags of the step 4 translation.
   const acceptTag = <strong className="text-green-600" />
-  const dropTag = <strong className="text-red-600" />
+  const dropTag = <strong className="text-red-600 dark:text-red-400" />
   const getEndpointDisplay = (rule: VPNFirewallRule, type: 'source' | 'dest') => {
     const endpointType = type === 'source' ? rule.source_type : rule.dest_type
     const networkId = type === 'source' ? rule.source_network_id : rule.dest_network_id
@@ -58,7 +59,7 @@ export const VPNRulesTab = ({
 
     switch (endpointType) {
       case 'any':
-        return <span className="text-gray-500">{t('common:state.any')}</span>
+        return <span className="text-gray-500 dark:text-gray-400">{t('common:state.any')}</span>
       case 'network':
         return (
           <span className="flex items-center gap-1">
@@ -82,8 +83,15 @@ export const VPNRulesTab = ({
         )
       case 'custom':
         return <span className="font-mono text-sm">{ip}</span>
+      case 'containers':
+        return (
+          <span className="flex items-center gap-1">
+            <Box className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
+            {t('ruleForm.type.containers')}
+          </span>
+        )
       default:
-        return <span className="text-gray-500">-</span>
+        return <span className="text-gray-500 dark:text-gray-400">-</span>
     }
   }
 
@@ -101,7 +109,7 @@ export const VPNRulesTab = ({
       <Card className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm text-gray-500">{t('vpnRules.intro')}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('vpnRules.intro')}</p>
           </div>
           {canEdit && (
             <div className="flex items-center gap-1">
@@ -121,31 +129,31 @@ export const VPNRulesTab = ({
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-800">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.priority')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.name')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.source')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.destination')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.protocol')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.port')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.action')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.status')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     {t('common:fields.actions')}
                   </th>
                 </tr>
@@ -158,7 +166,7 @@ export const VPNRulesTab = ({
                       <div>
                         <p className="font-medium">{rule.name}</p>
                         {rule.description && (
-                          <p className="text-xs text-gray-500 truncate max-w-[200px]">
+                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[200px]">
                             {rule.description}
                           </p>
                         )}
@@ -169,7 +177,10 @@ export const VPNRulesTab = ({
                       {/* The arrow says the direction: one-way or both ways */}
                       <span className="flex items-center gap-2">
                         {rule.bidirectional ? (
-                          <span title={t('vpnRules.mutual')} className="text-blue-600">
+                          <span
+                            title={t('vpnRules.mutual')}
+                            className="text-blue-600 dark:text-blue-400"
+                          >
                             <ArrowLeftRight className="w-4 h-4" aria-label={t('vpnRules.mutual')} />
                           </span>
                         ) : (

@@ -23,6 +23,7 @@ import (
 	"github.com/novusgate/novusgate/internal/controlplane/dnsfwd"
 	"github.com/novusgate/novusgate/internal/controlplane/firewall"
 	"github.com/novusgate/novusgate/internal/controlplane/hostadmin"
+	"github.com/novusgate/novusgate/internal/controlplane/logs"
 	"github.com/novusgate/novusgate/internal/controlplane/notify"
 	"github.com/novusgate/novusgate/internal/controlplane/reconciler"
 	"github.com/novusgate/novusgate/internal/controlplane/store"
@@ -59,8 +60,8 @@ type Server struct {
 	reconciler   *reconciler.Reconciler // nil when WG_RECONCILER=off
 	backups      *backup.Service        // nil: the backup endpoints answer 503
 	notifier     *notify.Notifier       // nil: no notifications (P8)
-	notifySender notify.Sender          // sends the test message
 	host         hostadmin.Runner       // host commands (P10a); nil: nsenter
+	twoFactor    requirement            // cached "every user needs two-step login" (two_factor.go)
 	activityMu   sync.RWMutex
 	ifaceErrs    sync.Map // network ID -> last reason its interface did not come up
 	ifaceRetry   sync.Map // network ID -> retryState of the interface check
@@ -71,6 +72,14 @@ type Server struct {
 	dns     *dnsfwd.Forwarder // nil: configs name the DNS servers directly (P3)
 	dnsErrs sync.Map          // listen address -> last bind error ("" served)
 	dnsSync sync.Mutex        // one SyncDNS at a time
+	metrics metricsCache      // last reading for the monitoring modules
+	reads   readerLog         // how Prometheus' last reads went
+	pushes  pushLog           // how the last sendings to an OpenTelemetry service went
+
+	monitoringMu sync.Mutex  // one change of the monitoring settings at a time
+	logs         *logs.Queue // lines of the server's log for a log service
+	logPushes    pushLog     // how sending them went
+	logSend      sync.Mutex  // one message at a time: the lines arrive in their order
 }
 
 // NewServer creates a new REST API server
@@ -80,6 +89,7 @@ func NewServer(store *store.Store) *Server {
 		router:       mux.NewRouter(),
 		managers:     make(map[string]*wireguard.Manager),
 		peerActivity: make(map[string]*PeerActivity),
+		logs:         logs.New(),
 	}
 	s.setupRoutes()
 	// Initialize existing networks from DB
@@ -262,7 +272,7 @@ func (s *Server) Router() http.Handler {
 func (s *Server) setupRoutes() {
 	// Route middleware: panic recovery, then auth. The request log wraps the
 	// whole mux in Router (it records the 500 that RecoverMiddleware writes).
-	s.router.Use(RecoverMiddleware, APIKeyMiddleware, s.authMiddleware, s.roleMiddleware, s.auditMiddleware, s.firewallActorMiddleware, s.firewallChangeMiddleware)
+	s.router.Use(RecoverMiddleware, APIKeyMiddleware, s.authMiddleware, s.requireTwoFactorMiddleware, s.roleMiddleware, s.auditMiddleware, s.firewallActorMiddleware, s.firewallChangeMiddleware)
 
 	api := s.router.PathPrefix("/api/v1").Subrouter()
 
@@ -289,6 +299,7 @@ func (s *Server) setupRoutes() {
 	api.HandleFunc("/nodes/{id}/traffic", s.handleNodeTraffic).Methods("GET")
 	s.registerBackupRoutes(api)
 	s.registerNotificationRoutes(api)
+	s.registerMonitoringRoutes(api)
 	s.registerAuditRoutes(api)
 	s.registerGroupRoutes(api)
 	s.registerLimitRoutes(api)
@@ -296,6 +307,7 @@ func (s *Server) setupRoutes() {
 	s.registerRoleRoutes(api)
 	s.registerCustomRoleRoutes(api)
 	s.registerTunnelRoutes(api)
+	s.registerTwoFactorRoutes(api)
 	api.HandleFunc("/networks/{networkId}/servers", s.handleCreateServerWithConfig).Methods("POST")
 
 	// Health check
@@ -333,6 +345,7 @@ func (s *Server) setupRoutes() {
 	api.HandleFunc("/system/fail2ban/reload", s.handleFail2BanReload).Methods("POST")
 	api.HandleFunc("/system/fail2ban/ping", s.handleFail2BanPing).Methods("GET")
 	api.HandleFunc("/system/fail2ban/ban-history", s.handleFail2BanHistory).Methods("GET")
+	api.HandleFunc("/system/fail2ban/checks", s.handleFail2BanChecks).Methods("GET")
 
 	// All Networks Stats (for dashboard)
 	api.HandleFunc("/stats/overview", s.handleStatsOverview).Methods("GET")
@@ -466,9 +479,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	noteLoginUsername(r, req.Username)
+	note := noteLogin(r)
+	note.username = req.Username[:min(len(req.Username), 64)]
 	// Validate credentials against DB
 	user, err := s.store.GetUserByUsername(r.Context(), req.Username)
+	note.known = user != nil
 	if err != nil {
 		errorResponse(w, http.StatusInternalServerError, "failed to check user")
 		return
@@ -483,6 +498,27 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if err := comparePassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
 		errorWithCode(w, http.StatusUnauthorized, "invalid_credentials", "invalid credentials")
 		return
+	}
+
+	// Second step (two_factor.go): the password was right, now a code from
+	// the authenticator app or a recovery code. The first request comes
+	// without one and learns that a code is needed; that is no failed login.
+	if user.TwoFactor {
+		if strings.TrimSpace(req.Code) == "" {
+			loginLimit.succeed(key)
+			note.codeAsked = true
+			errorWithCode(w, http.StatusUnauthorized, "two_factor_required", "enter the code from your authenticator app")
+			return
+		}
+		tf, err := s.store.TwoFactorOf(r.Context(), user.ID)
+		if err != nil || !tf.Enabled {
+			slog.Error("second login step not read", "user", user.Username, "error", err)
+			errorResponse(w, http.StatusInternalServerError, "failed to check the code")
+			return
+		}
+		if !s.secondStepOK(w, r, user, tf, req.Code, http.StatusUnauthorized) {
+			return
+		}
 	}
 
 	loginLimit.succeed(key)
@@ -534,6 +570,11 @@ func (s *Server) handleUpdatePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if code, message := passwordProblem(req.NewPassword); code != "" {
+		errorWithCode(w, http.StatusBadRequest, code, message)
+		return
+	}
+
 	// Hash new password
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
 	if err != nil {
@@ -578,6 +619,16 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		errorResponse(w, http.StatusBadRequest, "username and password required")
 		return
 	}
+	username, ok := cleanName(req.Username)
+	if !ok {
+		nameError(w, "user")
+		return
+	}
+	req.Username = username
+	if code, message := passwordProblem(req.Password); code != "" {
+		errorWithCode(w, http.StatusBadRequest, code, message)
+		return
+	}
 	if req.Role == "" {
 		req.Role = "admin" // API clients from before roles
 	}
@@ -599,6 +650,10 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.store.CreateUser(r.Context(), user); err != nil {
+		if errors.Is(err, store.ErrUsernameTaken) {
+			errorWithCode(w, http.StatusConflict, "username_taken", err.Error())
+			return
+		}
 		errorResponse(w, http.StatusInternalServerError, "failed to create user")
 		return
 	}
@@ -647,6 +702,12 @@ func (s *Server) handleCreateNetwork(w http.ResponseWriter, r *http.Request) {
 		errorWithCode(w, http.StatusBadRequest, "invalid_request_body", "invalid request body")
 		return
 	}
+	name, ok := cleanName(network.Name)
+	if !ok {
+		nameError(w, "network")
+		return
+	}
+	network.Name = name
 
 	// Server-side routing (P1): configs route one pool, so a network lives
 	// inside it. Without a CIDR the server picks the next free /24.
@@ -715,6 +776,10 @@ func (s *Server) handleCreateNetwork(w http.ResponseWriter, r *http.Request) {
 
 	// Check for CIDR overlap with existing networks
 	for _, existingNet := range existing {
+		if existingNet.Name == network.Name {
+			errorWithCode(w, http.StatusConflict, "network_name_taken", store.ErrNetworkNameTaken.Error())
+			return
+		}
 		_, existingCIDR, err := net.ParseCIDR(existingNet.CIDR)
 		if err != nil {
 			continue // Skip invalid existing CIDRs
@@ -796,8 +861,13 @@ func (s *Server) handleCreateNetwork(w http.ResponseWriter, r *http.Request) {
 	} else {
 		err = s.store.CreateNetwork(r.Context(), &network)
 	}
+	if errors.Is(err, store.ErrNetworkNameTaken) { // two requests at once
+		errorWithCode(w, http.StatusConflict, "network_name_taken", err.Error())
+		return
+	}
 	if err != nil {
-		errorResponse(w, http.StatusInternalServerError, "failed to create network: "+err.Error())
+		slog.Error("create network", "error", err)
+		errorResponse(w, http.StatusInternalServerError, "failed to create network")
 		return
 	}
 
@@ -901,6 +971,16 @@ func (s *Server) handleDeleteNetwork(w http.ResponseWriter, r *http.Request) {
 // Node handlers
 func (s *Server) handleListNodes(w http.ResponseWriter, r *http.Request) {
 	networkID := mux.Vars(r)["networkId"]
+	// A network that is gone has no device list: 404, not an empty one.
+	network, err := s.store.GetNetwork(r.Context(), networkID)
+	if err != nil {
+		errorResponse(w, http.StatusInternalServerError, "failed to get network")
+		return
+	}
+	if network == nil {
+		errorResponse(w, http.StatusNotFound, "network not found")
+		return
+	}
 	nodes, err := s.store.ListNodes(r.Context(), networkID)
 	if err != nil {
 		errorResponse(w, http.StatusInternalServerError, "failed to list nodes")
@@ -1071,7 +1151,12 @@ func (s *Server) handleUpdateNode(w http.ResponseWriter, r *http.Request) {
 
 	// Update name if provided
 	if req.Name != nil && *req.Name != "" {
-		node.Name = *req.Name
+		name, ok := cleanName(*req.Name)
+		if !ok {
+			nameError(w, "device")
+			return
+		}
+		node.Name = name
 	}
 
 	// Update expires_at
@@ -1120,6 +1205,10 @@ func (s *Server) handleUpdateNode(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.store.UpdateNode(r.Context(), node); err != nil {
+		if errors.Is(err, store.ErrNodeNameTaken) {
+			errorWithCode(w, http.StatusConflict, "node_name_taken", err.Error())
+			return
+		}
 		errorResponse(w, http.StatusInternalServerError, "failed to update node")
 		return
 	}
@@ -1496,14 +1585,18 @@ func runHostCommand(name string, args ...string) (string, error) {
 
 // Fail2Ban Status
 func (s *Server) handleFail2BanStatus(w http.ResponseWriter, r *http.Request) {
+	jsonResponse(w, http.StatusOK, fail2BanStatus())
+}
+
+// fail2BanStatus asks Fail2Ban on the host for its jails.
+func fail2BanStatus() Fail2BanStatusResponse {
 	result := Fail2BanStatusResponse{Jails: []Fail2BanJail{}}
 
 	// Check if fail2ban is installed (try host command)
 	_, err := execHostCommand("fail2ban-client", "--version")
 	if err != nil {
 		result.Error = "fail2ban not installed on host"
-		jsonResponse(w, http.StatusOK, result)
-		return
+		return result
 	}
 	result.Installed = true
 
@@ -1511,8 +1604,7 @@ func (s *Server) handleFail2BanStatus(w http.ResponseWriter, r *http.Request) {
 	statusOut, err := execHostCommand("fail2ban-client", "status")
 	if err != nil {
 		result.Error = "fail2ban service not responding"
-		jsonResponse(w, http.StatusOK, result)
-		return
+		return result
 	}
 	result.Running = true
 
@@ -1597,8 +1689,7 @@ func (s *Server) handleFail2BanStatus(w http.ResponseWriter, r *http.Request) {
 		jailDetails = append(jailDetails, jailInfo)
 	}
 	result.Jails = jailDetails
-
-	jsonResponse(w, http.StatusOK, result)
+	return result
 }
 
 // Fail2Ban Logs
@@ -1670,6 +1761,10 @@ func (s *Server) handleFail2BanUnban(w http.ResponseWriter, r *http.Request) {
 	// Validate IP format
 	if net.ParseIP(req.IP) == nil {
 		errorResponse(w, http.StatusBadRequest, "invalid IP address")
+		return
+	}
+
+	if !validJailName(w, req.Jail) {
 		return
 	}
 
@@ -1913,6 +2008,17 @@ func (s *Server) handleFail2BanManualBan(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	if !validJailName(w, req.Jail) {
+		return
+	}
+	// A ban of the server, the admin VPN or the admin's own address would
+	// lock the panel out; the nftables engine refuses it too, this covers
+	// the iptables mode and the jail bans.
+	if reason := s.banRefused(r, req.IP); reason != "" {
+		errorWithCode(w, http.StatusConflict, "ban_refused", reason)
+		return
+	}
+
 	if req.Permanent {
 		if s.engineEnforces() {
 			s.handleFail2BanPermanentBanNft(w, r, req.IP)
@@ -1943,98 +2049,14 @@ func (s *Server) handleFail2BanManualBan(w http.ResponseWriter, r *http.Request)
 		Message: fmt.Sprintf("IP %s banned in jail %s", req.IP, req.Jail), Type: "temporary"})
 }
 
-// Fail2Ban Get Jail Settings - Get current jail configuration
-func (s *Server) handleFail2BanGetJailSettings(w http.ResponseWriter, r *http.Request) {
-	jail := r.URL.Query().Get("jail")
-	if jail == "" {
-		jail = "sshd"
-	}
-
-	settings := Fail2BanJailSettingsResponse{Jail: jail}
-	trimmed := func(out string) *string {
-		v := strings.TrimSpace(out)
-		return &v
-	}
-
-	// Get bantime
-	if out, err := execHostCommand("fail2ban-client", "get", jail, "bantime"); err == nil {
-		settings.Bantime = trimmed(out)
-	}
-
-	// Get maxretry
-	if out, err := execHostCommand("fail2ban-client", "get", jail, "maxretry"); err == nil {
-		settings.Maxretry = trimmed(out)
-	}
-
-	// Get findtime
-	if out, err := execHostCommand("fail2ban-client", "get", jail, "findtime"); err == nil {
-		settings.Findtime = trimmed(out)
-	}
-
-	// Get ignoreip (whitelist)
-	if out, err := execHostCommand("fail2ban-client", "get", jail, "ignoreip"); err == nil {
-		settings.IgnoreIP = trimmed(out)
-	}
-
-	jsonResponse(w, http.StatusOK, settings)
-}
-
-// Fail2Ban Update Jail Settings - Update jail configuration
-func (s *Server) handleFail2BanUpdateJailSettings(w http.ResponseWriter, r *http.Request) {
-	var req Fail2BanJailSettingsRequest
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		errorWithCode(w, http.StatusBadRequest, "invalid_request_body", "invalid request body")
-		return
-	}
-
-	if req.Jail == "" {
-		req.Jail = "sshd"
-	}
-
-	updated := []string{}
-	errors := []string{}
-
-	// Update bantime
-	if req.Bantime != "" {
-		if _, err := execHostCommand("fail2ban-client", "set", req.Jail, "bantime", req.Bantime); err != nil {
-			errors = append(errors, "bantime: "+err.Error())
-		} else {
-			updated = append(updated, "bantime")
-		}
-	}
-
-	// Update maxretry
-	if req.Maxretry != "" {
-		if _, err := execHostCommand("fail2ban-client", "set", req.Jail, "maxretry", req.Maxretry); err != nil {
-			errors = append(errors, "maxretry: "+err.Error())
-		} else {
-			updated = append(updated, "maxretry")
-		}
-	}
-
-	// Update findtime
-	if req.Findtime != "" {
-		if _, err := execHostCommand("fail2ban-client", "set", req.Jail, "findtime", req.Findtime); err != nil {
-			errors = append(errors, "findtime: "+err.Error())
-		} else {
-			updated = append(updated, "findtime")
-		}
-	}
-
-	if len(errors) > 0 {
-		jsonResponse(w, http.StatusPartialContent, Fail2BanUpdateSettingsResponse{Status: "partial", Updated: updated, Errors: errors})
-		return
-	}
-
-	jsonResponse(w, http.StatusOK, Fail2BanUpdateSettingsResponse{Status: "success", Updated: updated})
-}
-
 // Fail2Ban Get Whitelist - Get whitelisted IPs
 func (s *Server) handleFail2BanGetWhitelist(w http.ResponseWriter, r *http.Request) {
 	jail := r.URL.Query().Get("jail")
 	if jail == "" {
 		jail = "sshd"
+	}
+	if !validJailName(w, jail) {
+		return
 	}
 
 	out, err := execHostCommand("fail2ban-client", "get", jail, "ignoreip")
@@ -2046,54 +2068,6 @@ func (s *Server) handleFail2BanGetWhitelist(w http.ResponseWriter, r *http.Reque
 	ips := parseIgnoreIPList(out)
 
 	jsonResponse(w, http.StatusOK, Fail2BanWhitelistResponse{Jail: jail, Whitelist: ips})
-}
-
-// Fail2Ban Update Whitelist - Add or remove IPs from whitelist
-func (s *Server) handleFail2BanUpdateWhitelist(w http.ResponseWriter, r *http.Request) {
-	var req Fail2BanWhitelistRequest
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		errorWithCode(w, http.StatusBadRequest, "invalid_request_body", "invalid request body")
-		return
-	}
-
-	if req.Jail == "" {
-		req.Jail = "sshd"
-	}
-
-	if req.Action == "" || req.IP == "" {
-		errorResponse(w, http.StatusBadRequest, "action and ip are required")
-		return
-	}
-
-	// Validate IP/CIDR format
-	if net.ParseIP(req.IP) == nil {
-		// Try parsing as CIDR
-		if _, _, err := net.ParseCIDR(req.IP); err != nil {
-			errorResponse(w, http.StatusBadRequest, "invalid IP address or CIDR")
-			return
-		}
-	}
-
-	var cmd string
-	switch req.Action {
-	case "add":
-		cmd = "addignoreip"
-	case "remove":
-		cmd = "delignoreip"
-	default:
-		errorResponse(w, http.StatusBadRequest, "action must be 'add' or 'remove'")
-		return
-	}
-
-	_, err := execHostCommand("fail2ban-client", "set", req.Jail, cmd, req.IP)
-	if err != nil {
-		errorResponse(w, http.StatusInternalServerError, "failed to update whitelist: "+err.Error())
-		return
-	}
-
-	jsonResponse(w, http.StatusOK, StatusMessageResponse{Status: "success",
-		Message: fmt.Sprintf("IP %s %sed in jail %s whitelist", req.IP, req.Action, req.Jail)})
 }
 
 // Fail2Ban Get Permanent Bans - Get list of permanently banned IPs via iptables
@@ -2199,6 +2173,10 @@ func (s *Server) handleFail2BanJailControl(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	if !validJailName(w, req.Jail) {
+		return
+	}
+
 	_, err := execHostCommand("fail2ban-client", cmd, req.Jail)
 	if err != nil {
 		errorResponse(w, http.StatusInternalServerError, fmt.Sprintf("failed to %s jail: %s", cmd, err.Error()))
@@ -2215,6 +2193,9 @@ func (s *Server) handleFail2BanReload(w http.ResponseWriter, r *http.Request) {
 	var out string
 	var err error
 
+	if jail != "" && !validJailName(w, jail) {
+		return
+	}
 	if jail != "" {
 		// Reload specific jail
 		out, err = execHostCommand("fail2ban-client", "reload", jail)
@@ -2248,6 +2229,9 @@ func (s *Server) handleFail2BanPing(w http.ResponseWriter, r *http.Request) {
 // Fail2Ban History - Get ban history from logs
 func (s *Server) handleFail2BanHistory(w http.ResponseWriter, r *http.Request) {
 	jail := r.URL.Query().Get("jail")
+	if jail != "" && !validJailName(w, jail) {
+		return
+	}
 	limitStr := r.URL.Query().Get("limit")
 	limit := 100
 	if limitStr != "" {

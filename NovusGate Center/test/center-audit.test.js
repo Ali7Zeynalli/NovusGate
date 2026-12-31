@@ -6,7 +6,13 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const scripts = require('../lib/scripts');
 const { joinCommand } = require('../lib/join');
-const { validContainerName } = require('../lib/validate');
+const {
+  validContainerName,
+  validImageRef,
+  validVolumeName,
+  validJailName,
+  validBannedAddress,
+} = require('../lib/validate');
 const { sampleConfig } = require('./helpers');
 
 // Audit 2026-10-15: findings of the Center review against the current hub.
@@ -37,6 +43,69 @@ test('the docker routes check the container name', () => {
     const body = server.slice(server.indexOf(route), server.indexOf('\n});', server.indexOf(route)));
     assert.match(body, /validContainerName\(container\)/, route);
   }
+});
+
+// Image and volume names reach a shell over SSH too (docker rmi, volume rm).
+test('validImageRef accepts image names, tags, digests and ids only', () => {
+  for (const ok of [
+    'postgres:16-alpine',
+    'docker-control-plane:latest',
+    'ghcr.io/org/app_x:v1.2',
+    'localhost:5000/team/app:latest',
+    '0123456789ab',
+    `sha256:${'a'.repeat(64)}`,
+    `alpine@sha256:${'b'.repeat(64)}`,
+  ]) {
+    assert.ok(validImageRef(ok), ok);
+  }
+  for (const bad of ['', undefined, ['a'], 'x; id', 'x$(id)', '`id`', '-f', '--help', 'a b', 'a|b', 'a&b', 'a\nid', 'app:<none>', "a'b", 'x'.repeat(600)]) {
+    assert.ok(!validImageRef(bad), String(bad));
+  }
+});
+
+test('validVolumeName accepts docker names only', () => {
+  for (const ok of ['docker_pgdata', 'data.1', 'c'.repeat(64)]) {
+    assert.ok(validVolumeName(ok), ok);
+  }
+  for (const bad of ['', undefined, 'x; id', '$(id)', '-f', 'a b', 'a/b', 'a\nid', 'x'.repeat(300)]) {
+    assert.ok(!validVolumeName(bad), String(bad));
+  }
+});
+
+test('validJailName and validBannedAddress accept what Fail2ban reports only', () => {
+  for (const ok of ['sshd', 'recidive', 'nginx-http-auth']) assert.ok(validJailName(ok), ok);
+  for (const bad of ['', undefined, 'sshd; id', '$(id)', '-x', 'a b', 'a\nid']) assert.ok(!validJailName(bad), String(bad));
+  for (const ok of ['192.0.2.1', '2001:db8::1', '192.0.2.0/24', '2001:db8::/32']) assert.ok(validBannedAddress(ok), ok);
+  for (const bad of ['', undefined, '192.0.2.1; id', '192.0.2.1/33', '192.0.2.1/', '192.0.2.1/24/1', '2001:db8::/129', 'fe80::1%eth0', 'host', '$(id)']) {
+    assert.ok(!validBannedAddress(bad), String(bad));
+  }
+});
+
+test('the image and volume routes check the name before the shell gets it', () => {
+  const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8').replace(/\r\n/g, '\n');
+  for (const [route, check, command] of [
+    ["app.delete('/api/servers/:id/images/:name'", 'validImageRef(name)', '`docker rmi -f ${name}`'],
+    ["app.delete('/api/servers/:id/volumes/:name'", 'validVolumeName(name)', '`docker volume rm -f ${name}`'],
+  ]) {
+    const start = server.indexOf(route);
+    const body = server.slice(start, server.indexOf('\n});', start));
+    const checked = body.indexOf(check);
+    assert.ok(checked >= 0, `${route}: no check`);
+    assert.ok(body.indexOf(command) > checked, `${route}: the command uses the checked name`);
+  }
+});
+
+// Prune runs "docker image prune -a": every image no container uses, on the
+// whole server. The question must not promise dangling images only.
+test('the prune question says what prune deletes', () => {
+  const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(server, /docker image prune -af/);
+  const fn = page.slice(page.indexOf('async function pruneImages()'));
+  const question = fn.slice(0, fn.indexOf('return;'));
+  assert.doesNotMatch(question, /dangling/i);
+  assert.match(question, /every image that no container uses/i);
+  assert.match(question, /whole server/i);
 });
 
 // The Server page (P10a) leaves a managed sysctl file and maybe an armed
@@ -127,6 +196,16 @@ test('reinstall keeps .env readable by root only', () => {
   assert.ok(s.indexOf('chmod 600 server/deployments/docker/.env') > s.indexOf('cat <<EOF > server/deployments/docker/.env'),
     'after the file is written or restored');
   assert.doesNotMatch(s, /^\s*cp "\$INSTALL_DIR\/server\/deployments\/docker\/\.env" \/tmp/m, 'the /tmp copy keeps its mode (cp -p)');
+});
+
+// A colour variable that is not defined falls back to something that suits one
+// theme only: the script pasted into Join VPN was dark on dark in light mode.
+test('every CSS variable the page uses is defined', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const defined = new Set([...page.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]));
+  const used = new Set([...page.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]));
+  assert.ok(used.size > 5, 'the page still uses variables');
+  assert.deepStrictEqual([...used].filter((name) => !defined.has(name)), []);
 });
 
 // The update stopped and removed a container before building its new

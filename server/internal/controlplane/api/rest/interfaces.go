@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	"github.com/novusgate/novusgate/internal/controlplane/notify"
 	"github.com/novusgate/novusgate/internal/shared/models"
 	"github.com/novusgate/novusgate/internal/wireguard"
 )
@@ -204,6 +205,27 @@ func (s *Server) keepInterface(ctx context.Context, networkID string) {
 		return
 	}
 	s.ifaceRetry.Delete(n.ID)
+}
+
+// Hubs lists the interface of every network for the notifications: whether it
+// runs, and the last reason it did not come up.
+func (s *Server) Hubs(ctx context.Context) ([]notify.Hub, error) {
+	networks, err := s.store.ListNetworks(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []notify.Hub
+	for _, n := range networks {
+		if n.InterfaceName == "" {
+			continue
+		}
+		h := notify.Hub{NetworkID: n.ID, Network: n.Name, Interface: n.InterfaceName, Up: interfaceUp(n.InterfaceName)}
+		if v, ok := s.ifaceErrs.Load(n.ID); ok && !h.Up {
+			h.Reason = v.(string)
+		}
+		out = append(out, h)
+	}
+	return out, nil
 }
 
 // KeepInterfaces checks the interfaces every interfaceCheckEvery until ctx

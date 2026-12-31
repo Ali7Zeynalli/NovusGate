@@ -22,7 +22,19 @@
 2. Skripti kopyalayın və ya yükləyin, yeni serverdə root kimi işə salın (`bash install-<node>.sh`).
 3. Skript 15 dəqiqə və bir dəfə işləyir. Vaxtı keçibsə, yenisini yaradın.
 
+Skript əvvəlcə serverə baxır və problem görəndə heç nəyi dəyişmədən dayanır (token işlənmir, eyni skript davam etdirilə bilər). Səbəbi və nə etməli olduğunu yazır:
+
+| Çıxış kodu | Səbəb | Davam etmək üçün |
+|---|---|---|
+| 40 | serverdə başqa VPN bağlantısı var (`wg0.conf` bu cihazın deyil). Eyni NovusGate-dirsə, ikinci qoşulma lazım deyil: başqa şəbəkəyə VPN qaydası kifayətdir | `--replace`: köhnə konfiq `wg0.conf.before-<vaxt>` kimi qalır |
+| 41 | VPN serverin işlətdiyi ünvanları götürər: serverin öz ünvanı hovuzun içindədir (buludda qalan alt şəbəkələr itər), öz şəbəkəsinin bir hissəsi, DNS serveri və ya sizin SSH ünvanınız | düzgün yol: hovuzu dəyişmək (**Parametrlər → Sistem**); bu ünvanlar lazım deyilsə, `--ignore-routes` |
+| 42 | VPN burada işləyə bilməz: eyni blok serverin öz şəbəkəsidir (məs. Docker-in `172.17.0.0/16`-sı VPN qaydasında), hub-ın VPN ünvanı serverin öz şəbəkəsindədir, VPN serverinin ünvanı hovuzdadır, `wg0`-ı başqa proqram yaradıb, və ya server hub-ın özüdür | yoxdur |
+
+Eyni cihazın konfiqi təzələnəndə (eyni açar, ya da eyni ünvan və hub) heç nə soruşulmur. Yeni bağlantı qalxmasa, əvvəlki geri qoyulur.
+
 Node checkin-i WireGuard qalxandan sonra VPN üzərindən edir, internetə heç bir port açılmır.
+
+Bütün server yox, bir konteyner qoşulacaqsa: cihazın **Qoşul → Docker** tabı. Buludlardakı serverlərin qoşulması, əlamətlər cədvəli və nəyin yoxlanıldığı: `docs/runbooks/cloud-servers.md`.
 
 ## Master açar (P4c)
 - **`.env`-dəki `MASTER_KEY`** (64 hex simvol) compose ilə control-plane-ə `NOVUSGATE_MASTER_KEY` kimi ötürülür və node private key-lərini şifrələyir.
@@ -57,7 +69,7 @@ Node checkin-i WireGuard qalxandan sonra VPN üzərindən edir, internetə heç 
 - **Uninstall:**
   - Yalnız NovusGate silinir: onun konteynerləri, volume-ları, qurduğu image-lər, wg interfeysləri, INPUT qaydaları, nft cədvəli, boot unit və fail2ban jail faylı.
   - Docker-in şəbəkə qaydaları və başqa tətbiqlərin image və volume-ları qalır.
-- **Join VPN:** paneldə Nodes → Connect → Linux → "Generate install script" düyməsini basın, skripti Center-də Join VPN pəncərəsinə yapışdırın. Skript bir dəfə və 15 dəqiqə ərzində işləyir, serverdə root kimi icra olunur.
+- **Join VPN:** paneldə Devices → Connect → Linux → "Generate install script" düyməsini basın, skripti Center-də Join VPN pəncərəsinə yapışdırın. Skript bir dəfə və 15 dəqiqə ərzində işləyir, serverdə root kimi icra olunur. Heç nəyi dəyişmədən dayananda (40, 41) pəncərədə davam düyməsi çıxır.
 - **Non-root SSH istifadəçisi:** Center əmrləri `sudo -n` ilə işlədir, ona görə həmin istifadəçinin parolsuz sudo hüququ olmalıdır.
 - **Eyni server üçün iki əməliyyat:** ikincisi 409 alır və birincinin bitməsini gözləməlidir.
 
@@ -87,16 +99,36 @@ Uyğun gəlməsə exit 5 ilə dayanır və heç nə dəyişmir. Reinstall və Up
 ## VPN qaydaları iptables rejimində (2026-10-15 Update qeydi)
 Update-dən sonra paneldə yaradılmış drop/reject VPN qaydaları iptables rejimində ilk dəfə trafiki kəsməyə başlayır: əvvəl wg ACCEPT-lərinin altında qalırdılar. Update-dən əvvəl Firewall → VPN Rules siyahısına və Network policies matrisinə baxın. Ətraflı: `docs/security.md`.
 
-## Telegram bildirişləri (P8)
-- Panel → Settings → **Telegram notifications** bölməsində qurulur, env dəyişəni lazım deyil. Control-plane serverdən `https://api.telegram.org`-a çıxış imkanı olmalıdır.
+## Host quraşdırması: avtomatik yeniləmə, vaxt, Docker log limiti (2026-12-24)
+- **Nə vaxt:** təmiz quraşdırmada quraşdırıcı özü (paketlərdən sonra, konteynerlərdən əvvəl); əvvəl quraşdırılmış serverdə Center → **Server setup → Open…** (`POST /api/servers/:id/host-setup`). Update və Reinstall buna toxunmur.
+- **Skript:** `NovusGate Center/scripts/host-setup.sh` (funksiyalar) + `host-setup-run.sh` (`check` / `apply <siyahı>`). Center onu `/tmp/novusgate-host-setup-<12 hex>.sh` kimi yükləyir (0700) və işdən sonra silir; quraşdırıcıda `trap ... EXIT` silir. `install.sh`-ın içinə yerləşdirilmir: o, tək SSH əmri kimi gedir və 32 KiB-dan kiçik qalmalıdır (ölçülüb: 36 KB-lıq əmri ssh2 serveri "Unable to exec" ilə rədd edir).
+- **Serverdə dəyişənlər (yalnız çatışmayan yerdə):**
+  - `unattended-upgrades` paketi; `apt-daily.timer` və `apt-daily-upgrade.timer` (`enable --now`); `/etc/apt/apt.conf.d/52novusgate-auto-upgrades` — **yalnız** paketin öz `20auto-upgrades` faylı yeniləməni açmayıbsa yazılır. apt-da sonra oxunan fayl üstündür: `99…` faylı söndürürsə, qurulma uğursuz olur və faylın adını deyir.
+  - vaxt: `timedatectl set-ntp true`; heç bir vaxt xidməti yoxdursa (`CanNTP=no`) `systemd-timesyncd` paketi. İşləyən başqa xidmətə (chrony, ntpsec ...) toxunulmur.
+  - `/etc/docker/daemon.json` → `"log-opts": {"max-size": "10m", "max-file": "3"}` (digər açarlar qalır; köhnə fayl `daemon.json.novusgate.bak`), sonra `systemctl restart docker` və `compose up -d --force-recreate` (NovusGate konteynerləri; köhnə logları silinir).
+- **Docker restart:** serverdəki **bütün** konteynerlər bir dəfə yenidən başlayır. Təmiz quraşdırmada bu, `setup-firewall.sh`-ın onsuz da etdiyi restartdan əlavə ikinci restartdır (NovusGate konteynerləri hələ yoxdur).
+- **Geri dönüş:** `daemon.json.novusgate.bak`-ı geri köçürüb `systemctl restart docker` (fayl əvvəl yox idisə, `daemon.json`-ı silib restart); yeniləmələr üçün `52novusgate-auto-upgrades`-i silmək və ya `apt-get remove unattended-upgrades`; vaxt üçün `timedatectl set-ntp false`. Uninstall bunların heç birinə toxunmur.
+- **Avtomatik reboot açılmır** (`Unattended-Upgrade::Automatic-Reboot` dəyişdirilmir); reboot gözləyən yeniləmə varsa (`/var/run/reboot-required`) yoxlama xəbərdarlıq edir.
+
+## Bildirişlər (P8; 2026-12-28)
+- Panel → Settings → System → **Notifications** bölməsində qurulur, env dəyişəni lazım deyil. Serverdən çıxış imkanı olmalıdır: `https://api.telegram.org`, poçt serverinin portu (587 və ya 465; 25-i çox hostinq bağlayır), webhook və kənar izləmə ünvanı (məsələn `https://hc-ping.com`).
+- Miqrasiya `028_notification_channels.sql` yeniləmədə avtomatik tətbiq olunur. **Telegram artıq açıqdırsa**, yeni server hadisələri (WireGuard, veb panel, disk, yaddaş, CPU, reboot, yeniləmələr) yeniləmədən sonra ora gəlir; paneldə söndürülür. İlk yoxlama: `docs/runbooks/notifications.md`.
+- **Server tam sönəndə xəbər** üçün həmin kartda **If the server or the VPN goes down** bölməsini qurun (miqrasiya `029_heartbeat.sql`). Serveri qəsdən uzun müddətə söndürməzdən və ya silməzdən əvvəl xidmətdəki yoxlamanı dayandırın.
 - Miqrasiya `011_notification_settings.sql` yeniləmədə avtomatik tətbiq olunur.
 - **Qeyd:** `/etc/fail2ban/fail2ban.local`-da operatorun öz `logtarget`-i varsa (məsələn SYSLOG), NovusGate drop-in-i onu əvəz edir. Uninstall log-u `/var/log/fail2ban.log`-a qaytarır, əvvəlki dəyərə yox.
 - **Fail2Ban log-u (2026-10-15):** `setup-firewall.sh` fail2ban-ı `/var/log/novusgate/fail2ban.log`-a yazmağa yönləndirir. Yalnız NovusGate-in öz faylları yazılır:
   - `/etc/fail2ban/fail2ban.d/novusgate.local` (`logtarget`), recidive jail-i üçün isə `jail.d/novusgate.local`-da `logpath`;
+  - **Firewall mühərriki (2026-12-23):** quraşdırıcı `.env`-ə `FIREWALL_ENGINE=nft` yazır, control plane təhvili gözlənilir, alınmasa `iptables`-ə qaytarılır. Köhnə server: Center → **Firewall engine → Switch…** (`scripts/firewall-engine.sh`: `/var/lib/novusgate/fw-engine-rollback.sh`, `/var/lib/novusgate/fw-engine.env` — `.env`-in müvəqqəti surəti, 0600, təsdiq və ya geri qaytarmadan sonra silinir; taymer `novusgate-fw-engine-rollback`). `setup-firewall.sh` fail2ban drop-in-i dəyişəndə jail-ləri yenidən başladır (`reload --restart --all`), dəyişməyəndə adi reload edir;
+  - `/etc/fail2ban/jail.d/novusgate-settings.local` — panelin qalıcı ayarları (2026-12-23): bunu skript yox, **control plane** yazır (başlanğıcda standartlar, sonra paneldəki dəyişikliklər). Uninstall və köhnə versiyaya rollback onu silir;
   - öz logrotate faylı `/etc/logrotate.d/novusgate-fail2ban` (həftəlik, `fail2ban-client flushlogs`);
   - işləyən fail2ban-a `fail2ban-client set logtarget`.
 
   Compose bu qovluğu konteynerə mount edir. Qovluq mount edildiyi üçün rotasiyadan sonra yeni fayl görünür. Paketin `/etc/logrotate.d/fail2ban` faylına (dpkg conffile) toxunulmur; əvvəlki versiyanın əlavə etdiyi `copytruncate` oradan silinir. `/var/log/fail2ban.log` artıq yenilənmir. Center uninstall bu faylları silir və log-u köhnə yola qaytarır.
+
+## Monitorinq (2026-12-29)
+- Panel → Settings → System → **Monitoring**; standart olaraq sönülüdür, env dəyişəni, yeni port və yeni konteyner yoxdur. Miqrasiya `032_monitoring.sql` yeniləmədə avtomatik tətbiq olunur.
+- Göndərən modullar (OpenTelemetry, miqrasiya `033_monitoring_otlp.sql`; log, miqrasiya `034_monitoring_logs.sql`) üçün serverdən xidmətin ünvanına çıxış olmalıdır (adətən 443, VPN-dəki Loki üçün 3100).
+- Prometheus, Loki və Grafana başqa kompüterdə qurulur və VPN cihazı kimi qoşulur: `docs/runbooks/monitoring.md`.
 
 ## Limit profilləri və saat qurşağı (P9b)
 - Boot unit-də (`novusgate-firewall.service`) `Environment=TZ=UTC` var. Center Update `setup-firewall.sh`-ı yenidən işlədir və unit yenilənir.
@@ -128,7 +160,7 @@ Update-dən sonra paneldə yaradılmış drop/reject VPN qaydaları iptables rej
 - Yoxlama: `systemctl list-units 'wg-quick@*'`, `wg show`; paneldə şəbəkə kartında vəziyyət və "Yenidən qaldır".
 
 ## Admin VPN konfiqi və ünvan hovuzu (2026-10-19)
-Center `install.sh` admin konfiqinə `AllowedIPs = 10.0.0.0/8` yazır (admin alt şəbəkəsi 10.x-dirsə; başqa aralıqdırsa öz alt şəbəkəsini). Panel şəbəkələri bu hovuzda yaradır, ona görə yeni şəbəkələr üçün admin konfiqini dəyişmək lazım deyil. Mövcud quraşdırmalarda köhnə `admin-vpn.conf` yalnız wg0-u görür — Admin VPN-də özünüzə cihaz yaradın.
+Center `install.sh` admin konfiqinə `AllowedIPs = 100.64.0.0/10, <admin alt şəbəkəsi>` yazır (hub özü 100.64.0.0/10-dan olan ünvanla quraşdırılırsa, yalnız admin alt şəbəkəsini). Panel şəbəkələri bu hovuzda yaradır, ona görə yeni şəbəkələr üçün admin konfiqini dəyişmək lazım deyil. 2026-12-30-a qədər quraşdırılmış serverlərdə hovuz `10.0.0.0/8` qalır: buludda (Azure, AWS, Google Cloud) 10.x şəbəkəsi olan serverlər qoşulacaqsa, paneldə **Parametrlər → Sistem → VPN ünvan hovuzu** `100.64.0.0/10` edilir və skript həmin serverlərdə bir dəfə də işə salınır. Mövcud quraşdırmalarda köhnə `admin-vpn.conf` yalnız wg0-u görür — Admin VPN-də özünüzə cihaz yaradın.
 
 ## Server domeni quraşdırmada (2026-10-20)
 Center quraşdırma formasında istəyə bağlı **Server domain** sahəsi (`vpnDomain`, RFC 1123 ad, http:// və port olmadan; yanlışsa 400). Verilsə admin konfiqi `Endpoint = <domen>:51820` alır və `.env`-də `WG_SERVER_ENDPOINT=<domen>` yazılır, ona görə yeni şəbəkələrin cihaz konfiqləri də domeni göstərir. Quraşdırmadan əvvəl domenin A yazısını serverə yönəldin. Boş qalsa server IP-si (əvvəlki kimi). Sonradan paneldə Settings → Server ünvanı.

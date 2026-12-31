@@ -40,18 +40,37 @@ type Fail2BanBanResponse struct {
 	Type    string `json:"type"` // permanent | temporary
 }
 
-// Fail2BanJailSettingsResponse: each setting is present only when reading
-// it worked; "" is a real value.
+// Fail2BanJailSettingsResponse: what the jail runs with (seconds as text),
+// whichever fail2ban file set it. The settings are absent for a jail that
+// neither runs nor is saved. saved: NovusGate's file holds this jail, so
+// the values survive a reload and a reboot.
 type Fail2BanJailSettingsResponse struct {
-	Jail     string  `json:"jail"`
-	Bantime  *string `json:"bantime,omitempty"`
-	Maxretry *string `json:"maxretry,omitempty"`
-	Findtime *string `json:"findtime,omitempty"`
-	IgnoreIP *string `json:"ignoreip,omitempty"`
+	Jail        string  `json:"jail"`
+	Bantime     *string `json:"bantime,omitempty"`
+	Maxretry    *string `json:"maxretry,omitempty"`
+	Findtime    *string `json:"findtime,omitempty"`
+	IgnoreIP    *string `json:"ignoreip,omitempty"`
+	Increment   *bool   `json:"increment,omitempty"`    // each further ban of an address is longer
+	Maxtime     *string `json:"maxtime,omitempty"`      // seconds: the longest ban while bans grow
+	Enabled     *bool   `json:"enabled,omitempty"`      // sshd and recidive: does the jail run
+	Saved       bool    `json:"saved"`                  // kept in NovusGate's fail2ban file
+	BanSequence []int   `json:"ban_sequence,omitempty"` // seconds of the first five bans of one address
 }
 
-// Fail2BanUpdateSettingsResponse: 200 {status: success, updated}; 206
-// {status: partial, updated, errors}.
+// Fail2BanProblem is something that keeps fail2ban from protecting the
+// server; code names it (the panel has the wording), params are its values.
+type Fail2BanProblem struct {
+	Code   string            `json:"code"`
+	Level  string            `json:"level"` // critical | warning
+	Params map[string]string `json:"params,omitempty"`
+}
+
+type Fail2BanChecksResponse struct {
+	Problems []Fail2BanProblem `json:"problems"`
+}
+
+// Fail2BanUpdateSettingsResponse: 200 {status: success, updated}. errors
+// is no longer sent: a change is saved as a whole or refused as a whole.
 type Fail2BanUpdateSettingsResponse struct {
 	Status  string   `json:"status"`
 	Updated []string `json:"updated"`

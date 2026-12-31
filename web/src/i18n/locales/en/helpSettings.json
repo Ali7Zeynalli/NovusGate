@@ -13,7 +13,7 @@
     "new": {
       "what": "The password you will sign in with from now on.",
       "who": "Every user who wants a new password, for example after sharing or forgetting the old one.",
-      "effect": "The server sets no minimum length or character rules, so choose a strong one; more than 72 bytes cannot be stored. After the change all your other sessions are signed out; this one stays."
+      "effect": "At least 8 characters and at most 72 bytes; there are no character rules, so choose a strong one. After the change all your other sessions are signed out; this one stays."
     },
     "confirm": {
       "what": "The new password typed a second time.",
@@ -30,7 +30,7 @@
     "password": {
       "what": "The first password of the new user.",
       "who": "Admins creating the account; give the password to the person in a safe way.",
-      "effect": "The server sets no minimum length or character rules. Only the user can change it later, under Change password; there is no reset for another user here."
+      "effect": "At least 8 characters and at most 72 bytes. Only the user can change it later, under Change password; there is no reset for another user here."
     },
     "newRole": {
       "what": "What the new user may do: Admin, Operator or Viewer.",
@@ -45,9 +45,89 @@
   },
   "notifications": {
     "enabled": {
-      "what": "The main switch for Telegram notifications.",
-      "who": "Admins who want server events sent to a Telegram chat.",
-      "effect": "Turning it on needs a chat ID and a bot token; the panel and the server refuse it otherwise. When it is off nothing is sent, but the test message still works."
+      "what": "The switch of this channel.",
+      "who": "Admins who want messages to arrive this way; several channels can be on at the same time.",
+      "effect": "Every message goes to each channel that is on. A channel can be switched on only when everything it needs is filled in. When it is off nothing is sent through it, but the test message still works."
+    },
+    "smtpHost": {
+      "what": "The name or IP address of the mail server that sends your mail, for example smtp.example.com. Your mail provider calls it the SMTP or outgoing server.",
+      "who": "Admins who want messages by email. NovusGate has no mail server of its own.",
+      "effect": "The VPN server connects to it. After a change to another server the stored password must be typed again, so it never goes to a server it was not meant for."
+    },
+    "smtpSecurity": {
+      "what": "How the connection to the mail server is encrypted. STARTTLS starts plain and switches to encryption, TLS is encrypted from the first byte.",
+      "who": "Admins; the mail provider says which one belongs to which port.",
+      "effect": "The certificate of the server is checked. With STARTTLS nothing is sent if the server does not offer it. Without encryption no user name or password is allowed, and the mail can be read on its way: use that only for a mail server in your own network."
+    },
+    "smtpPort": {
+      "what": "The port of the mail server: 587 for STARTTLS, 465 for TLS, 25 without encryption.",
+      "who": "Admins whose provider uses another port.",
+      "effect": "It follows the encryption you choose until you type a port of your own. Many hosting providers block outgoing port 25."
+    },
+    "smtpUsername": {
+      "what": "The name NovusGate logs in to the mail server with, often the full mail address.",
+      "who": "Admins whose mail server asks for a login, which almost every public one does.",
+      "effect": "Empty means no login; saving it empty also removes the stored password."
+    },
+    "smtpPassword": {
+      "what": "The password of that mail account. Providers with two-step login (Gmail, Yahoo) need an \"app password\" made in the account settings.",
+      "who": "Admins setting up email.",
+      "effect": "It is stored encrypted, never shown again and sent only over an encrypted connection. An empty field keeps the stored one."
+    },
+    "emailFrom": {
+      "what": "The address the mail comes from.",
+      "who": "Admins; most mail servers accept only an address that belongs to the login.",
+      "effect": "The mail server refuses the mail or it lands in the spam folder when the address is not allowed there."
+    },
+    "emailTo": {
+      "what": "Who receives the mail: up to 10 addresses, separated by commas or spaces.",
+      "who": "Everyone who should hear about the server. All recipients see each other.",
+      "effect": "One mail goes to all of them. If the mail server refuses one address, nobody gets that mail."
+    },
+    "webhookUrl": {
+      "what": "The address each message is posted to. Slack, Discord and Mattermost give you one under \"incoming webhook\".",
+      "who": "Admins who want messages in a team chat or in their own program.",
+      "effect": "It is stored encrypted and only its host is shown, because whoever knows it can post there. It must be https:// (http:// only for a private address), and cannot be the server itself. Redirects are not followed."
+    },
+    "webhookFormat": {
+      "what": "What the request contains. JSON has the fields event, text, server and time; the other two are what these chats expect.",
+      "who": "Admins; choose the chat the address belongs to, or JSON for a program of your own.",
+      "effect": "With the wrong format the chat answers with an error. Send a test message to see it."
+    },
+    "webhookSecret": {
+      "what": "A password of your choice that signs each request. Your program computes the same signature and knows that the message came from here.",
+      "who": "Only those with a program of their own; Slack and Discord ignore it.",
+      "effect": "The header X-NovusGate-Signature carries sha256= and the HMAC-SHA256 of \"timestamp.body\"; the timestamp is in X-NovusGate-Timestamp. The secret itself is never sent. An empty field keeps the stored one."
+    },
+    "webhookSecretRemove": {
+      "what": "Deletes the stored signing secret when you save.",
+      "who": "Admins whose receiver no longer checks the signature.",
+      "effect": "Later requests carry no signature. A new secret typed above wins over this box."
+    },
+    "heartbeat": {
+      "what": "The switch for the sign of life: a short request to an outside service, once a minute.",
+      "who": "Everyone who must know when the VPN server is down. All other notifications come from the server itself, so they stop together with it.",
+      "effect": "When the requests stop, the outside service tells you. That happens when the server is off, has no internet, its control plane or database does not work, or WireGuard does not run for any network. It goes on when only this web panel is down; that has an event of its own above. If only one of several networks is down the signal goes on; the event \"WireGuard of a network stops\" reports that. An update or a reboot takes a few minutes too, so give the service a waiting time of about 5 minutes. Before you switch this off, pause the check there, or it reports the server as down."
+    },
+    "heartbeatUrl": {
+      "what": "The address the outside service gives you, for example https://hc-ping.com/… or, from Uptime Kuma, https://…/api/push/…",
+      "who": "Admins setting up the outside check. The service must run somewhere else: on this server it would go down together with it.",
+      "effect": "It is stored encrypted and only its host is shown, because whoever knows it can make a dead server look alive. The request carries no information about the server; the service sees only its IP address. It must be https:// (http:// only for a private address). An empty field keeps the stored one."
+    },
+    "events": {
+      "what": "The events of devices and security that send a message.",
+      "who": "Admins who want to hear about some events and not others.",
+      "effect": "Only checked events are sent. Repeats of an identical event within 30 minutes are sent once; every change made on the Firewall page is sent (Fail2Ban permanent bans are not). A device counts as offline after 5 minutes without a WireGuard handshake."
+    },
+    "serverEvents": {
+      "what": "Problems of the VPN server itself. It is checked every minute, updates every hour.",
+      "who": "Whoever looks after the server: without WireGuard no device is connected, and a full disk stops the database and the VPN panel.",
+      "effect": "Each problem is sent once, and again after a day (updates and reboot: after a week) if it is still there. For WireGuard, the web panel, disk, memory and CPU a second message says when it is fine again. A WireGuard that stops is started again by itself within half a minute; the message comes when that does not work. The web panel must fail for 3 minutes; the VPN works without it. Memory must stay high for 5 minutes, CPU for 10. Updates and reboot are known on Debian and Ubuntu only. If the whole server is down it cannot send anything: set up the outside check below for that."
+    },
+    "threshold": {
+      "what": "The use, in percent, from which it is a problem: 50 to 99.",
+      "who": "Admins whose server is normally busier or emptier than most.",
+      "effect": "Lower means earlier and more messages. It counts as fine again 5 percent under this value. Every disk of the server is compared with the same limit."
     },
     "chatId": {
       "what": "The Telegram chat that receives the messages: a numeric chat or group ID or a public @channel name.",
@@ -58,17 +138,12 @@
       "what": "The token BotFather gives your bot, in the form 123456789:ABC…",
       "who": "Admins setting up notifications; Telegram needs it to send as your bot.",
       "effect": "The server checks the format, stores it encrypted and never sends it back to the panel. An empty field keeps the stored token. The test message works only after a token and a chat ID are saved."
-    },
-    "events": {
-      "what": "The events that send a message: a device going offline or coming back, a device's access expiring, a Fail2Ban ban, a firewall change and a device using 80% or all of its traffic quota.",
-      "who": "Admins who want to hear about some events and not others.",
-      "effect": "Only checked events are sent, and only while notifications are on. Repeats of an identical event within 30 minutes are sent once; every change made on the Firewall page is sent (Fail2Ban permanent bans are not). A device counts as offline after 5 minutes without a WireGuard handshake."
     }
   },
   "vpnPool": {
-    "what": "One private IPv4 block (/8 to /16), for example 10.0.0.0/8, that every device config routes through the VPN. New networks get a /24 inside it.",
-    "who": "Admins, once at the start. Narrow it (for example 10.96.0.0/12) only if devices sit in company networks that use routed 10.x addresses of their own.",
-    "effect": "All configs route this block, so adding networks or rules never changes a config. Changing the pool changes every config: devices show \"config outdated\" until downloaded again. Networks made outside the pool keep working; configs route them by name."
+    "what": "One private IPv4 block (/8 to /16), for example 100.64.0.0/10, that every device config routes through the VPN. New networks get a /24 inside it.",
+    "who": "Admins, once at the start. Choose a block that none of your servers and offices uses in its own network. New installations have 100.64.0.0/10, because clouds and offices rarely use it. A 10.x pool takes away the other parts of a cloud server's own network (Azure, AWS, Google Cloud).",
+    "effect": "All configs route this block, so adding networks or rules never changes a config. After a change devices show \"config outdated\": the config they have keeps working for the networks of today, but networks made in the new pool need the new config. Networks outside the pool keep working; configs route them by name."
   },
   "endpointHost": {
     "what": "A domain (for example vpn.example.com) or an IPv4 address that device configs use as the hub’s Endpoint; the network’s port is added. No http:// and no port.",
@@ -105,6 +180,87 @@
       "what": "How many networks each user with this role may own at once (1 to 1000).",
       "who": "Roles set to “Only networks the user creates”.",
       "effect": "At the limit, creating is refused until the user deletes one of their networks. Lowering the limit deletes nothing: users above it just cannot create more."
+    }
+  },
+  "twoFactor": {
+    "password": {
+      "what": "Your panel password, typed once more.",
+      "who": "Everyone who turns two-step login on.",
+      "effect": "It shows that the account owner is doing this, not someone at an unlocked screen. A wrong password changes nothing; after five wrong ones you wait 15 minutes."
+    },
+    "code": {
+      "what": "The six digits your authenticator app shows for NovusGate right now.",
+      "who": "Everyone finishing the setup.",
+      "effect": "A right code turns two-step login on and signs your other sessions out. The code changes every 30 seconds; if it is refused, check that the phone clock is set automatically."
+    },
+    "saved": {
+      "what": "Your word that the recovery codes are written down or stored.",
+      "who": "Everyone who has just turned two-step login on.",
+      "effect": "The codes are shown only once. Without them and without the phone only an admin can let you in again."
+    },
+    "disablePassword": {
+      "what": "Your panel password.",
+      "who": "Everyone who turns two-step login off.",
+      "effect": "Needed together with a code. After turning it off, the password alone signs you in again."
+    },
+    "disableCode": {
+      "what": "A code from your authenticator app, or one of your recovery codes.",
+      "who": "Everyone who turns two-step login off.",
+      "effect": "Shows that you still hold the second step. A recovery code is used up by this."
+    }
+  },
+  "security": {
+    "require": {
+      "what": "Makes two-step login a must for every panel user.",
+      "who": "Admins of a panel that several people use.",
+      "effect": "A user without it sees only its setup and can do nothing else until it is on. Nobody can turn the own second step off while this is set. You need it on your own account first."
+    }
+  },
+  "monitoring": {
+    "enabled": {
+      "what": "The switch of the Prometheus module.",
+      "who": "Admins who already use Prometheus and Grafana, or want graphs with a long history and several servers on one page.",
+      "effect": "Prometheus may read the numbers from the VPN with a token of its own; the token opens nothing else in the panel. When it is off, nobody can read them. Notifications work without it and stay as they are."
+    },
+    "devices": {
+      "what": "Whether every device appears with its own name, state and traffic.",
+      "who": "Admins who want to see in Grafana which device uses the VPN and when.",
+      "effect": "When it is off, the two modules for numbers give only totals of each network. When it is on, whoever sees Grafana sees the devices' names and when they were connected. Keys and addresses of devices are never given. The log does not depend on it: its lines name devices and users."
+    },
+    "otlpEnabled": {
+      "what": "Whether this server sends its numbers to a monitoring service by itself.",
+      "who": "Admins whose monitoring system takes OpenTelemetry (OTLP) and cannot come into the VPN to read, such as a cloud service.",
+      "effect": "Once a minute the server sends its networks, traffic and Fail2Ban numbers to the address below. Off means nothing is sent. The Prometheus module is independent of it."
+    },
+    "otlpUrl": {
+      "what": "The address the service gives for OTLP over HTTP. If /v1/metrics is missing at the end, it is added. A collector usually takes HTTP on port 4318; 4317 is for gRPC and does not fit.",
+      "who": "Whoever set up the service: it is shown there under OpenTelemetry or OTLP.",
+      "effect": "The numbers go there. It must be https://; http:// is accepted only for a private address such as a collector in the VPN. The server itself is not accepted: use its VPN address for a collector on it. With another service the headers must be entered again."
+    },
+    "logsEnabled": {
+      "what": "Whether this server sends the lines of its log to a log service by itself.",
+      "who": "Admins who want to search in one place what happened on one or many servers: who logged in or failed to, who changed what, which address was banned, which device went offline.",
+      "effect": "New lines go to the address below within seconds, nothing from before the switch. They hold the names of users and devices, and addresses: where a login came from and what Fail2Ban banned. Passwords, keys and the addresses devices connect to the VPN from are left out. While the service does not answer, lines wait in memory for up to three days."
+    },
+    "logsUrl": {
+      "what": "The address of Loki, for example http://10.10.0.5:3100, or the one another service gives for OTLP over HTTP. The path is added when it is missing: /otlp/v1/logs on Loki's own port 3100, otherwise /v1/logs.",
+      "who": "Whoever set Loki or the service up. Loki must be version 3.0 or newer; Grafana Cloud shows the address under OpenTelemetry.",
+      "effect": "The lines go there. It must be https://; http:// is accepted only for a private address such as a Loki in the VPN. The server itself is not accepted: use its VPN address for a Loki on it. With another service the headers must be entered again."
+    },
+    "serviceHeaders": {
+      "what": "The names and values the service asks for, one per line, for example \"api-key: …\". What the service shows for OTEL_EXPORTER_OTLP_HEADERS can be pasted as it is. A Loki with several tenants wants X-Scope-OrgID.",
+      "who": "Admins of a service that needs a key. Your own collector or Loki often needs none.",
+      "effect": "They are sent with every message and stored encrypted. The panel shows only their names afterwards. An empty field keeps the stored ones."
+    },
+    "serviceHeadersRemove": {
+      "what": "Deletes the stored headers when you save.",
+      "who": "Admins who change to a service without a key.",
+      "effect": "From then on this module sends without a key; a service that needs one refuses it."
+    },
+    "network": {
+      "what": "The network in which the Prometheus machine is a device.",
+      "who": "Admins setting Prometheus up. A network of its own, without rules to other networks, is enough.",
+      "effect": "It only changes the server address in the text below; nothing is saved. Another network's address does not work when Prometheus cannot reach it."
     }
   }
 }

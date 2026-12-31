@@ -5,61 +5,50 @@ import { api, useCan } from '@/api/client'
 import { errorBodyCode } from '@/api/errors'
 import { PageHeader } from '@/components/Layout'
 import { Button, Input, Modal } from '@/components/ui'
+import { useTabParam } from '@/components/useTabParam'
 import { createPasswordGate, type Step, StepUpCancelled, withStepUp } from '@/lib/serverAdmin'
+import { TabBar, type TabItem } from '@/pages/Firewall/TabBar'
 import { KernelTab, NetworkTab, ServicesTab, SystemTab } from './ServerTabs'
 
-type TabId = 'services' | 'network' | 'kernel' | 'system'
+const TABS = ['services', 'network', 'kernel', 'system'] as const
+type TabId = (typeof TABS)[number]
 
 // ServerPage: administration of the host the hub runs on (P10a, admin
 // only). Reads are open to admins; changes need the password again.
 export const ServerPage = () => {
   const { t } = useTranslation('server')
   const isAdmin = useCan('admin')
-  const [tab, setTab] = useState<TabId>('services')
+  const [tab, setTab] = useTabParam(TABS, 'services')
   const { ask, prompt } = useStepUpPrompt()
   const step: Step = useCallback((run) => withStepUp(run, ask), [ask])
 
   if (!isAdmin) {
     return (
       <div className="space-y-6">
-        <PageHeader title={t('title')} />
-        <p className="text-sm text-gray-500">{t('adminOnly')}</p>
+        <PageHeader help="server.page" title={t('title')} />
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t('adminOnly')}</p>
       </div>
     )
   }
 
-  const tabs = [
-    { id: 'services' as TabId, label: t('tabs.services'), icon: Wrench },
-    { id: 'network' as TabId, label: t('tabs.network'), icon: Network },
-    { id: 'kernel' as TabId, label: t('tabs.kernel'), icon: Cpu },
-    { id: 'system' as TabId, label: t('tabs.system'), icon: HardDrive },
+  const tabs: TabItem<TabId>[] = [
+    { id: 'services', label: t('tabs.services'), icon: Wrench },
+    { id: 'network', label: t('tabs.network'), icon: Network },
+    { id: 'kernel', label: t('tabs.kernel'), icon: Cpu },
+    { id: 'system', label: t('tabs.system'), icon: HardDrive },
   ]
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('title')} description={t('description')} />
-      <div
-        role="tablist"
-        className="flex gap-1 overflow-x-auto border-b border-gray-200 dark:border-gray-700"
-      >
-        {tabs.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={
-              tab === id
-                ? 'flex items-center gap-2 border-b-2 border-blue-600 px-4 py-2 text-sm font-medium text-blue-600 dark:text-blue-400'
-                : 'flex items-center gap-2 border-b-2 border-transparent px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
-            }
-          >
-            <Icon className="h-4 w-4" aria-hidden="true" />
-            {label}
-          </button>
-        ))}
-      </div>
+      <PageHeader help="server.page" title={t('title')} description={t('description')} />
+      <TabBar
+        tabs={tabs}
+        active={tab}
+        onChange={setTab}
+        label={t('title')}
+        idPrefix="server"
+        help="server.tabs"
+      />
       {tab === 'services' && <ServicesTab step={step} />}
       {tab === 'network' && <NetworkTab />}
       {tab === 'kernel' && <KernelTab step={step} />}

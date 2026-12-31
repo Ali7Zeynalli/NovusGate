@@ -75,7 +75,7 @@ export const ChangePasswordCard: React.FC = () => {
               type="text"
               disabled
               value={localStorage.getItem('auth_username') || ''}
-              className="w-full px-3 py-2 border rounded-lg bg-gray-100 dark:bg-gray-700 dark:border-gray-600 text-gray-500"
+              className="w-full px-3 py-2 border rounded-lg bg-gray-100 dark:bg-gray-700 dark:border-gray-600 text-gray-500 dark:text-gray-400"
             />
           </div>
 
@@ -111,6 +111,7 @@ export const ChangePasswordCard: React.FC = () => {
               data-help="helpSettings:password.new"
               type="password"
               value={newPassword}
+              minLength={8}
               onChange={(e) => setNewPassword(e.target.value)}
               className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
               required

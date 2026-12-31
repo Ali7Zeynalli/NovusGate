@@ -2,10 +2,12 @@ import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { apiErrorMessage, errorBodyMessage } from './api/errors'
+import { apiErrorMessage } from './api/errors'
+import { ConfirmProvider } from './components/Confirm'
 import { HelpTip } from './components/HelpTip'
 import { Layout } from './components/Layout'
 import i18n from './i18n'
+import { loginOutcome } from './lib/loginStep'
 import { StepUpCancelled } from './lib/serverAdmin'
 import { AuditPage } from './pages/Audit/AuditPage'
 import { DashboardPage } from './pages/Dashboard/Dashboard'
@@ -15,6 +17,7 @@ import { GroupsPage } from './pages/Groups/GroupsPage'
 import { NetworkDetailPage } from './pages/Networks/NetworkDetail'
 import { Networks } from './pages/Networks/Networks'
 import { NodeDetailPage, NodesPage } from './pages/Nodes/Nodes'
+import { NotFoundPage } from './pages/NotFound/NotFoundPage'
 import { ServerPage } from './pages/Server/ServerPage'
 import { SettingsPage } from './pages/Settings/SettingsPage'
 import { TopologyPage } from './pages/Topology/TopologyPage'
@@ -22,7 +25,7 @@ import { useAppStore } from './store'
 
 // Create React Query client
 // Every mutation reports its result as a toast: errors always (with the
-// server's message) unless meta.inlineError says the form shows it itself;
+// reason, api/errors.ts) unless meta.inlineError says the form shows it itself;
 // successes when meta.successTitle is set. Titles are i18n keys ('toasts:...').
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({
@@ -54,6 +57,10 @@ const LoginPage = () => {
   const [password, setPassword] = React.useState('')
   const [error, setError] = React.useState('')
   const [loading, setLoading] = React.useState(false)
+  // Two-step login: after the right password the server asks for a code
+  // from the authenticator app; the same request goes again with it.
+  const [needCode, setNeedCode] = React.useState(false)
+  const [code, setCode] = React.useState('')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -64,15 +71,27 @@ const LoginPage = () => {
       const response = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: email, password }),
-      })
-
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(errorBodyMessage(data) ?? t('login.failed'))
+        body: JSON.stringify(
+          needCode ? { username: email, password, code } : { username: email, password }
+        ),
+      }).catch(() => null)
+      if (!response) throw new Error(t('apiErrors:no_connection'))
+      const data = await response.json().catch(() => null)
+      const outcome = loginOutcome(response.status, data?.error?.code)
+      if (outcome === 'need_code') {
+        setNeedCode(true)
+        setCode('')
+        return
+      }
+      if (outcome === 'wrong_code') {
+        setCode('')
+        throw new Error(t('login.wrongCode'))
+      }
+      if (outcome === 'error') {
+        const failure = { response: { status: response.status, data } }
+        throw new Error(apiErrorMessage(failure, t('login.failed')))
       }
 
-      const data = await response.json()
       localStorage.setItem('auth_token', data.token)
       localStorage.setItem('auth_username', data.username)
       window.location.href = '/dashboard'
@@ -104,7 +123,7 @@ const LoginPage = () => {
             </svg>
           </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">NovusGate</h1>
-          <p className="text-gray-500 mt-2">{t('login.subtitle')}</p>
+          <p className="text-gray-500 dark:text-gray-400 mt-2">{t('login.subtitle')}</p>
         </div>
 
         {error && (
@@ -112,7 +131,33 @@ const LoginPage = () => {
         )}
 
         <form className="space-y-4" onSubmit={handleSubmit}>
-          <div>
+          {needCode && (
+            <div>
+              <label
+                htmlFor="login-code"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              >
+                {t('login.code')}
+                <HelpTip k="helpGeneral:login.code" />
+              </label>
+              <input
+                data-help="helpGeneral:login.code"
+                id="login-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                // biome-ignore lint/a11y/noAutofocus: the only field of this step
+                autoFocus
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                placeholder="123456"
+              />
+              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{t('login.codeHint')}</p>
+            </div>
+          )}
+          <div className={needCode ? 'hidden' : undefined}>
             <label
               htmlFor="login-username"
               className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
@@ -130,7 +175,7 @@ const LoginPage = () => {
               placeholder="admin"
             />
           </div>
-          <div>
+          <div className={needCode ? 'hidden' : undefined}>
             <label
               htmlFor="login-password"
               className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
@@ -155,6 +200,19 @@ const LoginPage = () => {
           >
             {loading ? t('login.signingIn') : t('login.signIn')}
           </button>
+          {needCode && (
+            <button
+              type="button"
+              onClick={() => {
+                setNeedCode(false)
+                setCode('')
+                setError('')
+              }}
+              className="w-full text-sm text-blue-600 hover:underline dark:text-blue-400"
+            >
+              {t('login.backToPassword')}
+            </button>
+          )}
         </form>
       </div>
     </div>
@@ -174,31 +232,34 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            path="/"
-            element={
-              <PrivateRoute>
-                <Layout />
-              </PrivateRoute>
-            }
-          >
-            <Route index element={<Navigate to="/dashboard" replace />} />
-            <Route path="dashboard" element={<DashboardPage />} />
-            <Route path="networks" element={<Networks />} />
-            <Route path="networks/:id" element={<NetworkDetailPage />} />
-            <Route path="topology" element={<TopologyPage />} />
-            <Route path="groups" element={<GroupsPage />} />
-            <Route path="nodes" element={<NodesPage />} />
-            <Route path="nodes/:id" element={<NodeDetailPage />} />
-            <Route path="firewall" element={<Firewall />} />
-            <Route path="fail2ban" element={<Fail2BanPage />} />
-            <Route path="audit" element={<AuditPage />} />
-            <Route path="server" element={<ServerPage />} />
-            <Route path="settings" element={<SettingsPage />} />
-          </Route>
-        </Routes>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              path="/"
+              element={
+                <PrivateRoute>
+                  <Layout />
+                </PrivateRoute>
+              }
+            >
+              <Route index element={<Navigate to="/dashboard" replace />} />
+              <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="networks" element={<Networks />} />
+              <Route path="networks/:id" element={<NetworkDetailPage />} />
+              <Route path="topology" element={<TopologyPage />} />
+              <Route path="groups" element={<GroupsPage />} />
+              <Route path="nodes" element={<NodesPage />} />
+              <Route path="nodes/:id" element={<NodeDetailPage />} />
+              <Route path="firewall" element={<Firewall />} />
+              <Route path="fail2ban" element={<Fail2BanPage />} />
+              <Route path="audit" element={<AuditPage />} />
+              <Route path="server" element={<ServerPage />} />
+              <Route path="settings" element={<SettingsPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </ConfirmProvider>
       </BrowserRouter>
     </QueryClientProvider>
   )

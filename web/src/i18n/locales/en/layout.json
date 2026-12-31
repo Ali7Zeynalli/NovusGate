@@ -11,9 +11,6 @@
     "groups": "Groups",
     "server": "Server"
   },
-  "network": "Network",
-  "selectNetwork": "Select network...",
-  "cidr": "CIDR: {{cidr}}",
   "language": "Language",
   "logout": "Log Out",
   "logoutConfirm": "Are you sure you want to log out?",
@@ -35,7 +32,11 @@
     "password": "Password",
     "signIn": "Sign In",
     "signingIn": "Signing in...",
-    "failed": "Login failed"
+    "failed": "Login failed",
+    "code": "Code from your authenticator app",
+    "codeHint": "Phone lost? Type one of your recovery codes instead.",
+    "wrongCode": "The code is not correct or was used already. Wait for the next code and try again.",
+    "backToPassword": "Back to the password"
   },
   "crash": {
     "title": "This page stopped working",
@@ -47,5 +48,10 @@
     "developedBy": "Developed by",
     "github": "GitHub Config",
     "linkedin": "LinkedIn Profile"
+  },
+  "navGroup": {
+    "vpn": "VPN",
+    "security": "Security",
+    "system": "System"
   }
 }

@@ -25,7 +25,7 @@
     "size": {
       "what": "Bağlı hər cihazın bir dövrdə istifadə edə biləcəyi trafik, GB ilə (1 GB = 1000 MB = 10⁹ bayt). Endirmə və yükləmə birlikdə sayılır.",
       "who": "Məhdud və ya pullu trafik həcmi olan şəbəkələr, ya da bir cihazın ayda çox trafik işlətməsini dayandırmaq üçün.",
-      "effect": "Boş olanda kvota yoxdur; ən çox 1000000 GB. İstifadə hər 5 dəqiqədən bir sayılır, ona görə cihaz dayandırılmazdan əvvəl kvotanı bir az keçə bilər. 80%-də və 100%-də, bu bildiriş açıqdırsa, Telegram bildirişi göndərilir. Kvotanı artırmaq dayandırılmış cihazı yenidən buraxır."
+      "effect": "Boş olanda kvota yoxdur; ən çox 1000000 GB. İstifadə hər 5 dəqiqədən bir sayılır, ona görə cihaz dayandırılmazdan əvvəl kvotanı bir az keçə bilər. 80%-də və 100%-də, bu hadisə üçün bildirişlər açıqdırsa, bildiriş göndərilir. Kvotanı artırmaq dayandırılmış cihazı yenidən buraxır."
     },
     "action": {
       "what": "Kvotası bitən cihaza nə olur: VPN trafiki bloklanır və ya sürəti azaldılır.",
